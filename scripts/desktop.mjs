@@ -1,0 +1,69 @@
+import { readFile, writeFile, rename, unlink, symlink, realpath, lstat, mkdir } from 'node:fs/promises'
+import { homedir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { randomUUID } from 'node:crypto'
+import { checkEngineFiles } from './engine-files.mjs'
+
+const name = 'dsh-office-live'
+const source = resolve(fileURLToPath(new URL('..', import.meta.url)))
+
+// Keep the running Desktop's profile, plugin order and all unrelated settings.
+export async function installDesktop(home, remove = false) {
+  const profile = join(home, 'profiles', 'desktop')
+  const file = join(profile, 'package.json')
+  const link = join(profile, 'node_modules', name)
+  const raw = await readFile(file, 'utf8')
+  const manifest = JSON.parse(raw.replace(/^\uFEFF/, ''))
+  const bundles = manifest.dsh?.profile?.bundles
+  if (!Array.isArray(bundles) || !bundles.includes('@deepseek-ai/dsh-desktop-host')) {
+    throw Error('未找到 DeepSeek Harness 桌面配置，请先启动一次桌面客户端。')
+  }
+  const entry = 'link:' + source.replaceAll('\\', '/')
+  const dependency = manifest.dependencies?.[name]
+  const stat = await lstat(link).catch(error => {
+    if (error.code !== 'ENOENT') throw error
+  })
+  if ((dependency && dependency !== entry) ||
+      (stat && (!stat.isSymbolicLink() || await realpath(link) !== await realpath(source)))) {
+    throw Error('桌面端存在同名插件，请核对其路径。未覆盖已有插件。')
+  }
+  if (!remove) {
+    await checkEngineFiles(process.env.DSH_OFFICE_RUNTIME || join(source, '.local/gen'))
+    if (!stat) {
+      await mkdir(dirname(link), { recursive: true })
+      await symlink(source, link, 'junction')
+    }
+    if (dependency === entry && bundles.includes(name)) return { changed: !stat, profile }
+    manifest.dependencies ??= {}
+    manifest.dependencies[name] = entry
+    if (!bundles.includes(name)) bundles.push(name)
+  } else {
+    if (!dependency && !bundles.includes(name) && !stat) return { changed: false, profile }
+    if (dependency) delete manifest.dependencies[name]
+    manifest.dsh.profile.bundles = bundles.filter(item => item !== name)
+  }
+  const backup = file + '.bak-office-' + Date.now()
+  const temp = file + '.' + randomUUID() + '.tmp'
+  try {
+    await writeFile(backup, raw, { flag: 'wx' })
+    await writeFile(temp, JSON.stringify(manifest, null, 2) + '\n', { flag: 'wx' })
+    if (await readFile(file, 'utf8') !== raw) throw Error('配置已由桌面端更新，请重新执行。')
+    await rename(temp, file)
+  } catch (error) {
+    if (!stat && !remove) await unlink(link).catch(() => {})
+    throw error
+  } finally {
+    await unlink(temp).catch(() => {})
+  }
+  if (remove && stat) await unlink(link)
+  return { changed: true, profile, backup }
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const remove = process.argv.includes('--remove')
+  const result = await installDesktop(process.env.DSH_HOME || join(homedir(), '.dsh'), remove)
+  console.log(remove ? 'Office 桌面插件已移除。' : 'Office 已接入 DeepSeek Harness 桌面客户端。')
+  if (result.backup) console.log('已备份配置', result.backup)
+  if (result.changed) console.log('完全退出并重新打开桌面客户端后生效。')
+}

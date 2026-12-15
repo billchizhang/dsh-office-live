@@ -1,0 +1,93 @@
+import { homedir } from 'node:os'
+import { join } from 'node:path'
+import { Documents, files } from './files.js'
+import { Runtime } from './runtime.js'
+import { definitions } from './tools.js'
+import { polish } from './polish.js'
+import { quickEdit } from './quick.js'
+import { beforeTurn, officeSkill } from './strategy.js'
+
+export const name = 'dsh-office-live'
+export const inject = ['webServer', 'tools', 'sessions', 'sessionController', 'llm']
+
+export function api(ctx, store) {
+  return async request => {
+    const respond = (body, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
+    try {
+      if (request.method !== 'POST' || request.headers.get('x-office-client') !== 'dsh' ||
+          request.headers.get('sec-fetch-site') === 'cross-site') return respond({ error: '请求来源无效' }, 403)
+      const { session, action, path, id, instruction, lines, selection, version, expected } = await request.json()
+      if (!session || typeof session !== 'string') throw Error('需要会话标识')
+      const current = ctx.sessions.get(session) || (await ctx.sessionController.resolveAgent(session)).agent?.session
+      if (!current?.header?.cwd) throw Error('请先进入本地工作区对话')
+      const cwd = current.header.cwd
+      if (action === 'files') return respond(await files(cwd, path))
+      if (action === 'open') return respond(await store.open(session, cwd, path))
+      const doc = store.get(session, id)
+      if (action === 'quick') return respond(await quickEdit(ctx, store, doc, selection, instruction))
+      if (action === 'polish') {
+        if (doc.kind !== 'docs' || doc.polishing || doc.editing) throw Error('当前文档无法开始新的润色。')
+        doc.polishing = true
+        try {
+          if ((await store.status(doc)).conflict) throw Error('磁盘版本有变化，请先处理冲突。')
+          const result = await polish(ctx, session, instruction, lines)
+          if ((await store.status(doc)).conflict) throw Error('磁盘版本有变化，未应用润色。')
+          return respond({ lines: result })
+        } finally { doc.polishing = false }
+      }
+      if (action === 'history') return respond({ versions: await store.history.list(doc) })
+      if (['restore', 'reload', 'refresh'].includes(action)) return respond(await store.changeVersion(doc, action, { version, expected }))
+      if (action === 'keep') return respond(await store.save(doc, 'keep', expected))
+      if (action === 'status') return respond(await store.status(doc))
+      if (['save', 'sync', 'copy'].includes(action)) return respond(await store.save(doc, action))
+      return respond({ error: '操作无效' }, 400)
+    } catch (err) {
+      return respond({ error: err.message }, 400)
+    }
+  }
+}
+
+export function apply(ctx, config = {}) {
+  const data = join(process.env.DSH_HOME || join(homedir(), '.dsh'), 'data', name)
+  const runtime = new Runtime(config.runtimePath, data)
+  const store = new Documents(runtime, data)
+  ctx.on('agent/pre-step', beforeTurn(store), { prepend: true })
+  ctx.inject(['skills'], scope => {
+    scope.effect(() => scope.skills.register(officeSkill))
+  })
+  ctx.effect(() => {
+    const stop = () => runtime.stop()
+    process.once('exit', stop)
+    return () => { process.off('exit', stop); stop() }
+  })
+  const route = api(ctx, store)
+  ctx.effect(() => ctx.webServer.register({
+    kind: 'exact', path: '/dsh-office-live/api',
+    async handler(req, res) {
+      const peer = req.socket.remoteAddress
+      if (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(peer) ||
+          !/^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i.test(req.headers.host || '')) {
+        res.writeHead(403).end()
+        return
+      }
+      const chunks = []
+      let size = 0
+      for await (const chunk of req) {
+        size += chunk.length
+        if (size > 32768) { res.writeHead(413).end(); return }
+        chunks.push(chunk)
+      }
+      if (req.method !== 'POST') { res.writeHead(405).end(); return }
+      const result = await route(new Request('http://localhost/dsh-office-live/api', {
+        method: 'POST', headers: req.headers, body: Buffer.concat(chunks)
+      }))
+      res.writeHead(result.status, Object.fromEntries(result.headers))
+      res.end(await result.text())
+    }
+  }))
+  for (const tool of definitions(store)) {
+    ctx.effect(() => ctx.tools.register(tool, {
+      when: ({ agent }) => [...store.docs.values()].some(doc => doc.session === agent?.session?.id)
+    }))
+  }
+}

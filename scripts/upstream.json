@@ -1,0 +1,31 @@
+{
+  "genOffice": "2a1735db2d38ed5220acab51a2d4e890f4ff9d65",
+  "knowWork": "d08a4f91a9463d209fe786605b2bff55b5b23f5c",
+  "patches": [
+    {
+      "name": "0001-fix-web-web-mode-and-engine-fixes-found-while-embedd.patch",
+      "blob": "5fcee3e67f2f1bd8f38a0d35322f742726dac3b2",
+      "sha256": "080728d00d8d97ca2d350ecde195172b095215936340a35d6d260542adbefd3f"
+    },
+    {
+      "name": "0002-feat-web-an-embedded-run-that-shows-nothing-outside-.patch",
+      "blob": "58a06688459de0c77add1298816608564033990f",
+      "sha256": "e4c001208e6701ad9eab5228c50694a8ed2ee6ea4902cc2538634f3ced085ee8"
+    },
+    {
+      "name": "0003-feat-mcp-let-an-external-agent-edit-the-open-documen.patch",
+      "blob": "27ec2ead1ba036b967fe19d9ed4f1b24d640e0a3",
+      "sha256": "284aa46f1cd06cef9b24974dca98bd6f0ec614fa2f52cd877e0aecda3f758ae9"
+    },
+    {
+      "name": "0004-feat-ui-let-an-embedding-page-own-the-AI.patch",
+      "blob": "326154dc4d0e82872d4d720c48735d7af49be919",
+      "sha256": "61ab19b05a2947022f94d70db948b94e787263bd7f13d41feb290a1ea362cd55"
+    },
+    {
+      "name": "0005-fix-convert-conversion-fixes-for-a-running-app-that-.patch",
+      "blob": "6e462dbbc74e76e0f1dc04551e077e00a815a28d",
+      "sha256": "24a34dac2c5ff5f1b6d5aa129f972f5148648f50025c59f84efbb90834f834ab"
+    }
+  ]
+}

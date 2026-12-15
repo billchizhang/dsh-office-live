@@ -4,12 +4,13 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { randomUUID } from 'node:crypto'
 import { checkEngineFiles } from './engine-files.mjs'
+import { engineRoot } from '../host/runtime.js'
 
 const name = 'dsh-office-live'
 const source = resolve(fileURLToPath(new URL('..', import.meta.url)))
 
 // Keep the running Desktop's profile, plugin order and all unrelated settings.
-export async function installDesktop(home, remove = false) {
+export async function installDesktop(home, remove = false, target = source, previous) {
   const profile = join(home, 'profiles', 'desktop')
   const file = join(profile, 'package.json')
   const link = join(profile, 'node_modules', name)
@@ -19,22 +20,19 @@ export async function installDesktop(home, remove = false) {
   if (!Array.isArray(bundles) || !bundles.includes('@deepseek-ai/dsh-desktop-host')) {
     throw Error('未找到 DeepSeek Harness 桌面配置，请先启动一次桌面客户端。')
   }
-  const entry = 'link:' + source.replaceAll('\\', '/')
+  const entry = 'link:' + target.replaceAll('\\', '/')
+  const expected = previous || target
   const dependency = manifest.dependencies?.[name]
   const stat = await lstat(link).catch(error => {
     if (error.code !== 'ENOENT') throw error
   })
-  if ((dependency && dependency !== entry) ||
-      (stat && (!stat.isSymbolicLink() || await realpath(link) !== await realpath(source)))) {
+  if ((dependency && dependency !== 'link:' + expected.replaceAll('\\', '/')) ||
+      (stat && (!stat.isSymbolicLink() || await realpath(link) !== await realpath(expected)))) {
     throw Error('桌面端存在同名插件，请核对其路径。未覆盖已有插件。')
   }
   if (!remove) {
-    await checkEngineFiles(process.env.DSH_OFFICE_RUNTIME || join(source, '.local/gen'))
-    if (!stat) {
-      await mkdir(dirname(link), { recursive: true })
-      await symlink(source, link, 'junction')
-    }
-    if (dependency === entry && bundles.includes(name)) return { changed: !stat, profile }
+    await checkEngineFiles(engineRoot(target))
+    if (stat && dependency === entry && bundles.includes(name)) return { changed: false, profile }
     manifest.dependencies ??= {}
     manifest.dependencies[name] = entry
     if (!bundles.includes(name)) bundles.push(name)
@@ -43,20 +41,31 @@ export async function installDesktop(home, remove = false) {
     if (dependency) delete manifest.dependencies[name]
     manifest.dsh.profile.bundles = bundles.filter(item => item !== name)
   }
-  const backup = file + '.bak-office-' + Date.now()
+  const backup = file + '.bak-office-' + Date.now() + '-' + randomUUID().slice(0, 8)
   const temp = file + '.' + randomUUID() + '.tmp'
+  let linked = false
+  let detached = false
   try {
     await writeFile(backup, raw, { flag: 'wx' })
     await writeFile(temp, JSON.stringify(manifest, null, 2) + '\n', { flag: 'wx' })
     if (await readFile(file, 'utf8') !== raw) throw Error('配置已由桌面端更新，请重新执行。')
+    if (stat && (remove || previous)) {
+      await unlink(link)
+      detached = true
+    }
+    if (!remove && (!stat || previous)) {
+      await mkdir(dirname(link), { recursive: true })
+      await symlink(target, link, 'junction')
+      linked = true
+    }
     await rename(temp, file)
   } catch (error) {
-    if (!stat && !remove) await unlink(link).catch(() => {})
+    if (linked) await unlink(link)
+    if (detached) await symlink(expected, link, 'junction')
     throw error
   } finally {
     await unlink(temp).catch(() => {})
   }
-  if (remove && stat) await unlink(link)
   return { changed: true, profile, backup }
 }
 

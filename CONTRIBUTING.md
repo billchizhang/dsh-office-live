@@ -23,6 +23,14 @@ npm.cmd test
 | `scripts/setup.mjs`、`scripts/upstream.json` | 下载固定提交、校验补丁和构建 |
 | `scripts/desktop-engine.mjs`、`scripts/dsh-selection.ts` | 适配桌面来源、处理 Word 选区和修订 |
 | `scripts/desktop.mjs` | 备份并更新 DSH 桌面配置，管理项目目录联接 |
+| `scripts/package-win.mjs`、`scripts/offline.mjs` | 构建离线发行包，并在本机校验、安装和切换版本 |
+
+## Windows x64 发布
+
+1. 在干净的 Windows x64 构建环境中按安装指南执行 `npm.cmd run setup`，确认上游版本和本次插件版本号。
+2. 执行 `npm.cmd test`、`npm.cmd run check` 和 `npm.cmd run package:win`。打包脚本会为原生组件重映射构建路径，收集第三方许可并生成逐文件校验清单。首次编译可能需要下载 Rust 依赖。
+3. 检查 `dist` 里的 ZIP 和 SHA-256。将 ZIP 解压到项目外的干净目录，使用临时 DSH 配置验证安装、重复安装、打开三种测试文件、保存及卸载。发布前核对包内没有密钥、用户路径、日志或测试文档。
+4. 为已测试的提交创建版本标签，并在 GitHub Releases 上传 ZIP 和同名的 `.sha256`。记录配套编辑器提交号和 DSH 兼容版本，更新下载链接。不要用同名文件替换已发布的版本。
 
 ## 修改上游版本
 

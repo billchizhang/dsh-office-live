@@ -2,7 +2,37 @@
 
 [返回 README](../README.md)
 
-## 版本和准备工作
+## 离线安装
+
+适用于 Windows x64。已验证的宿主版本为 [DeepSeek Harness Desktop 0.3.0-rc.2](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.2)。离线包内置本版本匹配的编辑器，不会跟随 GenOffice 自动更新。使用云端模型仍需要联网。
+
+1. 在 [GitHub Releases](https://github.com/jtliu0416/dsh-office-live/releases/latest) 下载 `DSH-Office-Live-v0.3.1-win-x64.zip` 及其 `.sha256` 文件。请勿只下载 GitHub 自动附带的 Source code。
+2. 在下载目录的 PowerShell 中运行以下命令。显示 `True` 后再继续。离线包没有独立的 Windows 代码签名，请遵守本机软件安装策略。
+
+```powershell
+$zip = 'DSH-Office-Live-v0.3.1-win-x64.zip'
+$expected = ((Get-Content -LiteralPath "$zip.sha256" -Raw) -split '\s+')[0]
+(Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash -eq $expected
+```
+
+3. 先启动一次 DSH，再保存并退出。若此前使用源码安装，先从原项目运行 `npm.cmd run remove:desktop`。安装器会保留其他来源的同名插件，避免误覆盖。
+4. 完整解压 ZIP，在解压后的 `DSH-Office-Live` 文件夹中双击 `install.cmd`。安装器会逐文件校验、复制至当前用户的本地应用目录、启动编辑器自检，再备份和更新 DSH 桌面配置。成功后可以移走临时解压目录。
+5. 重新打开 DSH，进入本地工作区会话，点击 **Office** 或右栏的 **＋ → Office**。建议先用副本测试编辑和保存。
+
+离线版安装在 `%LOCALAPPDATA%\DSH-Office-Live\versions\v版本号`。无需单独设置 `DSH_OFFICE_RUNTIME`。双击该版本的 `check.cmd` 可验证运行文件和编辑器连接。
+
+| 操作 | 完全退出 DSH 后执行 |
+| --- | --- |
+| 升级 | 完整解压新版，运行新版的 `install.cmd` |
+| 回退插件和编辑器 | 打开旧版本安装目录，再运行它的 `install.cmd` |
+| 卸载 | 运行 `uninstall.cmd` 解除当前离线版注册。确认不再需要回退后，可手动清理版本目录 |
+| 修复损坏的安装 | 保留原有数据，先将损坏的版本目录备份到其他位置，再从校验过的 ZIP 重新安装。若目录联接已失效，请先按下文的手动恢复说明操作 |
+
+插件回退只切换程序版本，不会回退工作区文档。文档恢复请使用编辑器的 **历史版本**。
+
+如遇配置损坏，请完全退出客户端，保留 `profiles/desktop/package.json` 和其原有备份。将安装时生成的 `package.json.bak-office-*` 与当前配置对比，确认保留其他插件的更改后再恢复。请勿直接删除整个 DSH 配置目录。
+
+## 源码构建准备
 
 插件通过本地目录链接加载到 DeepSeek Harness 的 `desktop` 配置中。运行依赖包括桌面右侧栏、会话、模型和工具接口。以下是已验证的环境，其他 DSH 版本需要重新核对这些接口。
 
@@ -75,6 +105,8 @@ npm.cmd run desktop
 完全退出后，从一个已获得该环境变量的进程启动 DSH。如果从开始菜单启动时读取不到新变量，请注销并重新登录 Windows。
 
 ## 升级和卸载
+
+本节适用于源码安装。使用发布包的用户请参阅[离线安装](#离线安装)。
 
 升级前请保存文件、关闭 DSH，并在原项目目录运行以下命令。
 

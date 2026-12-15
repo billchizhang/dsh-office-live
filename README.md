@@ -2,7 +2,7 @@
 
 在 [DeepSeek Harness](https://deepseek.com/harness) 桌面端的右侧栏打开 Word、Excel 和 PowerPoint。你可以手动编辑，也可以让左侧对话中的 AI 修改同一份文件。Word 的 AI 修改会标记为 `DSH (AI)`，方便在「审阅」中逐条接受或拒绝。
 
-**Windows x64** · **DSH Desktop 0.3.0-rc.2 已验证** · **插件 v0.3.0** · [Apache-2.0](LICENSE)
+**Windows x64** · **DSH Desktop 0.3.0-rc.2** · **插件 v0.3.1** · [Apache-2.0](LICENSE)
 
 [安装与排错](docs/INSTALL.md) · [升级和卸载](docs/INSTALL.md#升级和卸载) · [开发与测试](CONTRIBUTING.md) · [报告问题](https://github.com/jtliu0416/dsh-office-live/issues)
 
@@ -20,9 +20,23 @@
 
 选区快改沿用编辑器的 **AI 修改** 入口。简单文本请求直接使用 DSH 当前模型，无需另外配置 API Key。去除首尾空格、转大写和转小写可以在本机完成。需要参考历史对话、全文或其他文件时，请用左侧对话。
 
-## 安装
+## Windows 离线安装
 
-这是一个社区维护的桌面插件。当前提供**源码安装**，需要在本机编译 GenOffice。已有对应运行时可直接跳到[复用运行时](docs/INSTALL.md#复用运行时)。
+**[下载 Windows x64 安装包](https://github.com/jtliu0416/dsh-office-live/releases/download/v0.3.1/DSH-Office-Live-v0.3.1-win-x64.zip)** · [发布记录与 SHA-256](https://github.com/jtliu0416/dsh-office-live/releases/latest)
+
+安装包已包含编译好的 GenOffice、表格组件和 Electron，无需安装 Git、Node.js、Rust 或 Visual Studio。
+
+1. 安装 [DeepSeek Harness 桌面版](https://deepseek.com/harness)，至少启动一次。保存工作，从应用菜单完全退出 DSH。
+2. 下载上面的 ZIP，完整解压到较短的本地路径。双击 **`install.cmd`**，等待校验和安装完成。
+3. 打开 DSH，在本地会话中点击 **Office**，或点击右侧栏的 **＋ → Office**。
+
+GitHub 自动生成的 **Source code** 压缩包仅包含源码。使用离线版请下载文件名以 **`win-x64.zip`** 结尾的附件。本项目的离线包未另行进行 Windows 代码签名，安装前请核对 SHA-256。
+
+每个版本都携带固定的编辑器，GenOffice 上游升级不会改动当前安装。升级时安装新的发布包，旧版本会保留。若需回退，退出 DSH 后在旧版本目录中再次运行 `install.cmd`。详见[离线安装、升级和卸载](docs/INSTALL.md#离线安装)。
+
+## 源码构建环境
+
+以下编译工具仅供开发或自行构建时使用。已有适配的源码运行时可参阅[复用运行时](docs/INSTALL.md#复用运行时)。
 
 | 环境 | 要求 |
 | --- | --- |
@@ -41,7 +55,7 @@ npm.cmd run check
 npm.cmd run desktop
 ```
 
-每步成功后再运行下一步。重新打开 DSH 桌面应用，在本地工作区进入一个会话，点击右上角的 **Office**，或在右侧栏的 **＋** 中选择 **Office**。插件通过目录链接加载，安装后请保留此项目目录及其 `.local/gen` 子目录。
+每步成功后再运行下一步。源码安装通过目录链接加载，安装后请保留此项目目录及其 `.local/gen` 子目录。
 
 ## 第一次使用
 

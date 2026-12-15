@@ -7,7 +7,13 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { setTimeout as delay } from 'node:timers/promises'
 
-export const defaultRoot = fileURLToPath(new URL('../.local/gen', import.meta.url))
+const plugin = fileURLToPath(new URL('..', import.meta.url))
+export const defaultRoot = join(plugin, '.local/gen')
+// Offline releases own their engine. Never pick up an unrelated global installation.
+export function engineRoot(base = plugin) {
+  if (existsSync(join(base, 'release.json'))) return join(base, 'runtime')
+  return process.env.DSH_OFFICE_RUNTIME || join(base, '.local/gen')
+}
 const loop = '127.0.0.1'
 
 function port() {
@@ -37,7 +43,7 @@ export function unpack(text, id) {
 
 export class Runtime {
   constructor(root, data) {
-    this.root = resolve(root || process.env.DSH_OFFICE_RUNTIME || defaultRoot)
+    this.root = resolve(root || engineRoot())
     this.data = data
     this.seq = 0
   }
@@ -113,7 +119,7 @@ export class Runtime {
 
   async connect(state) {
     const key = await this.request(state, 'initialize', {
-      protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'dsh-office-live', version: '0.3.0' }
+      protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'dsh-office-live', version: '0.3.1' }
     })
     await this.request(state, 'notifications/initialized', {}, key)
     state.key = key

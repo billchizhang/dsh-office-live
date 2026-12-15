@@ -1,4 +1,6 @@
 .local/
+dist/
+runtime/
 node_modules/
 *.tgz
 *.pdf

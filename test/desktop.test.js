@@ -6,6 +6,7 @@ import { join, dirname } from 'node:path'
 import { checkEngineFiles, requiredFiles } from '../scripts/engine-files.mjs'
 import { installDesktop } from '../scripts/desktop.mjs'
 import { prepareDesktopEngine } from '../scripts/desktop-engine.mjs'
+import { engineRoot } from '../host/runtime.js'
 
 async function temp(t) {
   const root = await mkdtemp(join(tmpdir(), 'office-desktop-'))
@@ -56,4 +57,34 @@ test('仅为桌面应用来源使用分区 Cookie，重复构建不会重复修�
   assert.ok(adapted.includes("desktop ? 'SameSite=None; Secure; Partitioned' : 'SameSite=Strict'"))
   prepareDesktopEngine(root)
   assert.equal(await readFile(file, 'utf8'), adapted)
+})
+
+test('离线包优先使用配套运行时，支持升级、回退和卸载', async t => {
+  const home = await temp(t)
+  const profile = join(home, 'profiles/desktop')
+  const link = join(profile, 'node_modules/dsh-office-live')
+  const file = join(profile, 'package.json')
+  const original = { dependencies: { unrelated: '1.0.0' }, dsh: { profile: { bundles: ['@deepseek-ai/dsh-desktop-host', 'unrelated'] } } }
+  await mkdir(profile, { recursive: true })
+  await writeFile(file, JSON.stringify(original))
+  const old = join(home, 'versions/v0.3.1')
+  const next = join(home, 'versions/v0.3.2')
+  for (const dir of [old, next]) {
+    await mkdir(dir, { recursive: true })
+    await writeFile(join(dir, 'release.json'), '{}')
+    assert.equal(engineRoot(dir), join(dir, 'runtime'))
+    for (const part of requiredFiles) {
+      const out = join(dir, 'runtime', part)
+      await mkdir(dirname(out), { recursive: true })
+      await writeFile(out, part.endsWith('main/index.js') ? 'SameSite=None; Secure; Partitioned' : '')
+    }
+  }
+  await installDesktop(home, false, old)
+  await assert.rejects(installDesktop(home, false, next), /同名插件/)
+  await installDesktop(home, false, next, old)
+  assert.equal(await realpath(link), await realpath(next))
+  await installDesktop(home, false, old, next)
+  assert.equal(await realpath(link), await realpath(old))
+  await installDesktop(home, true, old)
+  assert.deepEqual(JSON.parse(await readFile(file, 'utf8')), original)
 })

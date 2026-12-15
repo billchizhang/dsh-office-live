@@ -38,7 +38,7 @@ Set-Location dsh-office-live
 npm.cmd run setup
 ```
 
-安装脚本会下载固定版本的 GenOffice 和 KnowWork 补丁，校验补丁 SHA-256，按顺序应用后再进行桌面适配。接着安装上游依赖并编译编辑器、表格原生组件和 Electron 外壳。无需先在项目根目录运行 `npm install`。首次构建耗时取决于下载速度和编译环境。
+安装脚本会下载指定版本的编辑器源码，校验并应用补丁，再安装依赖、编译编辑器和原生组件。无需先在项目根目录运行 `npm install`。首次构建耗时取决于下载速度和编译环境。
 
 如果想先确认源码能否获取和应用补丁，可以运行 `npm.cmd run setup -- --prepare-only`。此命令不编译，使用前仍需运行完整的 `npm.cmd run setup`。
 

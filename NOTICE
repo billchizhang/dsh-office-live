@@ -11,12 +11,10 @@ This product includes software developed at Mainfunc, Inc.
 Apache License, Version 2.0
 https://github.com/genspark-ai/genoffice/tree/2a1735db2d38ed5220acab51a2d4e890f4ff9d65
 
-KnowWork
 Copyright 2026 The KnowWork Authors
 Apache License, Version 2.0
-https://github.com/knowflow-ai/KnowWork/tree/d08a4f91a9463d209fe786605b2bff55b5b23f5c/deploy/docker/office
 
-The build applies five KnowWork patches to the pinned GenOffice checkout.
+The build applies five integration patches to the pinned GenOffice checkout.
 DSH Office Live adds desktop cookie handling and a Word selection bridge.
 The original notices and licenses in the downloaded projects continue to apply.
 Anyone distributing a compiled runtime must also review and include the

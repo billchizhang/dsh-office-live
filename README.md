@@ -66,8 +66,6 @@ npm.cmd run desktop
 - 文本快改每次最多 40 行、4000 字。Excel 限一个不超过 100 个单元格的矩形区域。PPT 限单页最多 40 个文本框，读取结果被截断时会停止写入。
 - 不同模型在工具调用、结构化输出和速度方面存在差异。自动化测试使用模拟模型，实际效果取决于你在 DSH 中的选择。
 
-## 来源与许可
+## 许可证
 
-本项目采用 [Apache License 2.0](LICENSE)，依赖及改动说明见 [NOTICE](NOTICE)。插件使用 [GenOffice](https://github.com/genspark-ai/genoffice) 编辑器，采用 [KnowWork 的 Office 集成补丁](https://github.com/knowflow-ai/KnowWork/tree/d08a4f91a9463d209fe786605b2bff55b5b23f5c/deploy/docker/office)，并增加 DSH 桌面连接、选区编辑、保存与版本管理。构建版本固定在 [scripts/upstream.json](scripts/upstream.json)。
-
-本项目由社区独立维护，与 DeepSeek、GenOffice、KnowWork 和 Microsoft 均无官方隶属关系。
+本项目采用 [Apache License 2.0](LICENSE)。

@@ -26,7 +26,7 @@ npm.cmd test
 
 ## 修改上游版本
 
-上游固定在 [GenOffice 提交](https://github.com/genspark-ai/genoffice/commit/2a1735db2d38ed5220acab51a2d4e890f4ff9d65) 与 [KnowWork 补丁目录](https://github.com/knowflow-ai/KnowWork/tree/d08a4f91a9463d209fe786605b2bff55b5b23f5c/deploy/docker/office/patches)。更新时核对 KnowWork 的 `UPSTREAM`、补丁顺序、Git blob ID 和 SHA-256。在空目录测试 `npm.cmd run setup -- --prepare-only`，再执行完整编译。不要手工改动用户的 DSH 安装文件。
+更新编辑器版本时，请在 [scripts/upstream.json](scripts/upstream.json) 中核对提交号、补丁顺序、Git blob ID 和 SHA-256。在空目录测试 `npm.cmd run setup -- --prepare-only`，再执行完整编译。不要手工改动用户的 DSH 安装文件。
 
 ## 提交前检查
 

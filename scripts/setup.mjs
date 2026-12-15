@@ -45,7 +45,9 @@ if (!existsSync(root)) {
   renameSync(staging, root)
 }
 const state = join(root, '.office-pins.json')
-if ((existsSync(state) && readFileSync(state, 'utf8') !== JSON.stringify(pins)) ||
+const installed = existsSync(state) ? JSON.parse(readFileSync(state, 'utf8')) : null
+if ((installed && (installed.genOffice !== pins.genOffice ||
+    JSON.stringify(installed.patches) !== JSON.stringify(pins.patches))) ||
     !existsSync(join(root, 'apps/shell/src/web/open-documents.ts'))) {
   throw Error('现有 .local/gen 与上游版本不匹配。请先退出 DSH，备份并移走该目录，再重新运行 npm run setup。')
 }

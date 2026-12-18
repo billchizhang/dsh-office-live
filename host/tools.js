@@ -11,7 +11,7 @@ export function definitions(store) {
         const session = exec.agent?.session?.id
         if (!session) throw Error('需要 DSH 会话')
         exec.signal?.throwIfAborted()
-        const result = await run(args, session)
+        const result = await run(args, session, exec.agent.session.header?.cwd)
         return typeof result === 'string' ? result : JSON.stringify(result)
       }
     }
@@ -25,6 +25,22 @@ export function definitions(store) {
     })
   }
   return [
+    tool('office_template', '用户要求套用模板时使用。list 列出本机 Word/PPT 模板。inspect 返回字段、版本和可替换的段落。create 按模板生成工作区新文件，保留母版和页眉页脚，不覆盖已有文件。生成后给出工作区文件链接。', {
+      action: text('list、inspect 或 create', true),
+      name: text('模板库中的完整文件名，包含扩展名。'),
+      output: text('新文件名，不含路径。'),
+      folder: text('工作区内已有的目标子目录，默认根目录。'),
+      fields: json('占位符填充值对象，例如 {"项目名称":"年度总结"}。'),
+      replacements: json('替换普通段落，例如 {"slide1.2":"项目进展"}。只用 inspect 返回的编号。'),
+      version: text('inspect 返回的版本标识。指定 replacements 时必填。'),
+      offset: { type: 'integer', description: 'inspect 的 next 值，用于继续查看下一批段落。' }
+    }, async (args, session, cwd) => {
+      if (!cwd) throw Error('请先选择本地工作区。')
+      if (args.action === 'list') return store.templates.list()
+      if (args.action === 'inspect') return store.templates.inspect(args.name, { offset: args.offset, includeText: true })
+      if (args.action === 'create') return store.templates.create(cwd, args)
+      throw Error('模板操作仅支持 list、inspect、create。')
+    }),
     tool('office_list', '列出当前对话右栏正在编辑的 Office 文件及 ID。打开时请始终用 office 工具编辑这一份，勿用脚本覆盖磁盘文件。', {}, (_, session) => store.active(session)),
     live('office_read', '读取右栏中的实时内容，包括用户未保存的修改。Word 返回块，Excel 返回工作表和指定单元格，PPT 返回幻灯片与元素。', {
       sheet: text('Excel 工作表名称'), addresses: json('Excel 的 A1 地址数组，最多 100 个单元格。')

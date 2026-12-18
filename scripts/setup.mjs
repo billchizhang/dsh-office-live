@@ -55,6 +55,11 @@ prepareDesktopEngine(root)
 prepareWordEngine(root)
 console.log('GenOffice 源码和桌面补丁已准备好。')
 if (!prepareOnly) {
+  const source = dirname(cache)
+  if (!existsSync(join(source, 'node_modules/fflate/package.json')) ||
+      !existsSync(join(source, 'node_modules/@xmldom/xmldom/package.json'))) {
+    run(source, process.execPath, [process.env.npm_execpath, 'ci', '--ignore-scripts', '--no-audit', '--no-fund'])
+  }
   process.env.PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD = '1'
   process.env.NODE_USE_SYSTEM_CA = '1'
   if (!existsSync(join(root, 'node_modules/electron/dist/electron.exe')) ||

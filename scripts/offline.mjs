@@ -4,7 +4,7 @@ import { existsSync, readFileSync, statSync, mkdirSync, copyFileSync, renameSync
 import { homedir } from 'node:os'
 import { dirname, join, resolve, basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { installDesktop } from './desktop.mjs'
+import { desktopProfile, installDesktop } from './desktop.mjs'
 import { checkEngineFiles } from './engine-files.mjs'
 
 // The installer hashes and copies default_app.asar as a single opaque file.
@@ -58,7 +58,7 @@ async function run() {
   }
   if (!existsSync(file)) throw Error('请先安装并启动一次 DSH 桌面端，完全退出后重试。')
   const profile = json(file)
-  if (!profile.dsh?.profile?.bundles?.includes('@deepseek-ai/dsh-desktop-host')) throw Error('未检测到 DSH 桌面配置。')
+  desktopProfile(profile)
   const active = activeTarget(profile)
   if (command === 'uninstall') {
     if (!active) return console.log('未检测到该插件的离线安装。')
@@ -84,6 +84,7 @@ async function run() {
     renameSync(temp, target)
   }
   // Verify the real installed path before switching the DSH profile.
+  await import(new URL('../host/index.js', import.meta.url))
   const { Runtime } = await import('../host/runtime.js')
   const { probe } = await import('./probe.mjs')
   await probe(new Runtime(join(target, 'runtime')))

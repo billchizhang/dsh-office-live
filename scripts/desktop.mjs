@@ -8,6 +8,20 @@ import { engineRoot } from '../host/runtime.js'
 
 const name = 'dsh-office-live'
 const source = resolve(fileURLToPath(new URL('..', import.meta.url)))
+const desktopHost = '@deepseek-ai/dsh-desktop-host'
+const shell = ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app']
+
+// The desktop plugin manager can remove its private host bundle. Recognize
+// that profile only by its desktop identity AND the complete base pair.
+export function desktopProfile(manifest) {
+  const bundles = manifest?.dsh?.profile?.bundles
+  if (!Array.isArray(bundles)) throw Error('未找到 DeepSeek Harness 桌面配置，请先启动一次桌面客户端。')
+  const needsHost = !bundles.includes(desktopHost)
+  if (needsHost && (manifest.name !== 'dsh-profile-desktop' || !shell.every(id => bundles.includes(id)))) {
+    throw Error('未找到 DeepSeek Harness 桌面配置，请先启动一次桌面客户端。')
+  }
+  return { bundles, needsHost, enabled: bundles.includes(name) }
+}
 
 // Keep the running Desktop's profile, plugin order and all unrelated settings.
 export async function installDesktop(home, remove = false, target = source, previous) {
@@ -16,10 +30,7 @@ export async function installDesktop(home, remove = false, target = source, prev
   const link = join(profile, 'node_modules', name)
   const raw = await readFile(file, 'utf8')
   const manifest = JSON.parse(raw.replace(/^\uFEFF/, ''))
-  const bundles = manifest.dsh?.profile?.bundles
-  if (!Array.isArray(bundles) || !bundles.includes('@deepseek-ai/dsh-desktop-host')) {
-    throw Error('未找到 DeepSeek Harness 桌面配置，请先启动一次桌面客户端。')
-  }
+  const { bundles, needsHost, enabled } = desktopProfile(manifest)
   const entry = 'link:' + target.replaceAll('\\', '/')
   const expected = previous || target
   const dependency = manifest.dependencies?.[name]
@@ -32,7 +43,9 @@ export async function installDesktop(home, remove = false, target = source, prev
   }
   if (!remove) {
     await checkEngineFiles(engineRoot(target))
-    if (stat && dependency === entry && bundles.includes(name)) return { changed: false, profile }
+    if (stat && dependency === entry && enabled && !needsHost) return { changed: false, profile }
+    // Same insertion point as DSH Desktop's startup profile repair.
+    if (needsHost) bundles.splice(bundles.findLastIndex(id => shell.includes(id)) + 1, 0, desktopHost)
     manifest.dependencies ??= {}
     manifest.dependencies[name] = entry
     if (!bundles.includes(name)) bundles.push(name)

@@ -7,6 +7,11 @@ node_modules/
 *.log
 *.doc
 *.docx
+*.dotx
+*.potx
+*.dotm
+*.potm
+templates/
 *.docm
 *.xls
 *.xlsx

@@ -119,7 +119,7 @@ export class Runtime {
 
   async connect(state) {
     const key = await this.request(state, 'initialize', {
-      protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'dsh-office-live', version: '0.3.1' }
+      protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'dsh-office-live', version: '0.4.0' }
     })
     await this.request(state, 'notifications/initialized', {}, key)
     state.key = key

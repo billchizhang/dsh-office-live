@@ -6,6 +6,7 @@ import { definitions } from './tools.js'
 import { polish } from './polish.js'
 import { quickEdit } from './quick.js'
 import { beforeTurn, officeSkill } from './strategy.js'
+import { Templates, maxTemplateBytes } from './templates.js'
 
 export const name = 'dsh-office-live'
 export const inject = ['webServer', 'tools', 'sessions', 'sessionController', 'llm']
@@ -16,11 +17,17 @@ export function api(ctx, store) {
     try {
       if (request.method !== 'POST' || request.headers.get('x-office-client') !== 'dsh' ||
           request.headers.get('sec-fetch-site') === 'cross-site') return respond({ error: '请求来源无效' }, 403)
-      const { session, action, path, id, instruction, lines, selection, version, expected } = await request.json()
+      const upload = request.headers.get('x-office-template')
+      const params = upload ? { action: 'import', session: decodeURIComponent(request.headers.get('x-office-session') || '') } : await request.json()
+      const { session, action, path, id, instruction, lines, selection, version, expected } = params
       if (!session || typeof session !== 'string') throw Error('需要会话标识')
       const current = ctx.sessions.get(session) || (await ctx.sessionController.resolveAgent(session)).agent?.session
       if (!current?.header?.cwd) throw Error('请先进入本地工作区对话')
       const cwd = current.header.cwd
+      if (upload) return respond(await store.templates.import(decodeURIComponent(upload), Buffer.from(await request.arrayBuffer())))
+      if (action === 'templates') return respond({ rows: await store.templates.list() })
+      if (action === 'inspectTemplate') return respond(await store.templates.inspect(params.name))
+      if (action === 'fromTemplate') return respond(await store.templates.create(cwd, params))
       if (action === 'files') return respond(await files(cwd, path))
       if (action === 'open') return respond(await store.open(session, cwd, path))
       const doc = store.get(session, id)
@@ -51,6 +58,7 @@ export function apply(ctx, config = {}) {
   const data = join(process.env.DSH_HOME || join(homedir(), '.dsh'), 'data', name)
   const runtime = new Runtime(config.runtimePath, data)
   const store = new Documents(runtime, data)
+  store.templates = new Templates(data)
   ctx.on('agent/pre-step', beforeTurn(store), { prepend: true })
   ctx.inject(['skills'], scope => {
     scope.effect(() => scope.skills.register(officeSkill))
@@ -70,14 +78,18 @@ export function apply(ctx, config = {}) {
         res.writeHead(403).end()
         return
       }
+      if (req.method !== 'POST' || req.headers['x-office-client'] !== 'dsh' || req.headers['sec-fetch-site'] === 'cross-site') {
+        res.writeHead(403).end()
+        return
+      }
+      const limit = req.headers['x-office-template'] ? maxTemplateBytes : 32768
       const chunks = []
       let size = 0
       for await (const chunk of req) {
         size += chunk.length
-        if (size > 32768) { res.writeHead(413).end(); return }
+        if (size > limit) { res.writeHead(413).end(); return }
         chunks.push(chunk)
       }
-      if (req.method !== 'POST') { res.writeHead(405).end(); return }
       const result = await route(new Request('http://localhost/dsh-office-live/api', {
         method: 'POST', headers: req.headers, body: Buffer.concat(chunks)
       }))
@@ -87,7 +99,9 @@ export function apply(ctx, config = {}) {
   }))
   for (const tool of definitions(store)) {
     ctx.effect(() => ctx.tools.register(tool, {
-      when: ({ agent }) => [...store.docs.values()].some(doc => doc.session === agent?.session?.id)
+      when: ({ agent }) => tool.name === 'office_template'
+        ? !!agent?.session?.header?.cwd
+        : [...store.docs.values()].some(doc => doc.session === agent?.session?.id)
     }))
   }
 }

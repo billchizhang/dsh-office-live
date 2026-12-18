@@ -4,13 +4,13 @@
 
 ## 离线安装
 
-适用于 Windows x64。已验证的宿主版本为 [DeepSeek Harness Desktop 0.3.0-rc.2](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.2)。离线包内置本版本匹配的编辑器，不会跟随 GenOffice 自动更新。使用云端模型仍需要联网。
+适用于 Windows x64。v0.4.0 在 [DeepSeek Harness Desktop 0.3.0-rc.4](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.4) 上验证了启动修复和打开文档。离线包内置配套编辑器，不会跟随 GenOffice 自动更新。使用云端模型仍需要联网。
 
-1. 在 [GitHub Releases](https://github.com/jtliu0416/dsh-office-live/releases/latest) 下载 `DSH-Office-Live-v0.3.1-win-x64.zip` 及其 `.sha256` 文件。请勿只下载 GitHub 自动附带的 Source code。
+1. 在 [GitHub Releases](https://github.com/jtliu0416/dsh-office-live/releases/tag/v0.4.0) 下载 `DSH-Office-Live-v0.4.0-win-x64.zip` 及其 `.sha256` 文件。请勿只下载 GitHub 自动附带的 Source code。
 2. 在下载目录的 PowerShell 中运行以下命令。显示 `True` 后再继续。离线包没有独立的 Windows 代码签名，请遵守本机软件安装策略。
 
 ```powershell
-$zip = 'DSH-Office-Live-v0.3.1-win-x64.zip'
+$zip = 'DSH-Office-Live-v0.4.0-win-x64.zip'
 $expected = ((Get-Content -LiteralPath "$zip.sha256" -Raw) -split '\s+')[0]
 (Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash -eq $expected
 ```
@@ -23,7 +23,8 @@ $expected = ((Get-Content -LiteralPath "$zip.sha256" -Raw) -split '\s+')[0]
 
 | 操作 | 完全退出 DSH 后执行 |
 | --- | --- |
-| 升级 | 完整解压新版，运行新版的 `install.cmd` |
+| 从 v0.3.1 升级 | 完整解压新版，双击新版的 `install.cmd`，无需先卸载。旧版本目录、用户模板和历史文件都会保留 |
+| 修复缺失的启动项 | 用 v0.4.0 的 `install.cmd` 重新注册。安装器会识别保留基础组件的桌面配置，备份后补齐缺少的桌面宿主和 Office 启动项 |
 | 回退插件和编辑器 | 打开旧版本安装目录，再运行它的 `install.cmd` |
 | 卸载 | 运行 `uninstall.cmd` 解除当前离线版注册。确认不再需要回退后，可手动清理版本目录 |
 | 修复损坏的安装 | 保留原有数据，先将损坏的版本目录备份到其他位置，再从校验过的 ZIP 重新安装。若目录联接已失效，请先按下文的手动恢复说明操作 |
@@ -39,7 +40,7 @@ $expected = ((Get-Content -LiteralPath "$zip.sha256" -Raw) -split '\s+')[0]
 | 项目 | 已验证环境或安装建议 |
 | --- | --- |
 | 主机 | Windows x64，使用当前用户安装 |
-| DSH | [桌面客户端](https://deepseek.com/harness) 0.3.0-rc.2，在「应用 → 关于 DeepSeek Harness」核对。仅安装命令行工具不能提供桌面窗口 |
+| DSH | [桌面客户端](https://deepseek.com/harness) 0.3.0-rc.4，在「应用 → 关于 DeepSeek Harness」核对。仅安装命令行工具不能提供桌面窗口 |
 | [Node.js](https://nodejs.org/) | 实测 24.16.0，npm 11.13.0。建议安装 Node.js 24 LTS |
 | [Git for Windows](https://git-scm.com/download/win) | 用于获取插件及指定的 GenOffice 提交 |
 | [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) | 选择「使用 C++ 的桌面开发」，包含 MSVC x64/x86 编译工具和 Windows SDK |
@@ -65,6 +66,7 @@ New-Item -ItemType Directory -Force -Path C:\Projects
 Set-Location C:\Projects
 git clone https://github.com/jtliu0416/dsh-office-live.git
 Set-Location dsh-office-live
+npm.cmd ci --ignore-scripts
 npm.cmd run setup
 ```
 
@@ -88,9 +90,10 @@ npm.cmd run desktop
 
 如果你已有按[本项目脚本](../scripts/desktop-engine.mjs)适配并完整编译的 GenOffice 源码目录，可以跳过重新编译。该目录应包含 `apps` 和 `node_modules`。标准 GenOffice 安装包缺少这里使用的桌面适配。
 
-在项目目录的 PowerShell 中设置实际路径，验证后保存到当前用户环境，让下次打开的 DSH 桌面应用也能使用。
+在项目目录中先安装模板依赖，再用 PowerShell 设置实际路径。验证后保存到当前用户环境，让下次打开的 DSH 桌面应用也能使用。
 
 ```powershell
+npm.cmd ci --ignore-scripts
 $env:DSH_OFFICE_RUNTIME = 'C:\Projects\office-engine'
 npm.cmd run check
 ```
@@ -112,6 +115,7 @@ npm.cmd run desktop
 
 ```powershell
 git pull --ff-only
+npm.cmd ci --ignore-scripts
 npm.cmd run setup
 npm.cmd run check
 npm.cmd run desktop
@@ -135,7 +139,8 @@ DSH 的数据根目录默认为 `%USERPROFILE%\.dsh`，也可由 `DSH_HOME` 指�
 | --- | --- |
 | `profiles/desktop/package.json` | 桌面宿主的插件列表 |
 | `profiles/desktop/package.json.bak-office-*` | 本插件修改配置前生成的备份 |
-| `profiles/desktop/node_modules/dsh-office-live` | 到源码项目的目录联接 |
+| `profiles/desktop/node_modules/dsh-office-live` | 到当前安装版本或源码项目的目录联接 |
+| `data/dsh-office-live/templates` | 本机导入的模板原件副本，跨工作区共享。卸载和切换版本时保留 |
 | `data/dsh-office-live/drafts` | 本地工作副本，可能包含尚未同步的更改 |
 | `data/dsh-office-live/history` | 按会话和路径区分的历史文件，最多保留 20 个不同内容版本 |
 | `data/dsh-office-live/engine-*` | 编辑器进程使用的配置、缓存和临时文件 |
@@ -147,7 +152,10 @@ DSH 的数据根目录默认为 `%USERPROFILE%\.dsh`，也可由 `DSH_HOME` 指�
 | 现象 | 处理方式 |
 | --- | --- |
 | 找不到桌面配置 | 确认已启动过桌面应用，并核对当前账号和 `DSH_HOME`。检查桌面配置中是否有 `@deepseek-ai/dsh-desktop-host` |
-| 没有 Office 入口 | 进入一个本地会话，从右侧栏的 **＋** 查找。确认安装目录没有移动，然后运行 `npm.cmd run desktop` 并完全重启 |
+| 没有 Office 入口，或已安装但开关是灰色 | 在插件页启用「Office 协作编辑」。若显示需要重启，请从应用菜单完全退出并重新打开 DSH，避免重复点击开关。进入本地会话，从右侧栏的 **＋** 查找 |
+| 检测不到已有的桌面配置，或重启后仍未启用 | 完全退出 DSH。离线版运行 v0.4.0 的 `install.cmd`。源码版在原项目目录运行 `npm.cmd run check` 和 `npm.cmd run desktop`。再打开 DSH，通过右侧栏加载一份测试文件 |
+| 找不到「从模板新建」 | 该入口在 Office 文件列表中。确认已升级至 v0.4.0，并检查是否仍在加载旧的本地目录 |
+| 提示找不到 fflate 或 @xmldom/xmldom | 源码版请在项目目录执行 `npm.cmd ci --ignore-scripts`，并重启 DSH。离线版请确认已完整解压 ZIP |
 | GitHub HTTP 403 或 429 | 检查 GitHub API 的访问权限和请求限额。限额恢复后重试，已校验的补丁会被复用 |
 | 下载或证书校验错误 | 检查网络、系统证书及公司代理配置。请保留 TLS 校验。安装脚本使用 Node.js 的系统证书支持 |
 | 找不到 `link.exe`、Windows SDK 或 Rust | 安装 MSVC C++ 桌面开发组件及 Rust MSVC 工具链，重新打开 PowerShell |

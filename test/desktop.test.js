@@ -45,6 +45,45 @@ test('桌面配置可重复安装和卸载，保留原有插件和设置', async
   }
 })
 
+test('桌面宿主丢失后可恢复 Office，保留其余开关、顺序和本地链接', async t => {
+  const home = await temp(t)
+  const profile = join(home, 'profiles/desktop')
+  const target = join(home, 'office')
+  const path = join(profile, 'package.json')
+  const base = '@deepseek-ai/dsh-base'
+  const web = '@deepseek-ai/dsh-web-app'
+  const desktop = '@deepseek-ai/dsh-desktop-host'
+  const plugin = 'dsh-office-live'
+  await mkdir(profile, { recursive: true })
+  await mkdir(target, { recursive: true })
+  await writeFile(join(target, 'release.json'), '{}')
+  for (const part of requiredFiles) {
+    const file = join(target, 'runtime', part)
+    await mkdir(dirname(file), { recursive: true })
+    await writeFile(file, part.endsWith('main/index.js') ? 'SameSite=None; Secure; Partitioned' : '')
+  }
+  const initial = { name: 'dsh-profile-desktop', dependencies: { other: '1.0' }, dsh: { profile: { bundles: [base, web, desktop, 'other'] } } }
+  await writeFile(path, JSON.stringify(initial))
+  await installDesktop(home, false, target)
+  for (const keepOffice of [false, true]) {
+    const damaged = JSON.parse(await readFile(path, 'utf8'))
+    damaged.dsh.profile.bundles = [base, web, 'other', ...(keepOffice ? [plugin] : [])]
+    await writeFile(path, JSON.stringify(damaged))
+    const { changed, backup } = await installDesktop(home, false, target)
+    assert.equal(changed, true)
+    assert.deepEqual(JSON.parse(await readFile(backup, 'utf8')), damaged)
+    const fixed = JSON.parse(await readFile(path, 'utf8'))
+    assert.deepEqual(fixed.dsh.profile.bundles, [base, web, desktop, 'other', plugin])
+    assert.deepEqual(fixed.dependencies, damaged.dependencies)
+    assert.equal((await installDesktop(home, false, target)).changed, false)
+  }
+  await installDesktop(home, true, target)
+  const wrong = JSON.stringify({ ...initial, name: 'dsh-profile-web', dsh: { profile: { bundles: [base, web] } } })
+  await writeFile(path, wrong)
+  await assert.rejects(installDesktop(home, false, target), /桌面配置/)
+  assert.equal(await readFile(path, 'utf8'), wrong)
+})
+
 test('仅为桌面应用来源使用分区 Cookie，重复构建不会重复修改', async t => {
   const root = await temp(t)
   const dir = join(root, 'apps/shell/src/web')

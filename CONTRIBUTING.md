@@ -2,9 +2,10 @@
 
 ## 本地测试
 
-插件本身使用 Node.js 内置模块和宿主提供的 React。克隆仓库后可以直接运行测试，不需要下载编辑器，也不需要模型密钥。
+插件使用宿主提供的 React 和两项模板处理依赖。单元测试不需要下载编辑器，也不需要模型密钥。
 
 ```powershell
+npm.cmd ci --ignore-scripts
 npm.cmd test
 ```
 
@@ -19,6 +20,7 @@ npm.cmd test
 | `host/strategy.js`、`host/tools.js` | 注册 Office 技能、对话前同步、向模型提供操作 |
 | `host/polish.js`、`host/quick.js` | 当前模型的文本处理和 Excel、PPT 选区更新 |
 | `host/files.js`、`host/history.js` | 工作区校验、工作副本、写回和历史版本 |
+| `host/templates.js` | 本机 Word、PPT 模板导入、占位符和新文件生成 |
 | `host/runtime.js` | 启动本机编辑器并通过 MCP 连接运行中的标签页 |
 | `scripts/setup.mjs`、`scripts/upstream.json` | 下载固定提交、校验补丁和构建 |
 | `scripts/desktop-engine.mjs`、`scripts/dsh-selection.ts` | 适配桌面来源、处理 Word 选区和修订 |

@@ -2,9 +2,21 @@
 
 在 [DeepSeek Harness](https://deepseek.com/harness) 桌面端的右侧栏打开 Word、Excel 和 PowerPoint。你可以手动编辑，也可以让左侧对话中的 AI 修改同一份文件。Word 的 AI 修改会标记为 `DSH (AI)`，方便在「审阅」中逐条接受或拒绝。
 
-**Windows x64** · **DSH Desktop 0.3.0-rc.2** · **插件 v0.3.1** · [Apache-2.0](LICENSE)
+**Windows x64** · **DSH Desktop 0.3.0-rc.4** · **插件 v0.4.0** · [Apache-2.0](LICENSE)
 
-[安装与排错](docs/INSTALL.md) · [升级和卸载](docs/INSTALL.md#升级和卸载) · [开发与测试](CONTRIBUTING.md) · [报告问题](https://github.com/jtliu0416/dsh-office-live/issues)
+**[下载 v0.4.0 Windows x64 离线包](https://github.com/jtliu0416/dsh-office-live/releases/download/v0.4.0/DSH-Office-Live-v0.4.0-win-x64.zip)** · [校验文件](https://github.com/jtliu0416/dsh-office-live/releases/download/v0.4.0/DSH-Office-Live-v0.4.0-win-x64.zip.sha256)
+
+[安装与排错](docs/INSTALL.md) · [更新日志](CHANGELOG.md) · [开发与测试](CONTRIBUTING.md) · [报告问题](https://github.com/jtliu0416/dsh-office-live/issues)
+
+## v0.4.0 更新
+
+| 改动 | 使用方式 |
+| --- | --- |
+| 修复桌面版启动 | 对已安装但缺少桌面宿主或 Office 启动项的配置，安装器会先备份再补齐。保留其他插件的启用状态和顺序 |
+| 新增本机模板库 | 在 **Office → 从模板新建** 批量导入 Word 和 PPT 模板。填入字段即可创建并打开副本 |
+| 支持对话套用模板 | 在左侧对话中指定模板名和生成要求。DSH 可以列出模板、查看字段、替换示例文字并生成新文件 |
+
+**从 v0.3.1 离线版升级**　保存工作并完全退出 DSH，解压新版 ZIP，双击 `install.cmd`，再打开 DSH。无需先卸载旧版。若插件开关曾反复关闭，也可以用这套步骤修复。源码安装用户请按[源码升级步骤](docs/INSTALL.md#升级和卸载)操作。
 
 ![DSH 左侧对话提出改写要求，右侧 Word 显示署名修订和手动输入](docs/images/coediting.png)
 
@@ -22,7 +34,7 @@
 
 ## Windows 离线安装
 
-**[下载 Windows x64 安装包](https://github.com/jtliu0416/dsh-office-live/releases/download/v0.3.1/DSH-Office-Live-v0.3.1-win-x64.zip)** · [发布记录与 SHA-256](https://github.com/jtliu0416/dsh-office-live/releases/latest)
+[查看 GitHub Releases 和完整升级说明](https://github.com/jtliu0416/dsh-office-live/releases/tag/v0.4.0)
 
 安装包已包含编译好的 GenOffice、表格组件和 Electron，无需安装 Git、Node.js、Rust 或 Visual Studio。
 
@@ -41,7 +53,7 @@ GitHub 自动生成的 **Source code** 压缩包仅包含源码。使用离线�
 | 环境 | 要求 |
 | --- | --- |
 | 系统 | Windows x64，使用可写、较短的英文目录 |
-| DeepSeek Harness | 已验证 [Desktop 0.3.0-rc.2](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.2)。其他版本尚未确认，暂未确定更低的兼容下限 |
+| DeepSeek Harness | 本版在 [Desktop 0.3.0-rc.4](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.4) 上验证了启动和打开文档。v0.3.1 曾在 rc.2 上验证，尚未确定最低兼容版本 |
 | Node.js 与 npm | 推荐 Node.js 24 LTS、npm 11。插件声明支持 Node.js 22.19+ 的 22.x 或 24+，构建需要 npm 10+ |
 | 编译环境 | Git、Rust stable MSVC、Visual Studio 2022 Build Tools 的「使用 C++ 的桌面开发」及 Windows SDK |
 
@@ -50,6 +62,7 @@ GitHub 自动生成的 **Source code** 压缩包仅包含源码。使用离线�
 ```powershell
 git clone https://github.com/jtliu0416/dsh-office-live.git
 Set-Location dsh-office-live
+npm.cmd ci --ignore-scripts
 npm.cmd run setup
 npm.cmd run check
 npm.cmd run desktop
@@ -66,6 +79,16 @@ npm.cmd run desktop
 
 ![Excel 样例中的历史版本、回退入口和保留的数字单元格](docs/images/history.png)
 
+## 使用本机模板
+
+在右栏 **Office → 从模板新建 → 导入模板** 选择一份或多份 `.docx`、`.dotx`、`.pptx` 或 `.potx` 文件。每份最多 32 MB，使用可信且无密码、无宏的模板。模板在本机跨工作区共享，存放在 DSH 数据目录下的 `data/dsh-office-live/templates`，不会打包进插件。要移除模板，可在该目录中移走对应文件。
+
+选择模板，输入新文件名和要填的字段，再点 **创建并打开**。输出文件保存在当前工作区目录，重名时会提示改名。可在模板中使用 `{{项目名称}}`、`{{日期}}` 等标记。留空会保留标记。未设置字段时，将复制原来的示例文字和所有附带内容，请检查批注、备注和隐藏页面后再对外分享。
+
+例如，导入自己的 `周报.pptx` 后，可以在左侧输入「用周报模板，根据本次会议记录生成本周汇报，缺少的信息先留空」。DSH 可使用 `office_template` 查看字段并创建副本。对话模式查看模板时，模板名称和文字可能发送给当前模型服务。请按组织要求选择模型。
+
+![用示例 Word 模板填写新文件名、标题和主题](docs/images/template-form.png)
+
 ## 保存与隐私
 
 - **修改会写回工作区原件。** 手动保存、编辑器自动保存、快改和 Office 编辑工具都可能触发写回。建议先用副本测试复杂排版、嵌入对象或公式。
@@ -76,7 +99,7 @@ npm.cmd run desktop
 
 ## 已知限制
 
-- 当前支持本地工作区中的现有 `.docx`、`.xlsx`、`.pptx`。不提供旧版二进制格式、宏、跨设备协同或多人权限隔离的兼容保证。
+- 可编辑本地工作区中的 `.docx`、`.xlsx`、`.pptx`。模板新建支持 Word 和 PPT，输出为 `.docx` 或 `.pptx`。不提供旧版二进制格式、宏、跨设备协同或多人权限隔离的兼容保证。
 - 文本快改每次最多 40 行、4000 字。Excel 限一个不超过 100 个单元格的矩形区域。PPT 限单页最多 40 个文本框，读取结果被截断时会停止写入。
 - 不同模型在工具调用、结构化输出和速度方面存在差异。自动化测试使用模拟模型，实际效果取决于你在 DSH 中的选择。
 

@@ -5,7 +5,7 @@ window.__ModuleLoader__.load({
     const { createElement: h, useState, useRef, useEffect } = React
     const id = 'dsh-office-live'
     const ext = name => name.split('.').pop().toLowerCase()
-    const formats = { docx: ['W', '#2d65ce'], xlsx: ['X', '#13845c'], pptx: ['P', '#cd542f'] }
+    const formats = { docx: ['W', '#2d65ce'], dotx: ['W', '#2d65ce'], xlsx: ['X', '#13845c'], pptx: ['P', '#cd542f'], potx: ['P', '#cd542f'] }
     const filePath = (uri, session) => {
       const match = /^dsh-resource:\/\/file\/session\/([^/]+)\/([^?#]+)/.exec(uri)
       if (!match || (session && decodeURIComponent(match[1]) !== session)) return ''
@@ -58,6 +58,7 @@ window.__ModuleLoader__.load({
     }
 
     const css = [
+      '.dso .template-form{max-width:540px;margin:0 auto}.dso .template-form label{display:block;margin-top:15px;overflow-wrap:anywhere}.dso .template-form input.filter{margin:6px 0 0}.dso .hint{font-size:12px;opacity:.76;line-height:1.6;margin:6px 0 14px;overflow-wrap:anywhere}.dso .template-form .primary{margin-top:18px;padding:8px 14px}.dso .template-title{display:flex;align-items:center;gap:10px;font-weight:600}.dso .template-error{margin:8px 0;padding:10px;overflow-wrap:anywhere;background:rgba(226,148,25,.13);border-radius:6px}',
       '.dso .versions{overflow:auto;max-height:42%;flex:none;border-bottom:1px solid var(--line);padding:4px 10px 10px}.dso .version{display:flex;align-items:center;gap:10px;padding:7px 4px;border-bottom:1px solid var(--line);flex-wrap:wrap}.dso .version time{flex:1;font-variant-numeric:tabular-nums}.dso .versions button{color:#4575dc}.dso .version:last-child{border:0}',
       '.dso{container:office / inline-size;--line:color-mix(in srgb,currentColor 12%,transparent);--hover:color-mix(in srgb,currentColor 5%,transparent);height:100%;display:flex;flex-direction:column;min-height:0;overflow:hidden;font-size:13px;color:inherit}',
       '.dso button,.dso-link{cursor:pointer;font:inherit;color:inherit;background:transparent;display:inline-flex;gap:7px;align-items:center;justify-content:center;border:0;border-radius:7px;padding:6px 9px;white-space:nowrap}',
@@ -81,7 +82,90 @@ window.__ModuleLoader__.load({
       return h('span', { className: 'mark', style: { background }, 'aria-hidden': true }, letter)
     }
 
+    async function uploadTemplate(session, file) {
+      if (!file.size || file.size > 32 * 1024 * 1024) throw Error('请选择 32 MB 以内的模板。')
+      const response = await fetch('/dsh-office-live/api', {
+        method: 'POST', credentials: 'same-origin', body: file,
+        headers: { 'X-Office-Client': 'dsh', 'X-Office-Session': encodeURIComponent(session),
+          'X-Office-Template': encodeURIComponent(file.name), 'Content-Type': 'application/octet-stream' }
+      })
+      if (!response.ok) throw Error((await response.json().catch(() => null))?.error || '模板导入失败')
+    }
+
+    function Templates({ sessionId, folder, back, created }) {
+      const [rows, setRows] = useState(null)
+      const [chosen, setChosen] = useState(null)
+      const [busy, setBusy] = useState(false)
+      const [message, setMessage] = useState('')
+      const [output, setOutput] = useState('')
+      const [fields, setFields] = useState({})
+      const fileInput = useRef()
+      const reload = async () => setRows((await api(sessionId, 'templates')).rows)
+      useEffect(() => { reload().catch(e => setMessage(e.message)) }, [sessionId])
+      async function perform(fn) {
+        if (busy) return
+        setBusy(true)
+        setMessage('')
+        try { await fn() } catch (e) { setMessage(e.message) }
+        finally { setBusy(false) }
+      }
+      function importFiles(e) {
+        const files = Array.from(e.target.files)
+        e.target.value = ''
+        if (!files.length) return
+        perform(async () => {
+          const errors = []
+          for (const file of files) {
+            try { await uploadTemplate(sessionId, file) }
+            catch (err) { errors.push(file.name + ' · ' + err.message) }
+          }
+          await reload()
+          setMessage(errors.join('；'))
+        })
+      }
+      function select(name) {
+        perform(async () => {
+          const result = await api(sessionId, 'inspectTemplate', { name })
+          setFields({})
+          setOutput(name.slice(0, name.lastIndexOf('.')) + '-新建')
+          setChosen(result)
+        })
+      }
+      function submit(e) {
+        e.preventDefault()
+        if (!output.trim()) return
+        perform(async () => {
+          const result = await api(sessionId, 'fromTemplate', {
+            name: chosen.name, folder, version: chosen.version, output: output.trim(),
+            fields: Object.fromEntries(Object.entries(fields).filter(([,value]) => value.trim()))
+          })
+          created(result.path)
+        })
+      }
+      return h('div', { className: 'dso' }, h('style', null, css),
+        h('div', { className: 'bar' },
+          button('返回', () => { setMessage(''); if (chosen) setChosen(null); else back() }, { disabled: busy }),
+          h('strong', { className: 'cut' }, chosen ? '从模板新建' : '本机模板库'),
+          !chosen && h('input', { type: 'file', hidden: true, ref: fileInput, multiple: true, accept: '.docx,.dotx,.pptx,.potx', onChange: importFiles }),
+          !chosen && button(busy ? '处理中…' : '导入模板', () => fileInput.current.click(), { disabled: busy, className: 'primary' })),
+        h('div', { className: 'picker' },
+          message && h('div', { className: 'template-error', role: 'alert' }, message),
+          chosen ? h('form', { className: 'template-form', onSubmit: submit },
+            h('div', { className: 'template-title' }, mark(chosen.name), h('span', { className: 'cut', title: chosen.name }, chosen.name)),
+            h('p', { className: 'hint' }, '保存到 ' + (folder || '工作区根目录') + '。原模板会保留。'),
+            h('label', null, '新文件名（.' + chosen.kind + '）', h('input', { className: 'filter', required: true, value: output, maxLength: 170, onChange: e => setOutput(e.target.value) })),
+            chosen.fields.map(key => h('label', { key }, key, h('input', { className: 'filter', placeholder: '留空保留占位符', value: Object.hasOwn(fields,key) ? fields[key] : '', onChange: e => setFields({ ...fields, [key]: e.target.value }) }))),
+            !chosen.fields.length && h('p', { className: 'hint' }, '此模板没有占位符。新文件将保留全部示例内容，可在右栏编辑或请 AI 改写。'),
+            button(busy ? '正在创建…' : '创建并打开', undefined, { type: 'submit', className: 'primary', disabled: busy || !output.trim() }))
+            : h(React.Fragment, null,
+              h('p', { className: 'hint' }, '选择模板，在当前目录创建副本。支持 Word 和 PPT，每份不超过 32 MB。模板保存在本机，可跨工作区使用。'),
+              !rows?.length && h('div', { className: 'empty' }, rows ? '还没有模板。点击「导入模板」可一次添加多份。' : '正在读取…'),
+              rows?.map(row => button([h('span', { key: 'icon' }, mark(row.name)), h('span', { className: 'cut', key: 'title' }, row.name), h('span', { className: 'label', key: 'use' }, '使用模板')],
+                () => select(row.name), { key: row.name, disabled: busy, className: 'row', title: row.name })))))
+    }
+
     function Picker({ sessionId, tab }) {
+      const [templates, showTemplates] = useState(false)
       const [list, setList] = useState()
       const [filter, setFilter] = useState('')
       const [error, setError] = useState('')
@@ -95,11 +179,18 @@ window.__ModuleLoader__.load({
         }).catch(e => { if (key === seq.current) setError(e.message) })
       }
       useEffect(() => { load('') }, [sessionId])
+      if (templates) return h(Templates, { sessionId, folder: list.path, back: () => showTemplates(false),
+        created: path => {
+          showTemplates(false)
+          load(list.path)
+          tab.actions.openResource(address(sessionId, path), { kind: id })
+        } })
       const rows = list?.rows.filter(x => x.name.toLowerCase().includes(filter.trim().toLowerCase()))
       return h('div', { className: 'dso' }, h('style', null, css),
         h('div', { className: 'bar' }, icon(true),
           list?.path && button('上一级', () => load(list.path.split('/').slice(0, -1).join('/'))),
           h('strong', { className: 'cut' }, list?.path || '工作区文件'),
+          button('从模板新建', () => showTemplates(true), { disabled: !list, className: 'primary' }),
           button('刷新', () => load(list?.path || ''))),
         h('div', { className: 'picker' },
           h('input', { className: 'filter', type: 'search', placeholder: '搜索本层文件和文件夹', value: filter, onChange: e => setFilter(e.target.value) }),

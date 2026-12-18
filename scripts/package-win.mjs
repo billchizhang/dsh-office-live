@@ -59,6 +59,10 @@ for (const path of ['client.js', 'package.json', 'cordis.patch.yml', 'LICENSE', 
 }
 const hosts = run('git', ['ls-files', 'host/*.js'], { cwd: project, stdio: 'pipe', encoding: 'utf8' })
 for (const path of hosts.trim().split(/\r?\n/)) copy(join(project, path), join(dir, path))
+for (const dep of ['fflate', '@xmldom/xmldom']) {
+  const path = join('node_modules', dep)
+  tree(join(project, path), join(dir, path), f => /^(LICENSE|package\.json)$|\.(?:js|mjs|cjs)$/.test(f))
+}
 for (const mode of ['install', 'uninstall', 'check']) {
   const lines = [
     '@echo off', 'setlocal', 'chcp 65001 >nul', 'cd /d "%~dp0"',
@@ -120,13 +124,17 @@ for (const entry of readdirSync(dir, { recursive: true, withFileTypes: true })) 
   if (!entry.isFile()) continue
   const path = join(entry.parentPath, entry.name)
   const rel = unix(relative(dir, path))
-  if (/(?:^|\/)(?:\.env|\.git|\.npmrc|app-settings\.json|app-update\.yml)|\.(?:log|dmp|pdb|map|docx|xlsx|pptx|key|pem|sqlite|jsonl)$/i.test(rel)) throw Error('Unexpected file: ' + rel)
+  if (/(?:^|\/)(?:\.env|\.git|\.npmrc|app-settings\.json|app-update\.yml|templates\/)|\.(?:log|dmp|pdb|map|docx|dotx|docm|dotm|xlsx|pptx|potx|pptm|potm|key|pem|sqlite|jsonl)$/i.test(rel)) throw Error('Unexpected file: ' + rel)
   const data = readFileSync(path)
   if (forbidden.some(s => data.includes(s))) throw Error('Local path in ' + rel)
   bytes += data.length
   files[rel] = createHash('sha256').update(data).digest('hex')
 }
-if (!files['host/index.js'] || !files['runtime/' + el + '/resources/default_app.asar']) throw Error('Incomplete package')
+for (const required of ['host/index.js', 'host/templates.js', 'node_modules/fflate/esm/index.mjs',
+  'node_modules/@xmldom/xmldom/lib/index.js', 'runtime/' + el + '/resources/default_app.asar']) {
+  if (!files[required]) throw Error('Incomplete package: ' + required)
+}
+await import(pathToFileURL(join(dir, 'host/index.js')))
 put('release.json', JSON.stringify({ name, version, platform: 'win32-x64', genOffice: pins.genOffice, electron: read(join(engine,el,'version')).trim(), bytes, files }, null, 2))
 const zip = join(dist, 'DSH-Office-Live-v' + version + '-win-x64.zip')
 if (existsSync(zip)) throw Error('Release already built. Move the previous archive before rebuilding.')

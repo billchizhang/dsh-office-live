@@ -1,6 +1,6 @@
 {
   "name": "dsh-office-live",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "在 DeepSeek Harness 桌面端右侧栏与 AI 协作编辑 Word、Excel 和 PowerPoint 文件",
   "license": "Apache-2.0",
   "repository": {
@@ -8,7 +8,9 @@
     "url": "git+https://github.com/jtliu0416/dsh-office-live.git"
   },
   "homepage": "https://github.com/jtliu0416/dsh-office-live#readme",
-  "bugs": { "url": "https://github.com/jtliu0416/dsh-office-live/issues" },
+  "bugs": {
+    "url": "https://github.com/jtliu0416/dsh-office-live/issues"
+  },
   "type": "module",
   "private": true,
   "exports": {
@@ -19,11 +21,27 @@
     "./locale/*.json": "./locale/*.json",
     "./package.json": "./package.json"
   },
-  "files": ["host", "client.js", "icon.svg", "cordis.patch.yml", "scripts", "locale", "README.md"],
-  "engines": {"node": "^22.19.0 || >=24.0.0", "npm": ">=10"},
+  "files": [
+    "host",
+    "client.js",
+    "icon.svg",
+    "cordis.patch.yml",
+    "scripts",
+    "locale",
+    "README.md"
+  ],
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0",
+    "npm": ">=10"
+  },
   "dsh": {
-    "bundle": {"patch": "./cordis.patch.yml"},
-    "client": {"platform": "web", "immediately": true}
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true
+    }
   },
   "scripts": {
     "test": "node --test test/*.test.js",
@@ -32,5 +50,9 @@
     "desktop": "node scripts/desktop.mjs",
     "remove:desktop": "node scripts/desktop.mjs --remove",
     "check": "node scripts/check.mjs"
+  },
+  "dependencies": {
+    "@xmldom/xmldom": "0.8.15",
+    "fflate": "0.8.3"
   }
 }

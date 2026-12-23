@@ -23,3 +23,14 @@ applicable notices for its bundled third-party components.
 DeepSeek Harness is a separately installed host application.
 Copyright (c) 2026 DeepSeek
 https://github.com/deepseek-ai/deepseek-harness
+
+Modifications in the fork billchizhang/dsh-office-live
+Copyright 2026 billchizhang
+Apache License, Version 2.0
+https://github.com/billchizhang/dsh-office-live
+This fork is based on DSH Office Live by jtliu0416 and contains changes to it.
+https://github.com/jtliu0416/dsh-office-live
+Each changed file states the change at its top. The fork also changed this
+NOTICE file, by adding this section. All notices above remain in effect.
+These changed files cannot hold a comment, so they are named here:
+  package.json

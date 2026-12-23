@@ -68,7 +68,7 @@
 
 - [ ] T013 [P] Correct the list of places with the version in `CLAUDE.md`, `CONTRIBUTING.md`, and `CONTRIBUTING.zh.md`, and the steps of a release from source
 - [ ] T014 Run `npm test`, `npm run check:licence` (SC-003), `npm run check`, and `npm run check:review` in the repository root, and look at `git ls-files` for a document, a key, a name of a user, or a compiled file
-- [ ] T015 (owner) Ask the owner for permission to commit and to push the branch. Then start `.github/workflows/test.yml` for it by hand: both systems pass
+- [ ] T015 (owner) Ask the owner for permission to commit and to push the branch. Then start `.github/workflows/test.yml` for it by hand: the Windows jobs pass. Run the Mac checks of [the test contract](../001-credit-and-tests/contracts/ci.md) for the same commit on the Mac of the owner (D-O19)
 - [ ] T016 (owner) Before the pull request, do parts 1 to 5 of [quickstart.md](quickstart.md) from the pushed branch on the Windows x64 computer of the owner, from version 0.4.0 to 0.5.0 and back (SC-001, SC-002). The agent cannot reach this computer (D-O15)
 - [ ] T017 (owner) Read `README.md` and answer the questions of part 6 of [quickstart.md](quickstart.md) from its text alone (SC-004, D-O17)
 - [ ] T018 Write the text of the pull request in a temporary file outside the repository, with the result of each gate of [contracts/release.md](contracts/release.md), the versions, and each gate that did not run

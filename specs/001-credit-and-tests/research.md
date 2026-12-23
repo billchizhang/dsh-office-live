@@ -29,6 +29,9 @@ Read on 2026-12-23. "Measured" means that it ran on the Mac of the owner or on G
 
 ## R4: macOS in CI
 
+- **Replaced by D-O19** (owner, 2026-12-23): macOS runs on the Mac of the owner, and GitHub runs only Windows. On that day, GitHub had
+  no free Mac for one of the two jobs in four tries. The text below is the first decision.
+
 - **Decision**: Two systems (`windows-latest`, `macos-latest`) times two Node.js versions (22.19.0 and 24.x). A step
   prints the system and fails if macOS is not `arm64`.
 - **Rationale**: The runner list of GitHub, read on 2026-12-23, has Apple silicon images for macOS 15 and 26. The

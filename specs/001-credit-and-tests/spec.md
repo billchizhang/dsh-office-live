@@ -36,16 +36,16 @@ A person opens the page of the fork. Before they scroll, they see that the proje
 
 ### User Story 2 - A contributor gets a test result for both platforms (Priority: P1)
 
-A contributor opens a pull request. Without an action of their own, they get one test result for Windows and one for macOS.
+A contributor opens a pull request. Without an action of their own, they get one test result for Windows from GitHub. The owner adds the result for macOS from their own Mac before the merge.
 
-**Why this priority**: All later steps change code that must work on both systems. Without this result, a macOS fault shows only on the computer of the owner.
+**Why this priority**: All later steps change code that must work on both systems. Without both results, a fault of one system can reach the main branch.
 
-**Independent Test**: Open a pull request that breaks one test on purpose, see both results fail, correct it, and see both results pass.
+**Independent Test**: Break one test on purpose, see the run on GitHub and the run on the Mac fail, correct it, and see both pass.
 
 **Acceptance Scenarios**:
 
 1. **Given** the present code, **When** the tests run, **Then** all 24 present tests pass on Windows and on macOS, and none is skipped.
-2. **Given** a pull request with a fault that shows only on macOS, **When** the tests run, **Then** the macOS result fails, the Windows result passes, and the pull request shows as failed.
+2. **Given** a pull request with a fault that shows only on macOS, **When** the tests run, **Then** the run on the Mac fails, the Windows result passes, and the pull request is not merged.
 3. **Given** a contributor with no key and no editor, **When** they run the tests on their own Mac or Windows computer, **Then** the tests run in full.
 
 ---
@@ -100,7 +100,7 @@ A person wants to reuse or pass on the code. They find the licence, the notices 
 
 **Tests**
 
-- **FR-010**: The tests MUST run for each pull request, for each change of the main branch, and on request, on Windows x64 and on macOS with Apple silicon.
+- **FR-010**: On GitHub, the tests MUST run on Windows x64 for each pull request, for each change of the main branch, and on request. On macOS with Apple silicon, they MUST run on the Mac of the owner before each merge, from a clean copy of the last commit, and the pull request MUST name the result and the commit. They MUST NOT run on a macOS runner of GitHub (D-O19).
 - **FR-011**: They MUST run on the lowest supported version of Node.js and on the current long-term version, on both systems.
 - **FR-012**: The same tests MUST run on both systems. A test MUST NOT be skipped because of the system.
 - **FR-013**: The test run MUST use no secret, no model, and no editor.
@@ -112,7 +112,7 @@ A person wants to reuse or pass on the code. They find the licence, the notices 
 ### Measurable Outcomes
 
 - **SC-001**: 24 of 24 present tests pass on both systems, with none skipped.
-- **SC-002**: A contributor has both results within 10 minutes after they open a pull request.
+- **SC-002**: A contributor has the Windows result within 10 minutes after they open a pull request. The macOS result is in its text before the merge.
 - **SC-003**: The credit is visible without a scroll in a window of 1440 x 900.
 - **SC-004**: The licence check passes on the final change, and it rejects each of three broken examples: a changed licence, a removed notice, and a changed file with no line.
 - **SC-005**: The owner, with only the text of the README, finds who wrote the base and that the fork does not run on macOS yet (D-O17).
@@ -121,6 +121,7 @@ A person wants to reuse or pass on the code. They find the licence, the notices 
 ## Assumptions
 
 - **Decision D-O7** (owner, 2026-12-23): The copyright line is "Copyright 2026 billchizhang". It is in `NOTICE` since that day.
+- **Decision D-O19** (owner, 2026-12-23): Each check that needs a Mac runs on the Mac of the owner. GitHub runs only the Windows checks.
 - **Decision D-O14** (owner, 2026-12-23): The project rules are public, and the Spec Kit tool files are not in the repository.
 - On 2026-12-23, `LICENSE` was identical to the official text of the Apache License 2.0 and to the file of the first author.
 - The owner turns on the workflows on the Actions page of the fork before the pull request. On 2026-12-23 the fork had no test run.

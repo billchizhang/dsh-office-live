@@ -62,13 +62,12 @@ pushed before T026.
 
 **Goal**: Each pull request has a result for Windows and for macOS.
 
-**Independent Test**: Start the workflow for a branch with a test that fails only on macOS: the macOS jobs fail, and the Windows
-jobs pass.
+**Independent Test**: Add a test that fails only on macOS to a scratch copy: `npm test` fails on the Mac.
 
 - [X] T008 [P] [US2] In `.github/workflows/test.yml`, add the line about the change, set the name to "Tests", and use a matrix of `windows-latest` and `macos-latest` with Node.js `22.19.0` and `24.x`, `fail-fast: false`, and 10 minutes for each job. Keep the three triggers, the read permission, and `persist-credentials: false`. After the setup of Node.js, print the system, the processor, and the version with `node -p`, and fail when the system is `darwin` and the processor is not `arm64` ([contracts/ci.md](contracts/ci.md), FR-010 to FR-013)
 - [X] T009 [P] [US2] In `CONTRIBUTING.md`, add the line about the change, and add the commands of the local tests for macOS next to the ones for PowerShell, in both languages. Say that the tests need no key and no editor, and that a pull request runs them on both systems
 - [X] T010 [P] [US2] In `CLAUDE.md`, correct the sentences about CI: it runs on Windows and macOS with Node.js 22.19.0 and 24.x
-- [ ] T011 [US2] (owner) Turn on the workflows on the Actions page of the fork. The agent then checks that `gh api repos/billchizhang/dsh-office-live/actions/workflows --jq .total_count` is not 0 and that `.github/workflows/test.yml` is in the list
+- [X] T011 [US2] (owner) Turn on the workflows on the Actions page of the fork. The agent then checks that `gh api repos/billchizhang/dsh-office-live/actions/workflows --jq .total_count` is not 0 and that `.github/workflows/test.yml` is in the list
 
 **Checkpoint**: The workflow file is ready. Its first run comes with the pull request (T026).
 
@@ -108,10 +107,10 @@ jobs pass.
 - [X] T023 [P] Do part 2 of [quickstart.md](quickstart.md) in a copy of the folder outside the repository: the three broken examples give the three expected findings (SC-004)
 - [X] T024 [P] Do part 5 of [quickstart.md](quickstart.md) on the list of `git ls-files --cached --others --exclude-standard`: all files of FR-016, and zero files of Spec Kit (SC-006)
 - [X] T025 Write the text of the pull request in a temporary file outside the repository: what changed, the results of T002 and T022 to T024 with versions, the Sync Impact Report from `.specify/memory/constitution.md`, and what did not run
-- [ ] T026 (owner) Ask the owner for permission to commit, to push the branch, and to open the pull request, because the rules and specs become public with the push. Then open it with `gh pr create --repo billchizhang/dsh-office-live --base main`, so that it never goes to the repository of the first author
+- [X] T026 (owner) Ask the owner for permission to commit, to push the branch, and to open the pull request, because the rules and specs become public with the push. Then open it with `gh pr create --repo billchizhang/dsh-office-live --base main`, so that it never goes to the repository of the first author
 - [ ] T027 (owner) Ask the owner for permission to change the "About" text on GitHub. Then set it with `gh repo edit billchizhang/dsh-office-live --description "..."` to a text that starts with "Based on DSH Office Live by jtliu0416" and has the Chinese form too (SC-003)
-- [ ] T028 Read the result of the four jobs of `.github/workflows/test.yml`: 24 present tests and the new ones pass, 0 are skipped, and all jobs end in 10 minutes or less (SC-001, SC-002). Correct a fault and run again
-- [ ] T029 Do part 3 of [quickstart.md](quickstart.md): on a scratch branch, add a test that fails only on macOS, start `.github/workflows/test.yml` for this branch by hand, see the macOS jobs fail and the Windows jobs pass, and delete the branch (depends on T026, T028)
+- [ ] T028 Read the result of the two Windows jobs of `.github/workflows/test.yml`, and run the Mac checks of [contracts/ci.md](contracts/ci.md) for the same commit: 24 present tests and the new ones pass, 0 are skipped, and the Windows jobs end in 10 minutes or less (SC-001, SC-002). Correct a fault and run again
+- [X] T029 Do the second half of part 3 of [quickstart.md](quickstart.md): in a scratch copy on the Mac, add a test that fails only on macOS, see `npm test` fail, remove the test, and see it pass
 - [ ] T030 Do part 4 of [quickstart.md](quickstart.md) in a window of 1440 x 900: the page of the fork and `README.md` (depends on T026, T027)
 - [ ] T031 (owner) Read `README.md` and answer the two questions of part 4 of [quickstart.md](quickstart.md) from its text alone (SC-005, D-O17), and decide on the merge. The agent does not merge on its own
 
@@ -168,3 +167,7 @@ At the same time, after T003:
 ## Phase 7: Convergence
 
 - [X] T032 In `scripts/licence.mjs`, keep each object that Git writes for the check in the temporary folder, so that the folder `.git` of the user stays as it is, per contracts/licence-check.md "changes no file" (contradicts)
+
+## Phase 8: Change of D-O19
+
+- [X] T033 In `.github/workflows/test.yml`, remove the macOS runner and the check of its processor, and give the workflow its first name back. Correct `CONTRIBUTING.md`, `CLAUDE.md`, rule 4 of `.specify/memory/constitution.md`, the documents of this spec, and the lines about macOS in CI in the specs 002 to 006 (FR-010, D-O19). This replaces the macOS part of T008, T009, and T010

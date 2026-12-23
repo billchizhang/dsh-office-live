@@ -8,8 +8,8 @@
 
 The README names the first author at the top, in English and Chinese, and says what the fork does not have yet.
 One small script compares the fork with the commit that it is based on, and fails when the licence, a notice, or a
-statement of change is missing. The present test workflow runs the same 24 tests on Windows and macOS, on two Node.js
-versions. The rules and specs of the project become part of the repository, without the tool that made them. No function of
+statement of change is missing. The present test workflow runs the 24 tests on Windows with two Node.js
+versions, and the owner runs the same tests on their Mac before a merge. The rules and specs of the project become part of the repository, without the tool that made them. No function of
 the plugin changes.
 
 ## Technical Context
@@ -22,11 +22,11 @@ the plugin changes.
 
 **Testing**: `node --test`; the check has its own unit tests with made-up files
 
-**Target Platform**: GitHub Actions on Windows x64 and macOS with Apple silicon; the check also runs on a local computer
+**Target Platform**: GitHub Actions on Windows x64, and the Mac of the owner with Apple silicon (D-O19)
 
 **Project Type**: Desktop plugin (one package, no build step)
 
-**Performance Goals**: Both results in 10 minutes or less (SC-002)
+**Performance Goals**: The Windows result in 10 minutes or less (SC-002)
 
 **Constraints**: No secret, no model, no editor in CI; `host/` and `client.js` stay as they are (FR-014)
 
@@ -76,7 +76,7 @@ CONTRIBUTING.md                # licence rules, project rules, and how to get Sp
 .gitignore                     # leaves out the Spec Kit files
 CLAUDE.md, specs/              # become part of the repository (FR-016); CLAUDE.md names the new tests and check
 package.json                   # one new command: check:licence
-.github/workflows/test.yml     # Windows and macOS, licence check
+.github/workflows/test.yml     # Windows, licence check
 scripts/
 ├── fork.json                  # new: names of both projects and the base commit
 └── licence.mjs                # new: the check

@@ -19,8 +19,8 @@ npm ci --ignore-scripts
 npm test
 ```
 
-每个拉取请求都会在 Windows x64 和 Apple 芯片的 macOS 上，用 Node.js 22.19.0 和 24.x 运行同一组测试。
-*English:* The tests need no model key and no editor. Each pull request runs the same tests on Windows x64 and on macOS with Apple silicon, with Node.js 22.19.0 and 24.x.
+每个拉取请求都会在 GitHub 的 Windows x64 上，用 Node.js 22.19.0 和 24.x 运行测试。Apple 芯片 macOS 上的同一组测试由维护者在合并前于自己的 Mac 上运行，结果写在拉取请求中。
+*English:* The tests need no model key and no editor. Each pull request runs the tests on GitHub on Windows x64, with Node.js 22.19.0 and 24.x. The maintainer runs the same tests on their own Mac with Apple silicon before the merge, and the pull request has the result.
 
 测试覆盖安装卸载、目录边界、会话隔离、选区快改、版本恢复与冲突处理。需测试真实编辑器时先按[安装指南](docs/INSTALL.md)准备运行时，再运行 `npm.cmd run check`。
 

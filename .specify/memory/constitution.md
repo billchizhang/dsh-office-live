@@ -219,8 +219,10 @@ DSH conversation.
    A NON-NEGOTIABLE principle permits no deviation without an amendment.
 3. A pull request goes to the fork. The agent MUST NOT open one in the repository of the first
    author, merge one, or publish a release without the instruction of the owner.
-4. A pull request merges only with a passed CI run on its last commit. CI runs on GitHub Actions, on
-   Windows and macOS, with no secret and no model call.
+4. A pull request merges only with a passed CI run on its last commit, and with the results of the Mac
+   checks of the same commit in its text. CI runs on GitHub Actions, on Windows only, with no secret
+   and no model call. Each check that needs a Mac runs on the Mac of the owner, from a clean copy and
+   with the Node.js versions of CI. It MUST NOT run on a runner of GitHub (D-O19).
 5. A change updates the documents that it makes wrong, in the same pull request.
 
 ### Checks
@@ -289,4 +291,4 @@ may not be able to open the plan. The questions of `/speckit-clarify` are Tier A
 - **Runtime guidance**: `CLAUDE.md` gives the commands and the architecture. `CONTRIBUTING.md` gives
   the release steps and the steps for a change of the upstream version.
 
-**Version**: 1.0.2 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-23
+**Version**: 1.1.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-23

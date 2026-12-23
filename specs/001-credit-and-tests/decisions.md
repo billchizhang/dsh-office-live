@@ -48,3 +48,13 @@
 - **Tier**: A. It changes the condition for a merge.
 - **Reason**: The owner is the only planned user. To find other persons would delay each merge.
 - **Accepted effect**: The owner knows the project, so a text that confuses a new reader can stay unseen.
+
+## D-O19: Mac checks run on the Mac of the owner
+
+- **Decision** (owner, 2026-12-23): Each check that needs a Mac runs on the Mac of the owner, not on a runner of GitHub. This holds
+  for all specs. GitHub runs only the Windows checks.
+- **Tier**: A. It changes the condition for a merge and a rule of the constitution.
+- **Reason**: GitHub had no free Mac for one of the two macOS jobs in four tries, and each try ended as failed after 15 minutes. The
+  same checks take a few seconds on the Mac of the owner.
+- **Effect**: The pull request has the macOS result, with the commit, as text. A merge needs both results.
+- **Accepted effect**: GitHub does not stop a merge when the macOS result is missing. A contributor with no Mac waits for the owner.

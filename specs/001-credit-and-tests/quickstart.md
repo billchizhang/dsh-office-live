@@ -28,11 +28,12 @@ Do each one in a scratch copy of the folder, run `npm run check:licence`, and un
 
 ## 3. Both platforms on a pull request (SC-001, SC-002)
 
-Open the pull request in the fork. Expected: four jobs, two for each system, all pass in 10 minutes or less. Each test
-log says 24 present tests plus the new ones, and `skipped 0`.
+Open the pull request in the fork. Expected: two Windows jobs, both pass in 10 minutes or less. Then run the Mac checks as
+[contracts/ci.md](contracts/ci.md) says, with both versions of Node.js. Each result says 24 present tests plus the new ones, and
+`skipped 0`.
 
-To see story 2, push a test that fails only on macOS to a scratch branch and start the workflow by hand for it. The macOS jobs
-fail, and the Windows jobs pass. Then delete the branch.
+To see story 2, add a test that fails only on macOS to a scratch copy on the Mac. `npm test` ends with a fault. Without the test, it
+passes again.
 
 ## 4. The README (SC-003, SC-005)
 

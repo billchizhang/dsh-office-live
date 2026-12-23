@@ -1,4 +1,11 @@
+<!-- Changed in 2026 by the fork billchizhang/dsh-office-live -->
 # DSH Office Live
+
+**[Based on DSH Office Live by jtliu0416](https://github.com/jtliu0416/dsh-office-live)** · **[本项目基于 jtliu0416 的 DSH Office Live](https://github.com/jtliu0416/dsh-office-live)**
+
+> **This is a fork.** Today it has the same functions as DSH Office Live 0.4.0, and it runs only on Windows x64, not on macOS. Planned and not available yet: macOS, an English interface, and a review of the changes of the AI before they reach your file. The fork has source code only and publishes no installation package.
+>
+> **这是一个分支（fork）。** 目前功能与 DSH Office Live 0.4.0 相同，只能在 Windows x64 上运行，还不支持 macOS。计划中、尚未提供：macOS 支持、英文界面，以及在 AI 的修改写入原文件之前逐条审阅。本分支只提供源代码，不发布安装包。
 
 在 [DeepSeek Harness](https://deepseek.com/harness) 桌面端的右侧栏打开 Word、Excel 和 PowerPoint。你可以手动编辑，也可以让左侧对话中的 AI 修改同一份文件。Word 的 AI 修改会标记为 `DSH (AI)`，方便在「审阅」中逐条接受或拒绝。
 
@@ -6,7 +13,13 @@
 
 **[下载 v0.4.0 Windows x64 离线包](https://github.com/jtliu0416/dsh-office-live/releases/download/v0.4.0/DSH-Office-Live-v0.4.0-win-x64.zip)** · [校验文件](https://github.com/jtliu0416/dsh-office-live/releases/download/v0.4.0/DSH-Office-Live-v0.4.0-win-x64.zip.sha256)
 
-[安装与排错](docs/INSTALL.md) · [更新日志](CHANGELOG.md) · [开发与测试](CONTRIBUTING.md) · [报告问题](https://github.com/jtliu0416/dsh-office-live/issues)
+以上离线包和校验文件由原作者 jtliu0416 发布，不是本分支的发布内容。
+*English:* The offline package and the checksum above are the release of the first author, jtliu0416, and not of this fork.
+
+[安装与排错](docs/INSTALL.md) · [更新日志](CHANGELOG.md) · [开发与测试](CONTRIBUTING.md) · [报告原作者 v0.4.0 离线包的问题 / Report a problem with the v0.4.0 package of the first author](https://github.com/jtliu0416/dsh-office-live/issues)
+
+该问题页面只用于原作者的 v0.4.0 离线包，请不要在那里报告本分支的问题。
+*English:* That page is only for the v0.4.0 package of the first author. Do not report a problem of this fork there.
 
 ## v0.4.0 更新
 
@@ -33,6 +46,9 @@
 选区快改沿用编辑器的 **AI 修改** 入口。简单文本请求直接使用 DSH 当前模型，无需另外配置 API Key。去除首尾空格、转大写和转小写可以在本机完成。需要参考历史对话、全文或其他文件时，请用左侧对话。
 
 ## Windows 离线安装
+
+本节介绍的是原作者 jtliu0416 发布的 v0.4.0 离线包。本分支没有自己的安装包。
+*English:* This section is about the v0.4.0 offline package, which is the release of the first author, jtliu0416. This fork has no package of its own.
 
 [查看 GitHub Releases 和完整升级说明](https://github.com/jtliu0416/dsh-office-live/releases/tag/v0.4.0)
 
@@ -100,6 +116,8 @@ npm.cmd run desktop
 ## 已知限制
 
 - 可编辑本地工作区中的 `.docx`、`.xlsx`、`.pptx`。模板新建支持 Word 和 PPT，输出为 `.docx` 或 `.pptx`。不提供旧版二进制格式、宏、跨设备协同或多人权限隔离的兼容保证。
+- 编辑器的工具端口只接受本机连接，会拒绝来自网页的请求，但没有设置密码。同一台电脑上的其他程序理论上可以通过它读取或修改已打开的文档。这类改动看起来与手动编辑相同，不会触发冲突提示。请在自己信任的单用户电脑上使用。
+  *English:* The tool port of the editor accepts only connections from this computer and refuses requests from web pages, but it has no password. In theory, another program on the same computer can use it to read or change an open document. Such a change looks like a manual edit and shows no conflict notice. Use the plugin on a single-user computer that you trust.
 - 文本快改每次最多 40 行、4000 字。Excel 限一个不超过 100 个单元格的矩形区域。PPT 限单页最多 40 个文本框，读取结果被截断时会停止写入。
 - 不同模型在工具调用、结构化输出和速度方面存在差异。自动化测试使用模拟模型，实际效果取决于你在 DSH 中的选择。
 

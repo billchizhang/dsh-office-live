@@ -1,4 +1,5 @@
-name: Windows tests
+# Changed in 2026 by the fork billchizhang/dsh-office-live
+name: Tests
 
 on:
   push:
@@ -11,18 +12,27 @@ permissions:
 
 jobs:
   unit:
-    runs-on: windows-latest
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     strategy:
+      fail-fast: false
       matrix:
+        os: [windows-latest, macos-latest]
         node: ['22.19.0', '24.x']
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
+      - name: Show the system
+        run: node -p "[process.platform, process.arch, process.version].join(' ')"
+      - name: Check for Apple silicon
+        if: runner.os == 'macOS'
+        run: node -e "if (process.platform !== 'darwin' || process.arch !== 'arm64') throw new Error('Apple silicon is needed, but this is ' + process.arch)"
       - run: npm ci --ignore-scripts
       - run: node --check client.js
       - run: npm test
+      - run: npm run check:licence

@@ -1,3 +1,4 @@
+# Changed in 2026 by the fork billchizhang/dsh-office-live
 .local/
 dist/
 runtime/
@@ -31,3 +32,8 @@ templates/
 *.pem
 .DS_Store
 Thumbs.db
+.claude/
+.specify/*
+!.specify/memory/
+.specify/memory/*
+!.specify/memory/constitution.md

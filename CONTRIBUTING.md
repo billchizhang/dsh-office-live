@@ -1,15 +1,58 @@
+<!-- Changed in 2026 by the fork billchizhang/dsh-office-live -->
 # 参与开发
 
 ## 本地测试
 
 插件使用宿主提供的 React 和两项模板处理依赖。单元测试不需要下载编辑器，也不需要模型密钥。
 
+Windows（PowerShell）：
+
 ```powershell
 npm.cmd ci --ignore-scripts
 npm.cmd test
 ```
 
+macOS（终端 / Terminal）：
+
+```sh
+npm ci --ignore-scripts
+npm test
+```
+
+每个拉取请求都会在 Windows x64 和 Apple 芯片的 macOS 上，用 Node.js 22.19.0 和 24.x 运行同一组测试。
+*English:* The tests need no model key and no editor. Each pull request runs the same tests on Windows x64 and on macOS with Apple silicon, with Node.js 22.19.0 and 24.x.
+
 测试覆盖安装卸载、目录边界、会话隔离、选区快改、版本恢复与冲突处理。需测试真实编辑器时先按[安装指南](docs/INSTALL.md)准备运行时，再运行 `npm.cmd run check`。
+
+## 许可与署名 / Licence and credit
+
+本分支基于 jtliu0416 的 DSH Office Live，采用 Apache License 2.0。提交改动时请遵守：
+*English:* This fork is based on DSH Office Live by jtliu0416, under the Apache License 2.0. For each change:
+
+1. 不要修改 `LICENSE`。 / Do not change `LICENSE`.
+2. 保留 `NOTICE` 中的每一行原有声明及其顺序。本分支的内容只写在最后的本分支部分。 / Keep each present line of `NOTICE` and its order. Text of the fork goes only into its own section at the end.
+3. 修改原作者的文件时，在文件前 5 行（通常是第一行）用该文件的注释格式加一行。 / When you change a file of the first author, add one line in the comment form of the file. It must be in the first 5 lines, normally in line 1:
+
+   ```js
+   // Changed in 2026 by the fork billchizhang/dsh-office-live
+   ```
+
+4. 若文件不能写注释（如 JSON 或图片），请在 `NOTICE` 的本分支部分单独一行写上它的路径。 / If the file cannot hold a comment, such as JSON or a picture, add its path as a line of its own to the section of the fork in `NOTICE`.
+5. 分支新增的文件不需要这行说明。 / A new file of the fork needs no such line.
+6. 本分支的版权行只涉及本分支的改动。不要改写原作者的提交历史。 / The copyright line of the fork is only for the changes of the fork. Do not rewrite the Git history of the first author.
+
+提交前运行检查，自动测试也会运行它。 / Run the check before a pull request. The automatic tests run it too:
+
+```sh
+npm run check:licence
+```
+
+该检查需要带有完整历史的 Git 克隆。 / It needs Git and a clone with its history.
+
+## 项目规则与规格 / Project rules and specs
+
+项目规则在 [constitution.md](.specify/memory/constitution.md)，各步骤的规格、计划和任务在 [specs](specs/)，均为英文。阅读规则和运行测试不需要其他工具。`/speckit-…` 命令来自 [Spec Kit](https://github.com/github/spec-kit) 1.2.5，它的文件不在本仓库中，需要时请自行安装。
+*English:* The rules of the project are in [constitution.md](.specify/memory/constitution.md). The specs, plans, and tasks of each step are in [specs](specs/). Both are in English. You need no other tool to read them or to run the tests. The commands `/speckit-…` come from [Spec Kit](https://github.com/github/spec-kit) 1.2.5. Its files are not in this repository, so install it yourself if you want to use them.
 
 ## 代码导航
 

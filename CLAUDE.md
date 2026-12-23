@@ -1,0 +1,80 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+A plugin for the DeepSeek Harness (DSH) desktop app that opens Word, Excel and PowerPoint files in the right sidebar, where the user and the conversation's AI edit the same file. The editor is GenOffice, an Electron app this repo pins, patches and runs as a local child process. Docs, UI strings, error messages, tool descriptions and test names are in Chinese.
+
+## Commands
+
+```sh
+npm ci --ignore-scripts                                   # the only deps are fflate and @xmldom/xmldom
+npm test                                                  # node --test test/*.test.js
+node --test test/polish.test.js                           # one file
+node --test --test-name-pattern='空选区' test/polish.test.js  # one test, by name
+node --check client.js                                    # syntax only; there is no linter
+npm run check:licence                                     # licence, NOTICE, and the line in each changed file; needs the Git history
+```
+
+There is no build step for the plugin itself: `host/` and `client.js` ship as written. Unit tests use a fake runtime and model, so they need no editor or API key and also run on macOS. CI runs the three checks above on Windows and macOS (Apple silicon) with Node 22.19.0 and 24.x (`engines` requires `^22.19.0 || >=24.0.0`).
+
+Everything touching the real editor is Windows x64 only (use `npm.cmd` in PowerShell):
+
+```sh
+npm run setup                      # fetch pinned GenOffice into .local/gen, patch, build (Git, Rust MSVC, VS 2022 C++ tools)
+npm run setup -- --prepare-only    # fetch and patch only
+npm run check                      # report DSH profile state, start the editor and probe its MCP tools
+npm run desktop                    # register this checkout in the DSH desktop profile (quit DSH first)
+npm run remove:desktop
+npm run package:win                # build the offline ZIP and .sha256 into dist/
+```
+
+## Architecture
+
+### Three processes
+
+1. **`client.js`** runs in the DSH renderer. It is hand-written for `window.__ModuleLoader__.load`, gets React from the host via `require('react')`, and uses `createElement` (`h`), not JSX. It embeds the editor in an iframe.
+2. **`host/`** runs in the DSH host as a plugin (`name`, `inject`, `apply(ctx)` in `host/index.js`). Registrations are wrapped in `ctx.effect` so they are undone on unload.
+3. **GenOffice** is spawned by `host/runtime.js` on random loopback ports: one serves the editor UI, the other an MCP endpoint that `Runtime.call` uses for every read, edit and save.
+
+The client reaches the host through a single endpoint, `POST /dsh-office-live/api`, dispatched on `action`. It accepts only loopback, same-site requests with `X-Office-Client: dsh`. Bodies are capped at 32 KB, except template uploads, which send raw bytes with an `x-office-template` header. `api(ctx, store)` is exported so tests can call it with a `Request`.
+
+### Documents, drafts and saving (`host/files.js`, `host/history.js`)
+
+GenOffice never opens the workspace file. `Documents.open` copies it to a draft under the data directory, and the editor, including its own Ctrl+S and autosave, writes only the draft. The original changes only through `Documents.save` or a `restore`:
+
+- `doc.base` is the hash of the original as last read or written. A write goes ahead only if the disk still matches it; otherwise it is a conflict for the user to resolve (`copy`, `keep`, `reload`). Nothing is merged.
+- The version being replaced goes to `History` first (20 per session and file).
+- `exclusive(doc.file, …)` serialises saves and version switches per file across sessions. `doc.editing` and `doc.polishing` block overlapping AI edits.
+- Switching versions sets `doc.reopen`, which retires that document ID so a late autosave from the old tab cannot overwrite the file. The client sees `reopen` when polling `status` and opens the file again under a new ID.
+
+Documents belong to a session: look them up with `store.get(session, id)` or `resolveTarget`. Any path from a user or model must go through `inside(cwd, path)`, which resolves symlinks and rejects anything outside the workspace.
+
+### Three ways the AI edits
+
+- **Conversation tools** (`host/tools.js`): `office_edit` wraps the change in `store.edit`, which saves pending manual edits, applies, then saves. Word edits are forced to `track: true, author: 'DSH (AI)'`. `host/strategy.js` registers the `office-live` skill and an `agent/pre-step` hook that, on the first step of a turn, saves dirty open files and tells the model which files are open or blocked.
+- **Excel and PPT quick edit** (`host/quick.js`): reads the selection, skips numbers and formulas, calls the model, then re-reads and aborts if the selection or file changed meanwhile.
+- **Word quick edit**: the iframe captures the selection, the host only rewrites the text (`host/polish.js`), and the client posts the result back as `dsh:polish` for the iframe to apply as tracked changes. The iframe side is `scripts/dsh-selection.ts`, which is compiled into GenOffice, so changing it requires `npm run setup`.
+
+`canPolish` and `quickText` in `client.js` are keyword regexes that decide whether a toolbar request is a quick edit; anything else becomes a conversation prompt. Quick edits make one direct call to the session's current model with only the instruction and selected text, and reject a reply whose line count differs.
+
+### Templates (`host/templates.js`)
+
+Templates are edited as OOXML directly, without the editor. `{{field}}` placeholders may span several runs. Ordinary paragraphs are addressed by IDs such as `slide1.2`, which are valid only with the `version` hash returned by `inspect`. Output never overwrites an existing file.
+
+### Engine pinning and installation (`scripts/`)
+
+- `upstream.json` pins the GenOffice commit and an ordered patch list with Git blob IDs and SHA-256 hashes. `desktop-engine.mjs` then makes string-anchored edits to GenOffice source and throws if the anchors are missing, so expect to revisit it when changing the pin. `setup` refuses to reuse a `.local/gen` built from different pins.
+- `engineRoot` picks the engine: `runtime/` if `release.json` exists (offline release), then `DSH_OFFICE_RUNTIME`, then `.local/gen`.
+- `desktop.mjs` edits `$DSH_HOME/profiles/desktop/package.json` (after a backup) and links the plugin into that profile's `node_modules`. It must preserve other plugins and their order, and refuses to replace a same-named plugin from another path.
+- `offline.mjs` is the installer inside the release ZIP. It runs on the bundled Electron, verifies each file against `release.json`, and installs side-by-side versions under `%LOCALAPPDATA%\DSH-Office-Live\versions`.
+
+Drafts, history and templates live in `$DSH_HOME/data/dsh-office-live` (`DSH_HOME` defaults to `~/.dsh`).
+
+## Project rules
+
+- When bumping the version, also update `clientInfo` in `host/runtime.js`, `docs/OFFLINE.txt`, `docs/INSTALL.md`, `README.md` and `CHANGELOG.md`, not just `package.json` and the lockfile. Never replace a published release under the same file name.
+- Keep `.local/`, editor source and binaries, and real documents out of the repo. Use synthetic documents for tests and screenshots.
+- For changes to the desktop integration, state the DSH version and platform tested, and whether results came from a real model, a mock model or direct tool calls.
+- `CONTRIBUTING.md` has the full release checklist and the steps for changing the upstream version.

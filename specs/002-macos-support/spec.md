@@ -152,7 +152,7 @@ A developer follows the guide on a clean Mac, builds the engine, connects the pl
 - The version of GenOffice does not change (decision D-O6 of 2026-12-23).
 - The owner looks up the version of DeepSeek Harness on the Mac before the work starts. The first author tested the plugin on 0.3.0-rc.4.
 - The Mac of the owner has Microsoft Office for scenario 3 of story 1.
-- **Decision D-O15** (owner, 2026-12-23): The owner has a Windows x64 computer and does the check of the real editor there, before the pull request opens.
+- **Decision D-O15** (owner, 2026-12-23): The check of the real editor on Windows is done on the Windows x64 computer of the owner, before the pull request opens. The agent does it through a session that the owner starts there (D-O22).
 - A build from source on the same Mac needs no Apple certificate.
 - The agent performs the build, the checks, and the tests that it can reach on the Mac. The owner performs SC-001, because it is the acceptance of the owner.
 - Out of scope: a package or an Apple signature (D-O10), Intel Macs, and a new language (spec 003).

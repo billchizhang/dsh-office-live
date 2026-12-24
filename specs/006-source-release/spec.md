@@ -91,7 +91,7 @@ A visitor reads the page of the repository. They see the name, what it does, Eng
 - **Decision D-O10** (owner, 2026-12-23): The fork publishes source code only, and the owner uses it themselves. Thus no Apple Developer membership is needed.
 - The scripts of the first author for the Windows offline package stay in the repository. Spec 003 adds English texts to them. The fork does not use or test them.
 - The issue page of the fork stays off. The owner can turn it on at any time.
-- The owner does the round on their Windows x64 computer before the pull request opens (D-O15).
+- The round on the Windows x64 computer of the owner is done before the pull request opens (D-O15). The agent does it through a session that the owner starts there (D-O22).
 - The owner marks the version. The agent prepares it and stops before that.
 - **Decision D-O11** (owner, 2026-12-23): The tool port of the editor stays without a password. This is an accepted limit, and the README names it.
 - Out of scope: packages for macOS or Windows, signatures, an installer, an automatic update, and a store or plugin list.

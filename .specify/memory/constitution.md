@@ -178,8 +178,8 @@ the unit tests use a fake engine, so a green run alone does not prove that a doc
 - **Dependencies**: The versions are exact. A new runtime dependency needs a present use, a licence
   that is compatible with Apache-2.0, and a line in the plan of the spec that says why own code or a
   part of DSH is not enough.
-- **Node.js**: The range in `engines` of `package.json`. CI tests its lowest version and the current
-  LTS version.
+- **Node.js**: The range in `engines` of `package.json`. The tests run on its lowest version and on
+  the current LTS version.
 - **DSH**: Each release names the DSH versions that it was tested on. A new DSH version needs a check
   of the interfaces that the plugin uses before the README names it.
 - **File types**: `.docx`, `.xlsx`, and `.pptx`; templates also `.dotx` and `.potx`. Other
@@ -219,10 +219,10 @@ DSH conversation.
    A NON-NEGOTIABLE principle permits no deviation without an amendment.
 3. A pull request goes to the fork. The agent MUST NOT open one in the repository of the first
    author, merge one, or publish a release without the instruction of the owner.
-4. A pull request merges only with a passed CI run on its last commit, and with the results of the Mac
-   checks of the same commit in its text. CI runs on GitHub Actions, on Windows only, with no secret
-   and no model call. Each check that needs a Mac runs on the Mac of the owner, from a clean copy and
-   with the Node.js versions of CI. It MUST NOT run on a runner of GitHub (D-O19).
+4. A pull request merges only with the passed checks of its last commit on Windows and on macOS, and
+   its text names the commit and the results. These checks run on physical computers of the owner,
+   from a clean copy, with both Node.js versions, no secret, and no model call. No check runs on
+   GitHub, and the repository has no workflow (D-O21).
 5. A change updates the documents that it makes wrong, in the same pull request.
 
 ### Checks
@@ -291,4 +291,4 @@ may not be able to open the plan. The questions of `/speckit-clarify` are Tier A
 - **Runtime guidance**: `CLAUDE.md` gives the commands and the architecture. `CONTRIBUTING.md` gives
   the release steps and the steps for a change of the upstream version.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-23
+**Version**: 1.2.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-23

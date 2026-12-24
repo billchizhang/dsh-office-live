@@ -61,7 +61,7 @@ discards it in less than 2 minutes.
 
 ## Who does what
 
-The agent does parts 1 and 2 on the Mac. CI does part 1 on Windows (D-O19). Before the pull request opens, the owner
-does part 2 and the first two steps of part 3 on their Windows x64 computer (D-O15). The agent can drive part 3 on the Mac, but it
+The agent does parts 1 and 2 on the Mac. Before the pull request opens, it does part 1, part 2, and the first two steps
+of part 3 on the Windows x64 computer of the owner, through a session that the owner starts there (D-O15, D-O21, D-O22). The agent can drive part 3 on the Mac, but it
 uses the model account of the owner, so it asks first. The owner does part 5.
 Say for each result if it came from a real model, a stand-in, or a direct tool call.

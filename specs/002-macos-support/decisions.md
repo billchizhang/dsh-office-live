@@ -38,6 +38,8 @@
 - **When**: After the push of the branch and before the pull request opens. The agent prepares the commands and the files.
 - **Rejected**: The Windows computers of GitHub can build the editor, but they cannot show the panel in DeepSeek Harness or
   open a file in Microsoft Office. No check at all would leave Windows untested.
+- **Changed by D-O22**: The agent does this check through a session on that computer. The owner starts the session and does only
+  what needs a person.
 
 ## D-O16: One pull request for each spec, with separate commits
 

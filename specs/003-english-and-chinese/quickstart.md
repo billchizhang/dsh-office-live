@@ -54,6 +54,6 @@ first author.
 ## Who does what
 
 The agent does parts 1, 2, 5, and 7, and it can drive parts 3 and 4. Part 6 uses the model account of the owner, so the
-agent asks first. The owner does parts 2, 3, and 5 on
-their Windows x64 computer before the pull request opens (D-O15), does part 3 on the Mac, and reads the new texts in both
-languages. If no person who reads Chinese checked them, the pull request says so.
+agent asks first. Before the pull request opens, it does parts 2, 3, and 5 on the
+Windows x64 computer of the owner, through a session that the owner starts there (D-O15, D-O22). The owner does part 3 on
+the Mac and reads the new texts in both languages. If no person who reads Chinese checked them, the pull request says so.

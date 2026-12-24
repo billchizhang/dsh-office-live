@@ -68,4 +68,5 @@ Each step that is missing goes into the guide.
 ## Who does what
 
 The agent does parts 1, 2, and 4, and prepares part 3. It asks before it installs Rust. The owner does part 3, because it
-is the acceptance. The owner does part 5 on their Windows x64 computer (D-O15); the tests of part 1 run on Windows in CI.
+is the acceptance. The agent does part 5 and the tests of part 1 on the
+Windows x64 computer of the owner, through a session that the owner starts there (D-O15, D-O21, D-O22).

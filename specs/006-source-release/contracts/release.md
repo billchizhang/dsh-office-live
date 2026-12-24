@@ -8,7 +8,7 @@ again on the merge commit.
 
 | Gate | How |
 | --- | --- |
-| Tests pass on both systems and both Node.js versions | Result of the workflow for Windows, and the run on the Mac of the owner (D-O19) |
+| Tests pass on both systems and both Node.js versions | The runs on the Windows computer and on the Mac of the owner (D-O21) |
 | Licence check has no finding | `npm run check:licence` |
 | Version, name, and links are correct | `test/release.test.js` |
 | The editor builds from a clean copy on both systems | `npm run setup`, `npm run check` |

@@ -47,6 +47,7 @@ The owner, who knows the review from Excel, keeps one batch and discards one wit
 
 ## Who does what
 
-The agent does parts 1 and 2 on the Mac; CI does part 1 on Windows (D-O19). The agent can drive part 3 after the owner permits
-the use of the model account. It can open the files of part 4 on the Mac. Before the pull request opens, the
-owner does part 2, step 1 of part 3, and part 4 on their Windows x64 computer (D-O15). The owner does part 5.
+The agent does parts 1 and 2 on the Mac. The agent can drive part 3 after the owner permits
+the use of the model account. It can open the files of part 4 on the Mac. Before the pull request opens, it
+does part 1, part 2, step 1 of part 3, and part 4 on the Windows x64 computer of the owner, through a session that the owner
+starts there (D-O15, D-O21, D-O22). The owner does part 5.

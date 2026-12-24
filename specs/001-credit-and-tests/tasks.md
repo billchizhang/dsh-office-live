@@ -171,3 +171,8 @@ At the same time, after T003:
 ## Phase 8: Change of D-O19
 
 - [X] T033 In `.github/workflows/test.yml`, remove the macOS runner and the check of its processor, and give the workflow its first name back. Correct `CONTRIBUTING.md`, `CLAUDE.md`, rule 4 of `.specify/memory/constitution.md`, the documents of this spec, and the lines about macOS in CI in the specs 002 to 006 (FR-010, D-O19). This replaces the macOS part of T008, T009, and T010
+
+## Phase 9: Change of D-O21 and D-O22
+
+- [X] T034 Remove `.github/workflows/test.yml`. Correct `CONTRIBUTING.md`, `CLAUDE.md`, rule 4 of `.specify/memory/constitution.md`, the documents of this spec, and the lines about GitHub runs and the Windows computer in the specs 002 to 006 (FR-010, D-O21, D-O22). This replaces the workflow part of T008, T011, T017, T028, and T033
+- [ ] T035 Run the checks of [contracts/ci.md](contracts/ci.md) for the last commit on the Windows x64 computer, through the session that the owner starts there, and write the result into the pull request (FR-010, D-O22)

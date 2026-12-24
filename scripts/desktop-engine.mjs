@@ -1,5 +1,7 @@
+// Changed in 2026 by the fork billchizhang/dsh-office-live
+import { spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync, copyFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 
 // A desktop renderer is served at dsh-app://app. The editor cookie belongs
 // to its top-level site only. Keep the normal policy for other embeddings.
@@ -61,4 +63,19 @@ export function prepareWordEngine(root) {
   if (!next.includes('dsh:selection-result')) invalid()
   copyFileSync(new URL('./dsh-selection.ts', import.meta.url), join(dir, 'dsh-selection.ts'))
   if (next !== source) writeFileSync(file, next)
+}
+
+// Tracked deletions and moves of whole blocks in Word. Git changes all places of the patch, or none.
+export function repairWordBlocks(root) {
+  const patch = readFileSync(new URL('./word-blocks.patch', import.meta.url), 'utf8').replaceAll('\r\n', '\n')
+  // The editor is in a folder of this repository. Git must not take that for the place of the files.
+  const env = { ...process.env, GIT_CEILING_DIRECTORIES: dirname(root) }
+  const apply = (...args) => spawnSync('git', ['-c', 'core.autocrlf=false', 'apply', '--whitespace=nowarn', ...args, '-'], { cwd: root, env, input: patch, encoding: 'utf8', windowsHide: true })
+  if (apply('--reverse', '--check').status !== 0) {
+    const { status, stderr, error } = apply()
+    if (status !== 0) {
+      throw Error('The repair for Word does not fit this version of GenOffice.\n修复 Word 段落删除和移动的补丁与当前 GenOffice 版本不匹配。\n' + (error?.message || stderr))
+    }
+  }
+  copyFileSync(new URL('./dsh-block-marks.ts', import.meta.url), join(root, 'packages/docx-engine/src/dsh-block-marks.ts'))
 }

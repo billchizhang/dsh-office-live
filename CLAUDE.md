@@ -25,6 +25,7 @@ The real editor runs on Windows x64 (use `npm.cmd` in PowerShell) and on Macs wi
 npm run setup                      # fetch pinned GenOffice into .local/gen, patch, build (Git and Rust; also VS 2022 C++ tools on Windows, Xcode Command Line Tools on macOS)
 npm run setup -- --prepare-only    # fetch and patch only
 npm run check                      # report DSH profile state, start the editor and probe its MCP tools
+npm run check:word                 # delete and move blocks in made-up Word files, with the source in .local/gen
 npm run desktop                    # register this checkout in the DSH desktop profile (quit DSH first)
 npm run remove:desktop
 npm run package:win                # Windows only: build the offline ZIP and .sha256 into dist/
@@ -69,7 +70,7 @@ Templates are edited as OOXML directly, without the editor. `{{field}}` placehol
 
 ### Engine pinning and installation (`scripts/`)
 
-- `upstream.json` pins the GenOffice commit and an ordered patch list with Git blob IDs and SHA-256 hashes. `desktop-engine.mjs` then makes string-anchored edits to GenOffice source and throws if the anchors are missing, so expect to revisit it when changing the pin. `setup` refuses to reuse a `.local/gen` built from different pins.
+- `upstream.json` pins the GenOffice commit and an ordered patch list with Git blob IDs and SHA-256 hashes. `desktop-engine.mjs` then makes string-anchored edits to GenOffice source and throws if the anchors are missing, so expect to revisit it when changing the pin. Its last step applies `word-blocks.patch`, the repair of tracked deletions and moves in Word, and copies `dsh-block-marks.ts` into the source. Run `npm run check:word` after a change of either. `setup` refuses to reuse a `.local/gen` built from different pins.
 - `engineRoot` picks the engine: `runtime/` if `release.json` exists (offline release), then `DSH_OFFICE_RUNTIME`, then `.local/gen`.
 - `desktop.mjs` edits `$DSH_HOME/profiles/desktop/package.json` (after a backup) and links the plugin into that profile's `node_modules`. It must preserve other plugins and their order, and refuses to replace a same-named plugin from another path.
 - `offline.mjs` is the installer inside the release ZIP. It runs on the bundled Electron, verifies each file against `release.json`, and installs side-by-side versions under `%LOCALAPPDATA%\DSH-Office-Live\versions`.

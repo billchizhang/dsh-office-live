@@ -29,7 +29,11 @@ Measured with a file that has the rights `600`, a Finder tag, and one entry in i
 - **Decision for Windows**: Save the access list of the original with `icacls /save`, and restore it on the temporary
   file before the rename. A disk with no access lists has nothing to keep, so the save goes on.
 - **Proof on Windows**: A unit test on the Windows test computer sets an own access rule, saves, and compares. The editor
-  is not needed. This did not run yet.
+  is not needed. Measured on Windows x64 on 2026-12-23 (a computer of GitHub): a private file, a file with an own entry, and a private
+  file in an open folder keep the same entries after a save, a version change, and a copy.
+- **Limit on Windows**: A file that was moved from another folder keeps the inherited entries of that folder. Windows cannot give
+  such entries to a new file, so they become own entries with the same rights. The same people have access as before, but a later change of
+  the rights of the folder does not reach this file.
 - **Alternatives considered**: Write directly into the original (not atomic, against Principle I). `File.Replace` of
   .NET through PowerShell (keeps everything, but it is slower, and some company rules block it); it is the second choice
   if the test on Windows fails. The package `dsh-atomic-write` of DeepSeek Harness (sets only a mode and says so).

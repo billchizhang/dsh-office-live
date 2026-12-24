@@ -181,9 +181,9 @@ async function workspace(t, name = 'Report.docx') {
 const left = async cwd => (await readdir(cwd)).filter(name => name.startsWith('.office-'))
 
 // Saves, goes back to the older version and saves a copy. The rights stay the same each time.
-async function check({ cwd, file, store, open }) {
-  const before = [await access.rights(file), await access.tags(file).catch(() => '')]
-  const now = async path => [await access.rights(path), await access.tags(path).catch(() => '')]
+async function check({ cwd, file, store, open }, rights = access.rights) {
+  const now = async path => [await rights(path), await access.tags(path).catch(() => '')]
+  const before = await now(file)
   let doc = await open()
   await writeFile(doc.draft, 'second')
   await store.save(doc, 'sync')
@@ -197,7 +197,10 @@ async function check({ cwd, file, store, open }) {
   await writeFile(doc.draft, 'a longer third text')
   const { copy } = await store.save(doc, 'copy')
   assert.equal(await readFile(join(cwd, copy), 'utf8'), 'a longer third text')
-  assert.deepEqual(await now(join(cwd, copy)), before, 'copy')
+  // icacls cannot print each letter of the name, so the copy gets a plain one first.
+  const plain = join(cwd, 'copy.docx')
+  await rename(join(cwd, copy), plain)
+  assert.deepEqual(await now(plain), before, 'copy')
   assert.deepEqual(await left(cwd), [])
 }
 
@@ -231,7 +234,8 @@ test('A file keeps the rights that it got from another folder', async t => {
   await access.openToOthers(other)
   await writeFile(join(other, 'Report.docx'), 'first')
   await rename(join(other, 'Report.docx'), space.file)
-  await check(space)
+  // Windows takes inherited entries from the present folder only. The same entries become own ones here.
+  await check(space, async file => (await access.rights(file)).replaceAll('(I)', ''))
 })
 
 test('The new file never has content that more people can read than the original', async t => {

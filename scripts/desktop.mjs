@@ -1,3 +1,4 @@
+// Changed in 2026 by the fork billchizhang/dsh-office-live
 import { readFile, writeFile, rename, unlink, symlink, realpath, lstat, mkdir } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -5,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { randomUUID } from 'node:crypto'
 import { checkEngineFiles } from './engine-files.mjs'
 import { engineRoot } from '../host/runtime.js'
+import { linkType } from '../host/platform.js'
 
 const name = 'dsh-office-live'
 const source = resolve(fileURLToPath(new URL('..', import.meta.url)))
@@ -68,13 +70,13 @@ export async function installDesktop(home, remove = false, target = source, prev
     }
     if (!remove && (!stat || previous)) {
       await mkdir(dirname(link), { recursive: true })
-      await symlink(target, link, 'junction')
+      await symlink(target, link, linkType)
       linked = true
     }
     await rename(temp, file)
   } catch (error) {
     if (linked) await unlink(link)
-    if (detached) await symlink(expected, link, 'junction')
+    if (detached) await symlink(expected, link, linkType)
     throw error
   } finally {
     await unlink(temp).catch(() => {})

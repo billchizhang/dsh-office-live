@@ -1,7 +1,9 @@
+// Changed in 2026 by the fork billchizhang/dsh-office-live
 import { randomUUID } from 'node:crypto'
 import { digest, History } from './history.js'
-import { readFile, writeFile, rename, mkdir, unlink, realpath, readdir, stat } from 'node:fs/promises'
+import { access, constants, readFile, writeFile, rename, mkdir, realpath, readdir, stat } from 'node:fs/promises'
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { discard, sameName, sibling } from './platform.js'
 
 const kinds = { '.docx': 'docs', '.xlsx': 'sheets', '.pptx': 'slides' }
 const kind = file => kinds[extname(file).toLowerCase()]
@@ -28,14 +30,31 @@ export async function files(cwd, folder = '') {
   return { path, rows }
 }
 
+// A new file next to the original, with the rights of the original. A fault leaves no file.
+async function writeBeside(file, target, data, copy = false) {
+  const out = await sibling(file, target, { copy })
+  try { await out.writeFile(data) }
+  catch (error) {
+    await out.close()
+    await discard(target)
+    throw error
+  }
+  await out.close()
+}
+
 export async function atomicWrite(file, data, base) {
   const temp = join(dirname(file), '.office-' + randomUUID() + '.tmp')
-  await writeFile(temp, data, { flag: 'wx' })
+  await access(file, constants.W_OK).catch(cause => {
+    if (!['EACCES', 'EPERM', 'EROFS'].includes(cause.code)) throw cause
+    throw Error('The file is read-only, so nothing was saved. Your changes stay in the draft.\n' +
+      '文件为只读，因此没有保存。编辑内容仍保留在草稿中。', { cause })
+  })
+  await writeBeside(file, temp, data)
   try {
     if (digest(await readFile(file)) !== base) throw Error('文件已在外部更改，请先处理版本冲突')
     await rename(temp, file)
   } finally {
-    await unlink(temp).catch(() => {})
+    await discard(temp)
   }
 }
 
@@ -84,9 +103,20 @@ export class Documents {
     return doc
   }
 
-  resolveTarget(session, name) {
-    const matches = [...this.docs.values()].filter(d => d.session === session && d.path === name)
-    return matches.length === 1 ? matches[0] : this.get(session, name)
+  // The same name comes first, and then the file that the disk finds. The other Unicode form
+  // of a name counts only when the disk has no file of that name.
+  async resolveTarget(session, name) {
+    const docs = [...this.docs.values()].filter(d => d.session === session)
+    const matches = docs.filter(d => d.path === name)
+    if (matches.length === 1) return matches[0]
+    if (typeof name !== 'string' || this.docs.has(name)) return this.get(session, name)
+    const found = await Promise.all(docs.map(async d => {
+      const disk = await inside(d.cwd, name).catch(error => error)
+      return disk.file ? disk.file === d.file : disk.code === 'ENOENT' && sameName(d.path, name)
+    }))
+    const fits = docs.filter((_, i) => found[i])
+    if (fits.length > 1) throw Error('More than one open file has this name. Use the document ID from office_list.\n有多个已打开的文件与此名称相符，请使用 office_list 返回的文档 ID。')
+    return fits[0] || this.get(session, name)
   }
 
   async tabs() {
@@ -94,19 +124,25 @@ export class Documents {
     return list.documents.filter(x => x.path && x.id.startsWith('web:'))
   }
 
+  // The editor can report the path of the draft in the other Unicode form.
+  tabsOf(doc, tabs) {
+    const exact = tabs.filter(t => resolve(t.path) === doc.draft)
+    return exact.length ? exact : tabs.filter(t => sameName(resolve(t.path), doc.draft))
+  }
+
   async active(session) {
     const docs = [...this.docs.values()].filter(d => d.session === session && !d.reopen)
     if (!docs.length) return []
     const tabs = await this.tabs()
     return docs.flatMap(d => {
-      const tab = tabs.find(t => resolve(t.path) === d.draft)
+      const [tab] = this.tabsOf(d, tabs)
       return tab ? [{ document: d.id, path: d.path, kind: d.kind, dirty: tab.dirty }] : []
     })
   }
 
   async target(doc) {
     if (doc.reopen) throw Error('文件正在切换版本，请稍后再试')
-    const tabs = (await this.tabs()).filter(t => resolve(t.path) === doc.draft && t.kind === doc.kind)
+    const tabs = this.tabsOf(doc, await this.tabs()).filter(t => t.kind === doc.kind)
     if (tabs.length !== 1) throw Error(tabs.length ? '同一文件打开了多次，请只保留一个编辑页' : '请先在右侧栏打开文件并等待编辑器就绪')
     return tabs[0]
   }
@@ -159,7 +195,7 @@ export class Documents {
       if (mode === 'copy') {
         const ext = extname(doc.file)
         const copy = basename(doc.file, ext) + '-副本-' + Date.now() + ext
-        await writeFile(join(dirname(doc.file), copy), data, { flag: 'wx' })
+        await writeBeside(doc.file, join(dirname(doc.file), copy), data, true)
         return { copy }
       }
       const next = digest(data)

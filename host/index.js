@@ -1,3 +1,4 @@
+// Changed in 2026 by the fork billchizhang/dsh-office-live
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { Documents, files } from './files.js'
@@ -7,6 +8,7 @@ import { polish } from './polish.js'
 import { quickEdit } from './quick.js'
 import { beforeTurn, officeSkill } from './strategy.js'
 import { Templates, maxTemplateBytes } from './templates.js'
+import { privateFolder } from './platform.js'
 
 export const name = 'dsh-office-live'
 export const inject = ['webServer', 'tools', 'sessions', 'sessionController', 'llm']
@@ -56,6 +58,14 @@ export function api(ctx, store) {
 
 export function apply(ctx, config = {}) {
   const data = join(process.env.DSH_HOME || join(homedir(), '.dsh'), 'data', name)
+  // A fault here goes to the panel with the next request. It does not stop DSH.
+  const secure = () => {
+    try { privateFolder(data) }
+    catch (cause) {
+      return Error('The data folder of the plugin cannot be made private: ' + cause.message + '\n无法将插件的数据文件夹设为仅当前用户可读：' + cause.message, { cause })
+    }
+  }
+  secure()
   const runtime = new Runtime(config.runtimePath, data)
   const store = new Documents(runtime, data)
   store.templates = new Templates(data)
@@ -80,6 +90,12 @@ export function apply(ctx, config = {}) {
       }
       if (req.method !== 'POST' || req.headers['x-office-client'] !== 'dsh' || req.headers['sec-fetch-site'] === 'cross-site') {
         res.writeHead(403).end()
+        return
+      }
+      const fault = secure()
+      if (fault) {
+        res.writeHead(400, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+        res.end(JSON.stringify({ error: fault.message }))
         return
       }
       const limit = req.headers['x-office-template'] ? maxTemplateBytes : 32768

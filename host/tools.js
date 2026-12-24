@@ -1,3 +1,4 @@
+// Changed in 2026 by the fork billchizhang/dsh-office-live
 const text = (description, required = false) => ({ type: 'string', description, required })
 const json = description => ({ type: 'json', description })
 const document = text('当前会话内已打开的工作区相对路径，或由 office_list 返回的文档 ID。', true)
@@ -18,7 +19,7 @@ export function definitions(store) {
   }
   function live(name, description, params, fn) {
     return tool(name, description, { document, ...params }, async (args, session) => {
-      const doc = store.resolveTarget(session, args.document)
+      const doc = await store.resolveTarget(session, args.document)
       const target = await store.target(doc)
       const call = (name, input = {}) => store.runtime.call(name, { ...input, document: target.id })
       return fn(doc, args, call)
@@ -70,6 +71,6 @@ export function definitions(store) {
       return call(doc.kind === 'sheets' ? 'apply_sheet_ops' : 'apply_slide_ops', { ops: args.ops })
     })),
     tool('office_save', '将右栏的编辑状态保存到原文件。遇到外部版本变更时请用户在右栏处理。', { document },
-      (args, session) => store.save(store.resolveTarget(session, args.document)))
+      async (args, session) => store.save(await store.resolveTarget(session, args.document)))
   ]
 }

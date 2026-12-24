@@ -19,8 +19,8 @@ npm ci --ignore-scripts
 npm test
 ```
 
-每个拉取请求都会在 GitHub 的 Windows x64 上，用 Node.js 22.19.0 和 24.x 运行测试。Apple 芯片 macOS 上的同一组测试由维护者在合并前于自己的 Mac 上运行，结果写在拉取请求中。
-*English:* The tests need no model key and no editor. Each pull request runs the tests on GitHub on Windows x64, with Node.js 22.19.0 and 24.x. The maintainer runs the same tests on their own Mac with Apple silicon before the merge, and the pull request has the result.
+GitHub 不运行任何测试。合并前，维护者在自己的 Windows x64 电脑和 Apple 芯片 Mac 上，用 Node.js 22.19.0 和 24.x 运行测试，结果写在拉取请求中。
+*English:* The tests need no model key and no editor. No test runs on GitHub. Before the merge, the maintainer runs the tests on their own Windows x64 computer and on their own Mac with Apple silicon, with Node.js 22.19.0 and 24.x, and the pull request has the results.
 
 测试覆盖安装卸载、目录边界、会话隔离、选区快改、版本恢复与冲突处理。需测试真实编辑器时先按[安装指南](docs/INSTALL.md)准备运行时，再运行 `npm.cmd run check`。
 
@@ -41,7 +41,7 @@ npm test
 5. 分支新增的文件不需要这行说明。 / A new file of the fork needs no such line.
 6. 本分支的版权行只涉及本分支的改动。不要改写原作者的提交历史。 / The copyright line of the fork is only for the changes of the fork. Do not rewrite the Git history of the first author.
 
-提交前运行检查，自动测试也会运行它。 / Run the check before a pull request. The automatic tests run it too:
+提交前运行检查。 / Run the check before a pull request:
 
 ```sh
 npm run check:licence

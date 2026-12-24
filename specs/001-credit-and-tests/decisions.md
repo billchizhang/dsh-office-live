@@ -58,3 +58,13 @@
   same checks take a few seconds on the Mac of the owner.
 - **Effect**: The pull request has the macOS result, with the commit, as text. A merge needs both results.
 - **Accepted effect**: GitHub does not stop a merge when the macOS result is missing. A contributor with no Mac waits for the owner.
+
+## D-O21: Windows checks run on the computer of the owner too
+
+- **Decision** (owner, 2026-12-23): Each check that needs Windows or a Mac runs on a physical computer of the owner. No check runs on
+  GitHub. This holds for all specs.
+- **Tier**: A. It changes the condition for a merge and a rule of the constitution.
+- **Correction**: D-O19 also says that GitHub runs the Windows checks. That part was an assumption of the agent, not a decision of
+  the owner, and it is no longer valid.
+- **Effect**: The workflow file is removed. The pull request has the results of both systems, with the commit, as text.
+- **Accepted effect**: GitHub shows no test result and does not stop a merge.

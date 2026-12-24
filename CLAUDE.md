@@ -17,7 +17,7 @@ node --check client.js                                    # syntax only; there i
 npm run check:licence                                     # licence, NOTICE, and the line in each changed file; needs the Git history
 ```
 
-There is no build step for the plugin itself: `host/` and `client.js` ship as written. Unit tests use a fake runtime and model, so they need no editor or API key and also run on macOS. CI runs the three checks above on Windows with Node 22.19.0 and 24.x (`engines` requires `^22.19.0 || >=24.0.0`). Mac checks never run on a GitHub runner: run the same three on the maintainer's Mac (Apple silicon) with both Node versions, from a clean clone of the commit, and put the results in the pull request.
+There is no build step for the plugin itself: `host/` and `client.js` ship as written. Unit tests use a fake runtime and model, so they need no editor or API key and also run on macOS. No check runs on GitHub, and this repository has no workflow. Run the last three commands above on the maintainer's own computers, a Mac with Apple silicon and a Windows x64 PC, with Node 22.19.0 and 24.x (`engines` requires `^22.19.0 || >=24.0.0`), from a clean clone of the commit, and put the results in the pull request.
 
 The real editor runs on Windows x64 (use `npm.cmd` in PowerShell) and on Macs with Apple silicon, not on Intel Macs. The commands are the same, except `package:win`:
 

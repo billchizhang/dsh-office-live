@@ -14,11 +14,18 @@ Measured with a file that has the rights `600`, a Finder tag, and one entry in i
 | `fs.copyFile`, then new content | 600 | Lost | Lost |
 | `/bin/cp -p`, then new content | 600 | Kept | Kept |
 
-- **Decision for macOS**: Make the temporary file with `/bin/cp -p` from the original, write the new content into it,
-  compare the original with the expected version, and rename. This took 4 ms.
-- **Why it is safe**: The temporary file never has wider rights than the original. A read-only file stops the save at
-  the second step, before the original changes, which is what the spec asks for. A folder that permits no new file stops
-  it at the first step. Both give a clear message, and the draft stays.
+- **Finding** (measured on 2026-12-23 while building; the first text of this section was wrong): `/bin/cp -p` alone is not safe. In
+  a folder that gives its entries to new files, the copy of a `600` file can be read by everyone. It leaves out the inherited
+  entries of the original, and it ends with 0 when it cannot keep the owner or the group.
+- **Decision for macOS**: Make an empty file with the mode `600`. Give it the inherited entries of the original with `chmod`. Then
+  run `/bin/cp -p`, and compare the owner, the group, the mode, and the access list with the original. Different: remove the file and
+  stop the save. Then write the new content into it, compare the original with the expected version, and rename. This takes 25 to
+  40 ms.
+- **Why it is safe**: No content arrives before the rights are right, and the comparison finds what `cp` does not report. A
+  read-only file stops the save before the original changes, which is what the spec asks for. A folder that permits no new file
+  stops it at the first step. Both give a clear message, and the draft stays.
+- **Effect**: A file of another user, or of a group that the user is not in and that has other rights than everyone, cannot be saved
+  in place, because its rights cannot be kept. The message says so. The README names this limit (FR-013).
 - **Decision for Windows**: Save the access list of the original with `icacls /save`, and restore it on the temporary
   file before the rename. A disk with no access lists has nothing to keep, so the save goes on.
 - **Proof on Windows**: A unit test on the Windows test computer sets an own access rule, saves, and compares. The editor
@@ -36,8 +43,9 @@ Measured on the disk of this Mac:
 - `inside()` already uses `realpath`, so the plugin holds one form for each file.
 - **Gap**: `resolveTarget` compares the name from the agent with the stored one, character by character. The agent can
   send the other form of `é`, and then the plugin does not find the open file.
-- **Decision**: An exact match wins. If there is none, compare both names in one Unicode form, and accept only a single
-  match. The same rule holds for the draft path that the editor reports. It needs no test for the system.
+- **Decision**: An exact match wins. If there is none, the disk decides: the open file that the disk finds with this name. Only when
+  the disk has no file of this name, compare both names in one Unicode form, and accept only a single match. Without the question to
+  the disk, the agent could change the wrong one of two files on Windows whose names differ only in the Unicode form. The same rule holds for the draft path that the editor reports. It needs no test for the system.
 - **Alternatives considered**: Change all names to one form (would change names that the user sees).
 
 ## R3: Start the editor on macOS
@@ -55,9 +63,15 @@ Measured on the disk of this Mac:
 - **Read**: The second patch hides the Dock icon at the first line of the start in the web mode, and it never shows the
   window.
 - **Read**: No code of GenOffice uses the keychain function of Electron.
-- **Decision**: No change. If macOS still asks a question, the plugin starts the editor with the Chromium switch
+- **First decision**: No change for the icon (replaced below). If macOS asks a keychain question, the plugin starts the editor with the Chromium switch
   `--use-mock-keychain`, which needs no engine change.
-- **Alternatives considered**: Change the `Info.plist` of Electron to hide the icon (breaks its signature).
+- **Measured** (2026-12-23, macOS 27.2.1, real editor): the first line is too late. In three starts, macOS counted the editor as a
+  Dock app for 0.3 to 0.6 seconds. With `LSUIElement` in the `Info.plist` of a copy of Electron, it was never a Dock app in three
+  starts, and the editor started. The signature of this Electron does not cover `Info.plist` ("not bound"), so the first text of
+  this section was wrong that the change breaks it.
+- **Decision** (owner, D-O20): `setup` sets `LSUIElement` in the private copy in `.local/gen`. Measured again after it: never a Dock app
+  in three starts, and a second `npm run setup` (81 seconds) keeps it.
+- **Alternatives considered**: Only the first line of the start, as now (the icon shows for a moment).
 
 ## R5: Stop the editor
 
@@ -65,6 +79,8 @@ Measured on the disk of this Mac:
   runs after 3 seconds, the plugin stops it by force.
 - **After a crash of DeepSeek Harness**: An editor process can stay. It has its own ports and its own profile folder with
   the process number, and only the page in the panel starts a write, so it blocks nothing and writes no original file.
+- **Measured** (2026-12-23, real editor, a small program in place of DeepSeek Harness): 11 of 11 normal stops left no process, after 0.1
+  to 2.1 seconds. When the program was stopped by force, the editor stayed, as expected, and the next start worked.
 
 ## R6: Build on the Mac
 
@@ -76,7 +92,10 @@ Measured on the disk of this Mac:
 - **Decision**: `setup` checks the system, the Node.js version, Git, the compiler, and Rust before it downloads
   something, and names each missing tool with one command to get it. It installs no tool itself.
 - **No Apple certificate**: Measured earlier with a small program: a program that was built or downloaded by `npm` on the
-  same Mac starts with an ad hoc signature. The real editor did not start yet.
+  same Mac starts with an ad hoc signature.
+- **Measured** (2026-12-23, macOS 27.2.1, Node.js 24.22.3, rustc 1.100.1): all five patches fit. `npm run setup` took 4 minutes and
+  15 seconds and used 2.1 GB in `.local/gen`. Rust with the downloaded libraries uses 0.6 GB in the home folder. `npm run check`
+  with a test profile counted 28 tools. The editor starts with no certificate.
 
 ## R7: Connect to DeepSeek Harness
 
@@ -92,7 +111,7 @@ Measured on the disk of this Mac:
 
 ## Proof points on the Mac
 
-They need the real editor. None of them ran yet.
+They need the real editor. P1 (T009) and P6 (T012) pass. P2 to P5 and P7 are open (T013, T024, T025).
 
 | ID | Must be true | If it fails |
 | --- | --- | --- |

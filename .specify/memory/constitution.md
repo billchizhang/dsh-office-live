@@ -197,8 +197,6 @@ in the step that is named. Until then it is not a violation, but no change may m
 
 | Rule | Today | Closes in |
 | --- | --- | --- |
-| VII: macOS, and one file for platform differences | Windows only | Step 2 |
-| I: a write keeps the access rights of the original | The new file gets default rights | Step 2 |
 | VII: English and Chinese dictionaries, English tool texts | Chinese, in the code | Step 3 |
 | II: review of agent changes in Word and Excel | Saved directly, history only | Step 4 |
 | II: review of agent changes in PowerPoint | Saved directly, history only | Step 5 |
@@ -291,4 +289,4 @@ may not be able to open the plan. The questions of `/speckit-clarify` are Tier A
 - **Runtime guidance**: `CLAUDE.md` gives the commands and the architecture. `CONTRIBUTING.md` gives
   the release steps and the steps for a change of the upstream version.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-23
+**Version**: 1.1.1 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-23

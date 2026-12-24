@@ -34,3 +34,10 @@ Each changed file states the change at its top. The fork also changed this
 NOTICE file, by adding this section. All notices above remain in effect.
 These changed files cannot hold a comment, so they are named here:
   package.json
+
+Parts that only a build on macOS downloads (this repository contains none of
+them, and this fork distributes no compiled editor):
+  Electron for macOS (MIT; notices of Chromium in LICENSES.chromium.html)
+  @napi-rs/canvas-darwin-arm64, @rollup/rollup-darwin-arm64,
+  @esbuild/darwin-arm64, fsevents (MIT)
+  Rust crates core-foundation-sys and libc (MIT or Apache-2.0)

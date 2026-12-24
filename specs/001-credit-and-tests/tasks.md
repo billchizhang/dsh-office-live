@@ -111,7 +111,7 @@ pushed before T026.
 - [ ] T027 (owner) Ask the owner for permission to change the "About" text on GitHub. Then set it with `gh repo edit billchizhang/dsh-office-live --description "..."` to a text that starts with "Based on DSH Office Live by jtliu0416" and has the Chinese form too (SC-003)
 - [ ] T028 Read the result of the two Windows jobs of `.github/workflows/test.yml`, and run the Mac checks of [contracts/ci.md](contracts/ci.md) for the same commit: 24 present tests and the new ones pass, 0 are skipped, and the Windows jobs end in 10 minutes or less (SC-001, SC-002). Correct a fault and run again
 - [X] T029 Do the second half of part 3 of [quickstart.md](quickstart.md): in a scratch copy on the Mac, add a test that fails only on macOS, see `npm test` fail, remove the test, and see it pass
-- [ ] T030 Do part 4 of [quickstart.md](quickstart.md) in a window of 1440 x 900: the page of the fork and `README.md` (depends on T026, T027)
+- [X] T030 Do part 4 of [quickstart.md](quickstart.md) in a window of 1440 x 900: the page of the fork and `README.md` (depends on T026, T027)
 - [ ] T031 (owner) Read `README.md` and answer the two questions of part 4 of [quickstart.md](quickstart.md) from its text alone (SC-005, D-O17), and decide on the merge. The agent does not merge on its own
 
 ---

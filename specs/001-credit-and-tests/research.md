@@ -29,8 +29,8 @@ Read on 2026-12-23. "Measured" means that it ran on the Mac of the owner or on G
 
 ## R4: macOS in CI
 
-- **Replaced by D-O19** (owner, 2026-12-23): macOS runs on the Mac of the owner, and GitHub runs only Windows. On that day, GitHub had
-  no free Mac for one of the two jobs in four tries. The text below is the first decision.
+- **Replaced by D-O19 and D-O21** (owner, 2026-12-23): both systems run on computers of the owner, and nothing runs on GitHub. On
+  that day, GitHub had no free Mac for one of the two jobs in four tries. The text below is the first decision.
 
 - **Decision**: Two systems (`windows-latest`, `macos-latest`) times two Node.js versions (22.19.0 and 24.x). A step
   prints the system and fails if macOS is not `arm64`.
@@ -47,7 +47,7 @@ Read on 2026-12-23. "Measured" means that it ran on the Mac of the owner or on G
 
 ## R6: Where the licence check runs
 
-- **Decision**: As a step in each job, with the full history (`fetch-depth: 0`).
+- **Decision**: On each computer of D-O21, in a clone with the full history. (Before D-O21: a step in each job of GitHub.)
 - **Rationale**: The repository is small. A step in each job also proves that the check works on Windows.
 - **Alternatives considered**: A job on Linux (a third system that the project does not support).
 

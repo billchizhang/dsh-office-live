@@ -36,7 +36,7 @@ A person opens the page of the fork. Before they scroll, they see that the proje
 
 ### User Story 2 - A contributor gets a test result for both platforms (Priority: P1)
 
-A contributor opens a pull request. Without an action of their own, they get one test result for Windows from GitHub. The owner adds the result for macOS from their own Mac before the merge.
+A contributor opens a pull request. The owner runs the tests on their own Windows computer and on their own Mac, and adds both results before the merge.
 
 **Why this priority**: All later steps change code that must work on both systems. Without both results, a fault of one system can reach the main branch.
 
@@ -100,7 +100,7 @@ A person wants to reuse or pass on the code. They find the licence, the notices 
 
 **Tests**
 
-- **FR-010**: On GitHub, the tests MUST run on Windows x64 for each pull request, for each change of the main branch, and on request. On macOS with Apple silicon, they MUST run on the Mac of the owner before each merge, from a clean copy of the last commit, and the pull request MUST name the result and the commit. They MUST NOT run on a macOS runner of GitHub (D-O19).
+- **FR-010**: Before each merge, the tests MUST run on Windows x64 and on macOS with Apple silicon, on physical computers of the owner, from a clean copy of the last commit. The pull request MUST name the results and the commit. No test runs on GitHub (D-O21).
 - **FR-011**: They MUST run on the lowest supported version of Node.js and on the current long-term version, on both systems.
 - **FR-012**: The same tests MUST run on both systems. A test MUST NOT be skipped because of the system.
 - **FR-013**: The test run MUST use no secret, no model, and no editor.
@@ -112,7 +112,7 @@ A person wants to reuse or pass on the code. They find the licence, the notices 
 ### Measurable Outcomes
 
 - **SC-001**: 24 of 24 present tests pass on both systems, with none skipped.
-- **SC-002**: A contributor has the Windows result within 10 minutes after they open a pull request. The macOS result is in its text before the merge.
+- **SC-002**: The checks of one system end in 10 minutes or less. The results of both systems are in the text of the pull request before the merge.
 - **SC-003**: The credit is visible without a scroll in a window of 1440 x 900.
 - **SC-004**: The licence check passes on the final change, and it rejects each of three broken examples: a changed licence, a removed notice, and a changed file with no line.
 - **SC-005**: The owner, with only the text of the README, finds who wrote the base and that the fork does not run on macOS yet (D-O17).
@@ -121,10 +121,10 @@ A person wants to reuse or pass on the code. They find the licence, the notices 
 ## Assumptions
 
 - **Decision D-O7** (owner, 2026-12-23): The copyright line is "Copyright 2026 billchizhang". It is in `NOTICE` since that day.
-- **Decision D-O19** (owner, 2026-12-23): Each check that needs a Mac runs on the Mac of the owner. GitHub runs only the Windows checks.
+- **Decision D-O19** (owner, 2026-12-23): Each check that needs a Mac runs on the Mac of the owner.
+- **Decision D-O21** (owner, 2026-12-23): Each check that needs Windows runs on the Windows computer of the owner. No check runs on GitHub.
 - **Decision D-O14** (owner, 2026-12-23): The project rules are public, and the Spec Kit tool files are not in the repository.
 - On 2026-12-23, `LICENSE` was identical to the official text of the Apache License 2.0 and to the file of the first author.
-- The owner turns on the workflows on the Actions page of the fork before the pull request. On 2026-12-23 the fork had no test run.
 - The 24 tests passed on an Apple silicon Mac on 2026-12-23, with Node.js 22.14.0. That version is below the supported range, so the run is a good sign and not the proof for SC-001.
 - The project name and the links in the package data change in spec 006.
 - Out of scope: macOS functions of the plugin (spec 002), and English for the rest of the README (spec 003).

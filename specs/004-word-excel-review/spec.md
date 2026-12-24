@@ -242,6 +242,6 @@ A user who wants direct saves turns the review off with one switch in the panel.
 - **Decision D-O18** (owner, 2026-12-23): In Excel, **Keep** and **Discard** are next to the cell and in the list.
 - The plan does not name these points, and this spec sets them: the question before a **Discard** that removes later edits (FR-016), the handling of older marks of the agent (FR-017), an unknown kind of change as a batch (FR-018), the choices for a conflict in an open review, and the notice in a different conversation.
 - The limits in SC-007 and SC-008 are targets of this spec and not of the plan.
-- The owner does the check on their Windows x64 computer before the pull request opens (D-O15).
+- The check on the Windows x64 computer of the owner is done before the pull request opens (D-O15). The agent does it through a session that the owner starts there (D-O22).
 - The GenOffice version does not change (decision D-O6).
 - Out of scope: PowerPoint (spec 005), a review of changes that a different program makes, a review by more than one person, and a list of old finished reviews.

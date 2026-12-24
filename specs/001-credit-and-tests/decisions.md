@@ -28,7 +28,7 @@
 - **Tier**: B.
 - **Reason**: It needs no network and no second remote. See R1 in [research.md](research.md).
 
-## B-001-2: The licence check is a command and a CI step
+## B-001-2: The licence check is a command of its own
 
 - **Decision** (agent, 2026-12-23): `npm run check:licence` is separate from `npm test`.
 - **Tier**: B.
@@ -68,3 +68,21 @@
   the owner, and it is no longer valid.
 - **Effect**: The workflow file is removed. The pull request has the results of both systems, with the commit, as text.
 - **Accepted effect**: GitHub shows no test result and does not stop a merge.
+
+## D-O22: The agent reaches the Windows computer through a session there
+
+- **Decision** (owner, 2026-12-23): The owner starts a session of the coding agent on their Windows x64 computer and connects it
+  with remote control. The agent sends the checks to this session.
+- **Tier**: A. It gives the agent access to one more computer.
+- **Reason**: The computer needs no open network port, and the session can also use the real editor.
+- **Rejected**: A login with SSH opens a port. Commands that the owner copies by hand cost their time for each change.
+- **Effect**: It changes who does the check of D-O15. Without the session, the pull request names the Windows checks as not run.
+
+## D-O22: The agent reaches the Windows computer through a session there
+
+- **Decision** (owner, 2026-12-23): The owner starts a session of the coding agent on their Windows x64 computer and connects it
+  with remote control. The agent sends the checks to this session.
+- **Tier**: A. It gives the agent access to one more computer.
+- **Reason**: The computer needs no open network port, and the session can also use the real editor.
+- **Rejected**: A login with SSH opens a port. Commands that the owner copies by hand cost their time for each change.
+- **Effect**: It changes who does the check of D-O15. Without the session, the pull request names the Windows checks as not run.

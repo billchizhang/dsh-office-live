@@ -22,13 +22,13 @@ the plugin changes.
 
 **Testing**: `node --test`; the check has its own unit tests with made-up files
 
-**Target Platform**: GitHub Actions on Windows x64, and the Mac of the owner with Apple silicon (D-O19)
+**Target Platform**: The Windows x64 computer and the Mac with Apple silicon of the owner (D-O21)
 
 **Project Type**: Desktop plugin (one package, no build step)
 
-**Performance Goals**: The Windows result in 10 minutes or less (SC-002)
+**Performance Goals**: The checks of one system in 10 minutes or less (SC-002)
 
-**Constraints**: No secret, no model, no editor in CI; `host/` and `client.js` stay as they are (FR-014)
+**Constraints**: No secret, no model, no editor in the tests; `host/` and `client.js` stay as they are (FR-014)
 
 **Scale/Scope**: 24 present tests, about 45 files of the first author, 2 of them changed today
 
@@ -41,10 +41,10 @@ the plugin changes.
 | I. Original file | Pass. No code of the save path changes | Pass |
 | II. User decides | Not touched | Not touched |
 | III. Local only | Pass. No server changes | Pass |
-| IV. Chosen model only | Pass. CI has no key and calls no model | Pass. The check reads only files of the repository |
+| IV. Chosen model only | Pass. The tests have no key and call no model | Pass. The check reads only files of the repository |
 | V. Upstreams and credit | This spec closes the gap | Pass. The check enforces the rules of section 4 of the licence |
 | VI. Good guest | Not touched | Not touched |
-| VII. Two platforms, two languages | Closes the CI gap; new README text is in both languages | Pass. The check ignores line endings, so it works on Windows |
+| VII. Two platforms, two languages | Closes the gap of the tests on macOS; new README text is in both languages | Pass. The check ignores line endings, so it works on Windows |
 | VIII. Evidence | Closes the gap for unit tests | Pass. Three broken examples prove the check (SC-004) |
 
 **Gate result**: Pass, with no deviation.
@@ -76,7 +76,7 @@ CONTRIBUTING.md                # licence rules, project rules, and how to get Sp
 .gitignore                     # leaves out the Spec Kit files
 CLAUDE.md, specs/              # become part of the repository (FR-016); CLAUDE.md names the new tests and check
 package.json                   # one new command: check:licence
-.github/workflows/test.yml     # Windows, licence check
+.github/workflows/test.yml     # Removed (D-O21)
 scripts/
 ├── fork.json                  # new: names of both projects and the base commit
 └── licence.mjs                # new: the check

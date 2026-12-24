@@ -55,5 +55,6 @@ its text alone what it is, how to get it, and who wrote the base (SC-004).
 
 ## Who does what
 
-The agent does all parts on the Mac except the look at the page. The owner does the round on their Windows x64 computer before
-the pull request opens (D-O15), reads the README, and sets the mark.
+The agent does all parts on the Mac except the look at the page. Before the pull request opens, it
+does the round on the Windows x64 computer of the owner, through a session that the owner starts there (D-O15, D-O22). The
+owner reads the README and sets the mark.

@@ -114,5 +114,5 @@ The user asks for a second change before they have decided on the first one. The
 - The rule for two batches on the same slide (story 3) and the list for changes with no frame (FR-003) are set by this spec.
 - The decisions D-O1 and D-O5 are made in spec 004.
 - **Decision D-O13** (owner, 2026-12-23): The PowerPoint editor gets a small change for the frames and for the way to a slide.
-- The owner does the check on their Windows x64 computer before the pull request opens (D-O15).
+- The check on the Windows x64 computer of the owner is done before the pull request opens (D-O15). The agent does it through a session that the owner starts there (D-O22).
 - Out of scope: a decision for each element or word in PowerPoint, and a picture of the slide before and after side by side.

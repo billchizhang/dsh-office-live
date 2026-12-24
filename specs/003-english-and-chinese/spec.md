@@ -150,5 +150,5 @@ A visitor of the project page reads the README in English. One link leads to the
 - "Chinese" is Simplified Chinese, as in version 0.4.0.
 - **Decision D-O12** (owner, 2026-12-23): English is added throughout, and not only in the panel. Chinese stays next to it for users.
 - The owner checks the English and the new Chinese texts. If no person who reads Chinese checked them, the pull request says so (D-O17).
-- The owner does the check on their Windows x64 computer before the pull request opens (D-O15).
+- The check on the Windows x64 computer of the owner is done before the pull request opens (D-O15). The agent does it through a session that the owner starts there (D-O22).
 - Out of scope: French and other languages, the language of the user's documents, and a test of the Windows offline package, which the fork does not publish (D-O10).

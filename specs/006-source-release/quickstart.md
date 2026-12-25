@@ -17,15 +17,15 @@ template. Note the list of files in the data folder.
 Follow only `docs/INSTALL.md`. In short:
 
 ```sh
-git worktree add ../dsh-office-live-0.5.0 <commit>
-cd ../dsh-office-live-0.5.0
+git clone --branch v0.5.0 https://github.com/billchizhang/dsh-office-live.git dsh-office-live-0.5.0
+cd dsh-office-live-0.5.0
 npm ci --ignore-scripts
 npm run setup
 # Quit DeepSeek Harness. Remove the connection in the old folder, then connect the new one:
 npm run desktop
 ```
 
-Expected: the panel shows the new name. All older versions and the template are there (SC-001). Open, edit, save, and review
+Before the tag exists, use the pushed branch in place of `v0.5.0`. Expected: the panel shows the new name. All older versions and the template are there (SC-001). Open, edit, save, and review
 one file of each type, and go back to an older version. Leave one review open.
 
 ## 3. Back

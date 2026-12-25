@@ -148,7 +148,10 @@ export default {
   'check.none': 'No valid desktop profile of DSH was found. Open the desktop app one time before you install the plugin.',
 
   'desktop.none': 'No desktop profile of DeepSeek Harness was found. Start the desktop app one time first.',
-  'desktop.same': 'The desktop app has another plugin with the same name. Check its path. The other plugin was not replaced.',
+  'desktop.same': 'The desktop app already uses the Office plugin in another folder: {folder}. Nothing was changed. To use this folder, quit the desktop app, run "npm run remove:desktop" in the other folder, and then run this command again.',
+  'desktop.package': 'The desktop app already uses the Office plugin from the offline package in {folder}. Nothing was changed. To use this folder, quit the desktop app, run uninstall.cmd in the folder of the package, and then run this command again.',
+  'desktop.gone': 'The desktop app is connected to an Office plugin in a folder that does not exist any more: {folder}. Nothing was changed. Run "npm run remove:desktop" here, and then run this command again.',
+  'desktop.copy': 'The desktop app has another plugin with the same name that is not a linked folder: {place}. Nothing was changed. Remove it in the way that you installed it, and then run this command again.',
   'desktop.updated': 'The desktop app changed the profile in the meantime. Run the command again.',
   'desktop.removed': 'The Office plugin was removed from the desktop app.',
   'desktop.installed': 'Office is connected to the DeepSeek Harness desktop app.',

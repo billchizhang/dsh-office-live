@@ -22,7 +22,7 @@ the change, and made-up documents are the ones of spec 004 too.
 
 ## Phase 1: Setup
 
-- [ ] T001 In the repository root, create the branch `005-powerpoint-review` from `main` after spec 004 is merged, and run `npm test` and `npm run check:review`
+- [X] T001 In the repository root, create the branch `005-powerpoint-review` from `main` after spec 004 is merged, and run `npm test` and `npm run check:review`. **Done** 2026-12-24, as in T001 of spec 003
 - [x] T002 In `scripts/review-deck.mjs`, for the tests and for `scripts/review-check.mjs`, make the example presentation of [quickstart.md](quickstart.md): 8 slides with a picture, a chart, a video, an animation, speaker notes, and a link from slide 1 to slide 6, all made up
 
 ---
@@ -92,8 +92,8 @@ the change, and made-up documents are the ones of spec 004 too.
 - [ ] T025 (owner) Ask the owner for permission to commit and to push the branch. Then run the checks of [the test contract](../001-credit-and-tests/contracts/ci.md) for this commit on the Mac and on the Windows x64 computer of the owner (D-O21)
 - [ ] T026 (owner) Before the pull request, run part 2 and step 1 of part 3 of [quickstart.md](quickstart.md) from the pushed branch on the Windows x64 computer of the owner, and open the file after **Keep all** in Microsoft PowerPoint there. The agent works there through a session that the owner starts (D-O22)
 - [ ] T027 (owner) Do part 5 of [quickstart.md](quickstart.md) after the review in Excel is known (SC-005, D-O17)
-- [ ] T028 Write the text of the pull request in a temporary file outside the repository: what changed; the results of T021 to T023 and T024 to T027 with the versions of DeepSeek Harness and the systems, each one marked as real model, stand-in, or direct call; the Sync Impact Report for `.specify/memory/constitution.md`; and what did not run
-- [ ] T029 (owner) Ask the owner for permission to open the pull request with `gh pr create --repo billchizhang/dsh-office-live`. The owner decides on the merge
+- [X] T028 Write the text of the pull request in a temporary file outside the repository: what changed; the results of T021 to T023 and T024 to T027 with the versions of DeepSeek Harness and the systems, each one marked as real model, stand-in, or direct call; the Sync Impact Report for `.specify/memory/constitution.md`; and what did not run. **Done** 2026-12-24
+- [X] T029 (owner) Ask the owner for permission to open the pull request with `gh pr create --repo billchizhang/dsh-office-live`. The owner decides on the merge. **Done** 2026-12-24: the owner told the agent to merge all branches into `main` of the fork. The checks on Windows did not run before the merge and stay open
 
 ---
 

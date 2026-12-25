@@ -1,5 +1,7 @@
 <!-- Changed in 2026 by the fork billchizhang/dsh-office-live -->
-# Install DSH Office Live
+# Install DSH MS Office Editor
+
+DSH MS Office Editor is based on DSH Office Live.
 
 [Back to the README](../README.md) · [Chinese (中文)](INSTALL.zh.md)
 
@@ -7,7 +9,7 @@
 
 ## Offline installation
 
-The first author, jtliu0416, released this offline package. Its panel is in Chinese only. This fork publishes no package. If you want the English panel, install from source: on [Windows](#install-from-source-on-windows) or on a [Mac](#install-from-source-on-a-mac).
+The first author, jtliu0416, released this offline package. Its panel is in Chinese only, and it does not have the functions of this fork, such as the review of agent changes. This fork publishes no package. If you want these functions, install from source: on [Windows](#install-from-source-on-windows) or on a [Mac](#install-from-source-on-a-mac).
 
 The package is for Windows x64. For v0.4.0, the repair of the start and the opening of documents were checked in [DeepSeek Harness Desktop 0.3.0-rc.4](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.4). The package contains its own editor, which does not update itself with GenOffice. A model in the cloud still needs the internet.
 
@@ -95,19 +97,21 @@ rustc --version
 
 First go to a place where the folder can stay, for example your home folder (`cd ~`). Do not use a folder that iCloud synchronizes.
 
+> **Version 0.5.0 has no tag yet.** Until it has one, leave out `--branch v0.5.0` in the `git clone` command.
+
 ```sh
-git clone https://github.com/billchizhang/dsh-office-live.git
-cd dsh-office-live
+git clone --branch v0.5.0 https://github.com/billchizhang/dsh-office-live.git dsh-office-live-0.5.0
+cd dsh-office-live-0.5.0
 npm ci --ignore-scripts
 npm run setup
 npm run check
 ```
 
-On the test computer, the first `npm run setup` took about 5 minutes, and a later one about 80 seconds. When a tool is missing, it says which one and how to get it before it downloads anything. Warnings from npm are normal. The build is complete when the last line starts with `web preloads written to`. The last line of `npm run check` must be `GenOffice is ready. It has 28 editing tools.` Before step 3 it also says `Office is not enabled yet.` That is normal.
+The folder holds exactly this one version, and Git explains this with a long note about a "detached HEAD". That is normal. On the test computer, the first `npm run setup` took about 5 minutes, and a later one about 80 seconds. When a tool is missing, it says which one and how to get it before it downloads anything. Warnings from npm are normal. The build is complete when the last line starts with `web preloads written to`. The last line of `npm run check` must be `GenOffice is ready. It has 28 editing tools.` Before step 3 it also says `Office is not enabled yet.` That is normal.
 
 **3. Connect it to DeepSeek Harness**
 
-Save your work and quit DeepSeek Harness completely with Command-Q. In Terminal, go to the folder (for example `cd ~/dsh-office-live`) and run the command below. Then open DeepSeek Harness again. Start a new local conversation, choose the folder with your files, and click **Office**, or **+ → Office** in the right sidebar. If there is no Office, enable "Office Co-editing" on the Plugins page. Try it with a copy of a file first.
+Save your work and quit DeepSeek Harness completely with Command-Q. In Terminal, go to the folder (for example `cd ~/dsh-office-live-0.5.0`) and run the command below. Then open DeepSeek Harness again. Start a new local conversation, choose the folder with your files, and click **Office**, or **+ → Office** in the right sidebar. If there is no Office, enable "DSH MS Office Editor" on the Plugins page. Try it with a copy of a file first.
 
 ```sh
 npm run desktop
@@ -115,15 +119,7 @@ npm run desktop
 
 The command first makes a backup of the desktop profile, and adds only this plugin. DeepSeek Harness uses this folder directly, so do not move or delete it.
 
-**Update:** Quit DeepSeek Harness, and run this in the folder:
-
-```sh
-git pull --ff-only && npm ci --ignore-scripts && npm run setup && npm run check && npm run desktop
-```
-
-If it says that `.local/gen` does not match the version of the editor, delete `.local/gen` in this folder and run the line again.
-
-**Remove:** Quit DeepSeek Harness, and run `npm run remove:desktop` in the folder. Your documents, the older versions, and the templates stay. After that you can delete the folder. If you installed Rust only for this plugin, `rustup self uninstall` removes it.
+**Update, go back, and remove:** See [Update and remove](#update-and-remove). If you installed Rust only for this plugin, `rustup self uninstall` removes it.
 
 **Your data:** The drafts, the older versions, and the templates are in `~/.dsh/data/dsh-office-live`. Only your user can read this folder. If you want to delete it too, remove the plugin first, and then delete the folder. This also deletes the older versions of your documents. For what is in each folder, see [Where your data is](#where-your-data-is).
 
@@ -131,14 +127,18 @@ If it says that `.local/gen` does not match the version of the editor, delete `.
 
 First [prepare Windows for the build](#prepare-windows-for-the-build). Use a folder where you can write, with a short path in English letters. The example uses `C:\Projects`, but you can take another folder.
 
+> **Version 0.5.0 has no tag yet.** Until it has one, leave out `--branch v0.5.0` in the `git clone` command.
+
 ```powershell
 New-Item -ItemType Directory -Force -Path C:\Projects
 Set-Location C:\Projects
-git clone https://github.com/billchizhang/dsh-office-live.git
-Set-Location dsh-office-live
+git clone --branch v0.5.0 https://github.com/billchizhang/dsh-office-live.git dsh-office-live-0.5.0
+Set-Location dsh-office-live-0.5.0
 npm.cmd ci --ignore-scripts
 npm.cmd run setup
 ```
+
+The folder holds exactly this one version, and Git explains this with a long note about a "detached HEAD". That is normal.
 
 The setup downloads the source code of one fixed version of the editor, checks the patches, and applies them. Then it installs the packages and builds the editor and its native parts. You do not need to run `npm install` in the project folder first. The time of the first build depends on your internet connection and your computer.
 
@@ -152,7 +152,7 @@ npm.cmd run desktop
 ```
 
 - `check` looks at the program files, starts the editor with a temporary folder, and makes sure that the most important tools for Word, Excel, and PowerPoint work. It sends no request to a model.
-- `desktop` makes a backup of `package.json` in the desktop profile and adds the plugin there. In `node_modules`, it makes a Windows folder link to the project. If you run it again, it does not add the plugin a second time. It never replaces another plugin with the same name.
+- `desktop` makes a backup of `package.json` in the desktop profile and adds the plugin there. In `node_modules`, it makes a Windows folder link to the project. If you run it again, it does not add the plugin a second time. It never replaces another plugin with the same name. It names the other folder and how to remove it.
 
 Start DSH as usual, go to a local conversation, and open **Office** in the right sidebar. If DSH is installed in its normal folder, you can also double-click `Start DSH Office.cmd` in the project. It checks that the plugin is registered and starts the desktop app. If DSH was open during the first installation, quit it completely and start it again.
 
@@ -179,27 +179,68 @@ Quit DSH completely, and start it from a program that already has this variable.
 
 ## Update and remove
 
-This part is for an installation from source on Windows. For the package, see [Offline installation](#offline-installation). For a Mac, see [Install from source on a Mac](#install-from-source-on-a-mac).
+This part is for an installation from source, on Windows and on a Mac. For the package of the first author, see [Offline installation](#offline-installation).
 
-Before an update, save your files and close DSH. Then run these commands in the project folder.
+Each version has its own folder with its own built editor. So you can go back without a new build, and an old version never runs with the editor of a new one. Your documents, older versions, templates, and open reviews are not in these folders. They stay in each of the steps below.
+
+### Update to a new version
+
+**1.** Get and build the new version in a new folder next to the old one. DSH can stay open, and the old version still works. These are the commands for 0.5.0.
+
+> **Version 0.5.0 has no tag yet.** Until it has one, leave out `--branch v0.5.0` in the `git clone` command.
+
+Windows:
 
 ```powershell
-git pull --ff-only
+git clone --branch v0.5.0 https://github.com/billchizhang/dsh-office-live.git dsh-office-live-0.5.0
+Set-Location dsh-office-live-0.5.0
 npm.cmd ci --ignore-scripts
 npm.cmd run setup
 npm.cmd run check
-npm.cmd run desktop
 ```
 
-If the plugin uses another version of the editor now, the setup says that `.local/gen` does not match. Then move the old `.local/gen` to another place as a backup and build again. After an update of DSH, use a test file to check the right sidebar, a selection, a save, and a restore.
+Mac:
 
-To remove the plugin, close DSH first and run this command in the project folder.
+```sh
+git clone --branch v0.5.0 https://github.com/billchizhang/dsh-office-live.git dsh-office-live-0.5.0
+cd dsh-office-live-0.5.0
+npm ci --ignore-scripts
+npm run setup
+npm run check
+```
+
+**2.** Save your work and quit DSH completely. On a Mac, use `npm` in place of `npm.cmd`.
+
+| Where | Command |
+| --- | --- |
+| In the old folder | `npm.cmd run remove:desktop`. For the offline package of the first author, run `uninstall.cmd` of the version that is installed |
+| In the new folder | `npm.cmd run desktop` |
+
+**3.** Open DSH again. With a copy of a file, check the right sidebar, a selection, a save, and **Versions**. Do the same after an update of DSH itself.
+
+If you set `DSH_OFFICE_RUNTIME`, all versions use the editor in that folder. Remove the variable, or build that editor again with the new version.
+
+### Go back to the version before
+
+1. Finish your open reviews: keep or discard each change. A version before 0.5.0 does not know reviews and opens the original file without the open changes. A review that you leave open stays on the disk. It is there again when you come back to 0.5.0.
+2. Save your work and quit DSH completely.
+3. In the new folder, run `npm.cmd run remove:desktop`. Then run `npm.cmd run desktop` in the old folder, and open DSH again.
+
+This changes only the program and not your documents. To get back older content of a document, use **Versions** in the panel.
+
+### Delete an old folder
+
+A folder with a built editor needs more than 2 GB. When you do not want to go back any more, delete the old folder. Before that, make sure that DSH does not use it: `npm.cmd run desktop` in your present folder must report no other folder. If you deleted or moved a folder that DSH still uses, run `npm.cmd run remove:desktop` and then `npm.cmd run desktop` in your present folder.
+
+### Remove the plugin
+
+Quit DSH first, and run this command in the folder that is connected.
 
 ```powershell
 npm.cmd run remove:desktop
 ```
 
-This removes only the start entry, the dependency entry, and the folder link of this plugin. The files of your workspace, the editor, the older versions, and the backups of the profile stay. If you want to move the project folder, remove the plugin first, move the folder, and then run `npm.cmd run desktop` again. If you set `DSH_OFFICE_RUNTIME` by hand, remove this variable if you do not need it any more.
+This removes only the start entry, the dependency entry, and the folder link of this plugin. The files of your workspace, the editor, the older versions, the templates, the open reviews, and the backups of the profile stay. After that you can delete the folder. If you only want to move the folder, move it now, and then run `npm.cmd run desktop` in it. If you set `DSH_OFFICE_RUNTIME` by hand, remove this variable if you do not need it any more.
 
 ## Where your data is
 
@@ -224,9 +265,10 @@ Before you delete something by hand, quit DSH, and make sure that each document 
 | What you see | What to do |
 | --- | --- |
 | The desktop profile is not found | Make sure that you started the desktop app one time, and check your user account and `DSH_HOME`. Look for `@deepseek-ai/dsh-desktop-host` in the desktop profile |
-| There is no Office entry, or the plugin is installed and its switch is grey | Enable "Office Co-editing" on the Plugins page. In the v0.4.0 package of the first author, the name is "Office Live". If the page says that a restart is needed, quit DSH completely from the application menu and open it again. Do not click the switch again and again. Then go to a local conversation and look under **+** in the right sidebar |
+| There is no Office entry, or the plugin is installed and its switch is grey | Enable "DSH MS Office Editor" on the Plugins page. In the v0.4.0 package of the first author, the name is "Office Live". If the page says that a restart is needed, quit DSH completely from the application menu and open it again. Do not click the switch again and again. Then go to a local conversation and look under **+** in the right sidebar |
 | An existing desktop profile is not found, or the plugin is still not enabled after a restart | Quit DSH completely. For the offline version, run `install.cmd` of v0.4.0. For an installation from source, run `npm.cmd run check` and `npm.cmd run desktop` in the project folder. Then open DSH and open a test file in the right sidebar |
-| There is no "New from template" | It is in the file list under Office. Make sure that you have v0.4.0, and that DSH does not still load an old folder |
+| `npm run desktop` says that the desktop app already uses the plugin in another folder | Another version is connected, or the plugin of the first author. Nothing was changed. Follow the message, or see [Update and remove](#update-and-remove) |
+| There is no "New from template" | It is in the file list under Office. Make sure that you have v0.4.0 or later, and that DSH does not still load an old folder |
 | A message says that fflate or @xmldom/xmldom is not found | From source: run `npm.cmd ci --ignore-scripts` in the project folder and start DSH again. Offline version: make sure that you unpacked all of the ZIP |
 | GitHub HTTP 403 or 429 | Check your access to the GitHub API and its limit of requests. Try again when the limit is over. Patches that were checked already are used again |
 | An error in a download or a certificate | Check the network, the certificates of the system, and the proxy of your company. Do not turn off the TLS check. The setup uses the certificates of the system through Node.js |

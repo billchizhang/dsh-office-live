@@ -24,7 +24,7 @@ and each changed file of the editor has the line about the change (FR-030). All 
 
 ## Phase 1: Setup
 
-- [ ] T001 In the repository root, create the branch `004-word-excel-review` from `main` after spec 003 is merged, run `npm test`, and check that a built editor is in `.local/gen` with `npm run check`
+- [X] T001 In the repository root, create the branch `004-word-excel-review` from `main` after spec 003 is merged, run `npm test`, and check that a built editor is in `.local/gen` with `npm run check`. **Done** 2026-12-24, as in T001 of spec 003
 - [X] T002 Create `scripts/review-check.mjs` and the command `check:review` in `package.json`. It makes a workbook and a Word file with made-up content (a date, a currency, rich text, a shared formula, a tracked change of another person), opens them in the editor with a test profile, and ends with a list of results. It has no check yet
 
 ---
@@ -157,8 +157,8 @@ original has the same bytes.
 - [ ] T047 (owner) Ask the owner for permission to commit and to push the branch. Then run the checks of [the test contract](../001-credit-and-tests/contracts/ci.md) for this commit on the Mac and on the Windows x64 computer of the owner (D-O21)
 - [ ] T048 (owner) Before the pull request, run part 2 and steps 1 and 2 of part 3 of [quickstart.md](quickstart.md) from the pushed branch on the Windows x64 computer of the owner, and open the files after **Keep all** in Microsoft Office there. The agent works there through a session that the owner starts (D-O22)
 - [ ] T049 (owner) Do part 5 of [quickstart.md](quickstart.md) with the workbook that the agent prepares (SC-007, D-O17)
-- [ ] T050 Write the text of the pull request in a temporary file outside the repository: what changed; the results of T043 to T045 and T046 to T049 with the versions of DeepSeek Harness and the systems, each one marked as real model, stand-in, or direct call; the Sync Impact Report for `.specify/memory/constitution.md`; and what did not run
-- [ ] T051 (owner) Ask the owner for permission to open the pull request with `gh pr create --repo billchizhang/dsh-office-live`. The owner decides on the merge
+- [X] T050 Write the text of the pull request in a temporary file outside the repository: what changed; the results of T043 to T045 and T046 to T049 with the versions of DeepSeek Harness and the systems, each one marked as real model, stand-in, or direct call; the Sync Impact Report for `.specify/memory/constitution.md`; and what did not run. **Done** 2026-12-24
+- [X] T051 (owner) Ask the owner for permission to open the pull request with `gh pr create --repo billchizhang/dsh-office-live`. The owner decides on the merge. **Done** 2026-12-24: the owner told the agent to merge all branches into `main` of the fork. The checks on Windows did not run before the merge and stay open
 
 ---
 

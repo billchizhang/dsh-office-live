@@ -1,16 +1,13 @@
 {
   "name": "dsh-office-live",
-  "version": "0.4.0",
-  "description": "Edit Word, Excel, and PowerPoint files together with AI in the right sidebar of the DeepSeek Harness desktop app / 在 DeepSeek Harness 桌面端右侧栏与 AI 协作编辑 Word、Excel 和 PowerPoint 文件",
+  "version": "0.5.0",
+  "description": "DSH MS Office Editor, based on DSH Office Live: edit Word, Excel, and PowerPoint files together with AI in the right sidebar of the DeepSeek Harness desktop app / DSH MS Office Editor，基于 DSH Office Live：在 DeepSeek Harness 桌面端右侧栏与 AI 协作编辑 Word、Excel 和 PowerPoint 文件",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/jtliu0416/dsh-office-live.git"
+    "url": "git+https://github.com/billchizhang/dsh-office-live.git"
   },
-  "homepage": "https://github.com/jtliu0416/dsh-office-live#readme",
-  "bugs": {
-    "url": "https://github.com/jtliu0416/dsh-office-live/issues"
-  },
+  "homepage": "https://github.com/billchizhang/dsh-office-live#readme",
   "type": "module",
   "private": true,
   "exports": {

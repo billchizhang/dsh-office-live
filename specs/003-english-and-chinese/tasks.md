@@ -24,7 +24,7 @@ change. Language work and texts that are only for the fork are in separate commi
 
 ## Phase 1: Setup
 
-- [ ] T001 In the repository root, create the branch `003-english-and-chinese` from `main` after spec 002 is merged, and run `npm test` with Node.js 24
+- [X] T001 In the repository root, create the branch `003-english-and-chinese` from `main` after spec 002 is merged, and run `npm test` with Node.js 24. **Done** 2026-12-24. The work was done on local branches first, and its content came onto `main` in clean commits
 - [X] T002 Make a list of all Chinese texts with their file and line in a temporary file outside the repository, from `client.js`, `host/`, `scripts/`, `locale/`, `package.json`, and `test/`. The plan counted 269. It is the list to compare with at the end (SC-001)
 
 ---
@@ -104,7 +104,7 @@ Chinese text.
 
 **Independent Test**: Follow the installation guide in each language.
 
-- [ ] T024 [US5] In one commit, move `README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `docs/INSTALL.md`, and `docs/OFFLINE.txt` with `git mv` to their names with `.zh.`, and rename `启动 DSH Office.cmd` to `Start DSH Office.cmd`, with its name in `docs/INSTALL.zh.md` (FR-008, FR-014). Its content has no Chinese text and does not change
+- [X] T024 [US5] In one commit, move `README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `docs/INSTALL.md`, and `docs/OFFLINE.txt` with `git mv` to their names with `.zh.`, and rename `启动 DSH Office.cmd` to `Start DSH Office.cmd`, with its name in `docs/INSTALL.zh.md` (FR-008, FR-014). Its content has no Chinese text and does not change. **Done** 2026-12-24: the first commit of the pull request only moves these six files
 - [X] T025 [P] [US5] Write `README.md` in English with the credit and the link to `README.zh.md` at the top, and bring `README.zh.md` up to date with the same facts (FR-014, FR-017). Correct the block of spec 001 that says that English is planned. Each translation says that it is one (FR-018) (depends on T024)
 - [X] T026 [P] [US5] Write `docs/INSTALL.md` and `docs/OFFLINE.txt` in English, and bring `docs/INSTALL.zh.md` up to date. Texts in two languages from specs 001 and 002 are divided between both files, and each translation says that it is one (FR-015, FR-018) (depends on T024)
 - [X] T027 [P] [US5] Write `CONTRIBUTING.md` and `CHANGELOG.md` in English, with a section on how to add a text and a language. Each translation says that it is one (FR-013, FR-016, FR-018) (depends on T024)
@@ -120,13 +120,13 @@ Chinese text.
 - [X] T032 [P] Remove the line of step 3 from "Known Gaps" in `.specify/memory/constitution.md` and set its next patch version (FR-020)
 - [X] T033 [P] Name in `NOTICE` each changed or renamed file that cannot hold a comment, such as `locale/en.json` and `locale/zh.json` (FR-018)
 - [X] T034 Run `npm test` and `npm run check:licence` in the repository root. Compare with the list of T002: no Chinese text outside the permitted places (SC-001). Delete one line of `host/texts/zh.js` in a scratch copy and see the test fail (SC-006)
-- [ ] T035 Check the order of the commits in the repository root: language work apart from texts that are only for the fork (FR-019)
+- [X] T035 Check the order of the commits in the repository root: language work apart from texts that are only for the fork (FR-019). **Done** 2026-12-24: the first two commits have the general language work. The third one has the documents and the rules of the fork
 - [X] T036 In a scratch copy of the repository, break each rule one time and see its test fail: a request from a foreign origin with the header `X-Office-Language`, a model reply with the wrong count of lines after the change of `host/polish.js` and `host/quick.js`, and a formula from a model reply. Add a test to `test/collaboration.test.js` or `test/polish.test.js` where none fails (constitution, Principle VIII)
 - [ ] T037 (owner) Ask the owner for permission to commit and to push the branch. Then run the checks of [the test contract](../001-credit-and-tests/contracts/ci.md) for this commit on the Mac and on the Windows x64 computer of the owner (D-O21)
 - [ ] T038 (owner) Before the pull request, run parts 2, 3, and 5 of [quickstart.md](quickstart.md) from the pushed branch on the Windows x64 computer of the owner. The agent works there through a session that the owner starts (D-O22)
 - [ ] T039 (owner) Do part 3 of [quickstart.md](quickstart.md) on the Mac with DeepSeek Harness in English and look for a Chinese text (SC-002, D-O17), and read the new Chinese texts. If the owner does not read Chinese, the pull request says that no person checked them
-- [ ] T040 Write the text of the pull request in a temporary file outside the repository: what changed; the results of T014, T023, T034, and T036 to T039 with the versions of DeepSeek Harness and the systems, each one marked as real model, stand-in, or direct call; the Sync Impact Report for `.specify/memory/constitution.md`; and what did not run
-- [ ] T041 (owner) Ask the owner for permission to open the pull request with `gh pr create --repo billchizhang/dsh-office-live`. The owner decides on the merge and on the offer to the first author (D-O9)
+- [X] T040 Write the text of the pull request in a temporary file outside the repository: what changed; the results of T014, T023, T034, and T036 to T039 with the versions of DeepSeek Harness and the systems, each one marked as real model, stand-in, or direct call; the Sync Impact Report for `.specify/memory/constitution.md`; and what did not run. **Done** 2026-12-24
+- [X] T041 (owner) Ask the owner for permission to open the pull request with `gh pr create --repo billchizhang/dsh-office-live`. The owner decides on the merge and on the offer to the first author (D-O9). **Done** 2026-12-24: the owner told the agent to merge all branches into `main` of the fork. The checks on Windows did not run before the merge and stay open
 
 ---
 

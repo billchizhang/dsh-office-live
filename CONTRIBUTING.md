@@ -102,9 +102,18 @@ Each text that a user can see is in English and in Chinese. A text for the model
 | `scripts/language.mjs` | Finds the language of a command |
 | `scripts/package-win.mjs`, `scripts/offline.mjs` | Build the offline package, and check, install, and change versions on a computer |
 
-## Release for Windows x64
+## Release of a version
 
-These are the steps of the first author for the offline package. The fork publishes no package.
+A version of the fork is a tag in the Git history and an entry in the change log. The fork publishes no package and no compiled editor.
+
+1. Set the version in `package.json`, `package-lock.json`, `clientInfo` in `host/runtime.js`, `README.md`, `docs/INSTALL.md`, `CHANGELOG.md`, and the Chinese file next to each document. `test/release.test.js` names a place that is missing. `docs/OFFLINE.txt` keeps the version of the package of the first author.
+2. Run the tests, the licence check, `npm run check`, `npm run check:review`, and `npm run check:word` from a clean clone, on a Mac with Apple silicon and on a Windows x64 computer. On each one, follow [Update and remove](docs/INSTALL.md#update-and-remove) from the version before to the new one, back, and to the removal, with documents made for tests.
+3. Write the systems, the dates, and what ran into the table of tested versions in both README files. Replace "not marked yet" in both change logs with the date.
+4. After the merge, the maintainer sets the tag on the merge commit: `git tag -a v0.5.0 -m "DSH MS Office Editor 0.5.0"`, and then `git push origin v0.5.0`. A tag never moves, and nobody deletes it. A correction gets the next version.
+
+## The offline package of the first author
+
+These are the steps of the first author for the offline package for Windows x64. The fork publishes no package.
 
 1. On a clean Windows x64 computer for builds, run `npm.cmd run setup` as in the installation guide. Check the version of GenOffice and the version of the plugin.
 2. Run `npm.cmd test`, `npm.cmd run check`, and `npm.cmd run package:win`. The package script removes the paths of your computer from the native parts, collects the licences of other projects, and makes a list with a checksum for each file. The first build can download packages for Rust.

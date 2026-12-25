@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Office 协作编辑",
-    "description": "在桌面端右侧栏打开 Word、Excel 和 PowerPoint，让 AI 直接修改当前文档。"
+    "title": "DSH MS Office Editor",
+    "description": "基于 DSH Office Live。在桌面端右侧栏打开 Word、Excel 和 PowerPoint，让 AI 修改当前文档。AI 的修改由你保留或放弃后才保存。"
   }
 }

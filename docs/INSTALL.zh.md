@@ -1,11 +1,13 @@
 <!-- Changed in 2026 by the fork billchizhang/dsh-office-live -->
-# DSH Office Live 安装指南
+# DSH MS Office Editor 安装指南
+
+DSH MS Office Editor 基于 DSH Office Live。
 
 [返回 README](../README.zh.md) · [English](INSTALL.md)
 
 ## 离线安装
 
-以下离线包由原作者 jtliu0416 发布，只有中文界面。本分支不发布安装包。需要英文界面时，请在 [Windows](#从源码安装windows) 或 [Mac](#在-mac-上从源码安装) 上从源码安装。
+以下离线包由原作者 jtliu0416 发布，只有中文界面，也不包含本分支的功能，例如 AI 修改的审阅。本分支不发布安装包。需要这些功能时，请在 [Windows](#从源码安装windows) 或 [Mac](#在-mac-上从源码安装) 上从源码安装。
 
 适用于 Windows x64。v0.4.0 在 [DeepSeek Harness Desktop 0.3.0-rc.4](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.4) 上验证了启动修复和打开文档。离线包内置配套编辑器，不会跟随 GenOffice 自动更新。使用云端模型仍需要联网。
 
@@ -93,19 +95,21 @@ rustc --version
 
 先进入可以长期保留此文件夹的位置，例如个人文件夹（`cd ~`）。不要使用由 iCloud 同步的文件夹。
 
+> **0.5.0 版本尚未创建标签。** 在此之前，请去掉 `git clone` 命令中的 `--branch v0.5.0`。
+
 ```sh
-git clone https://github.com/billchizhang/dsh-office-live.git
-cd dsh-office-live
+git clone --branch v0.5.0 https://github.com/billchizhang/dsh-office-live.git dsh-office-live-0.5.0
+cd dsh-office-live-0.5.0
 npm ci --ignore-scripts
 npm run setup
 npm run check
 ```
 
-`npm run setup` 首次实测约 5 分钟，再次运行约 80 秒。缺少工具时，它会在下载之前说明缺什么、如何安装。npm 的警告属于正常情况。最后一行以 `web preloads written to` 开头即表示编译完成。`npm run check` 的最后一行应为 `GenOffice 已就绪，检测到 28 个编辑工具。`。第 3 步之前显示 `Office 尚未启用。` 是正常的。
+此文件夹只包含这一个版本，Git 会显示一段关于「detached HEAD」的说明，属于正常情况。`npm run setup` 首次实测约 5 分钟，再次运行约 80 秒。缺少工具时，它会在下载之前说明缺什么、如何安装。npm 的警告属于正常情况。最后一行以 `web preloads written to` 开头即表示编译完成。`npm run check` 的最后一行应为 `GenOffice 已就绪，检测到 28 个编辑工具。`。第 3 步之前显示 `Office 尚未启用。` 是正常的。
 
 **3. 接入 DeepSeek Harness**
 
-保存工作，用 Command-Q 完全退出 DeepSeek Harness，在「终端」中进入该文件夹（例如 `cd ~/dsh-office-live`）并运行以下命令，再打开 DeepSeek Harness。新建一个本地会话并选择存放文件的文件夹，点击 **Office**，或点击右侧栏的 **＋ → Office**。如果没有 Office，请在插件页启用「Office 协作编辑」。建议先用副本测试。
+保存工作，用 Command-Q 完全退出 DeepSeek Harness，在「终端」中进入该文件夹（例如 `cd ~/dsh-office-live-0.5.0`）并运行以下命令，再打开 DeepSeek Harness。新建一个本地会话并选择存放文件的文件夹，点击 **Office**，或点击右侧栏的 **＋ → Office**。如果没有 Office，请在插件页启用「DSH MS Office Editor」。建议先用副本测试。
 
 ```sh
 npm run desktop
@@ -113,15 +117,7 @@ npm run desktop
 
 它会先备份桌面配置，只增加本插件。DeepSeek Harness 直接使用这个文件夹，请不要移动或删除它。
 
-**更新**：退出 DeepSeek Harness，在此文件夹中运行：
-
-```sh
-git pull --ff-only && npm ci --ignore-scripts && npm run setup && npm run check && npm run desktop
-```
-
-如果提示 `.local/gen` 与锁定版本不匹配，请删除此文件夹中的 `.local/gen`，再运行一次。
-
-**移除**：退出 DeepSeek Harness，在此文件夹中运行 `npm run remove:desktop`。文档、历史版本和模板都会保留。之后可以删除此文件夹。若 Rust 只为本插件安装，可用 `rustup self uninstall` 移除。
+**更新、回退和移除**：见[升级和卸载](#升级和卸载)。若 Rust 只为本插件安装，可用 `rustup self uninstall` 移除。
 
 **数据位置**：`~/.dsh/data/dsh-office-live`（草稿、历史版本、模板），只有当前用户可以读取。如需一并删除，请先移除插件，再删除此目录；其中的历史版本也会随之删除。各目录的用途见[存储位置和清理](#存储位置和清理)。
 
@@ -129,14 +125,18 @@ git pull --ff-only && npm ci --ignore-scripts && npm run setup && npm run check 
 
 在一个有写权限、路径简短的英文目录中执行。示例使用 `C:\Projects`，可换成自己的目录。
 
+> **0.5.0 版本尚未创建标签。** 在此之前，请去掉 `git clone` 命令中的 `--branch v0.5.0`。
+
 ```powershell
 New-Item -ItemType Directory -Force -Path C:\Projects
 Set-Location C:\Projects
-git clone https://github.com/billchizhang/dsh-office-live.git
-Set-Location dsh-office-live
+git clone --branch v0.5.0 https://github.com/billchizhang/dsh-office-live.git dsh-office-live-0.5.0
+Set-Location dsh-office-live-0.5.0
 npm.cmd ci --ignore-scripts
 npm.cmd run setup
 ```
+
+此文件夹只包含这一个版本，Git 会显示一段关于「detached HEAD」的说明，属于正常情况。
 
 安装脚本会下载指定版本的编辑器源码，校验并应用补丁，再安装依赖、编译编辑器和原生组件。无需先在项目根目录运行 `npm install`。首次构建耗时取决于下载速度和编译环境。
 
@@ -150,7 +150,7 @@ npm.cmd run desktop
 ```
 
 - `check` 会检查运行文件，在临时目录中启动本地编辑器并确认 Word、Excel、PPT 的关键工具可用。此步骤无需发送模型请求。
-- `desktop` 备份桌面配置的 `package.json`，增加插件依赖和加载项，并在 `node_modules` 下创建指向项目的 Windows 目录联接。重复执行不会重复注册，也不会覆盖同名的其他插件。
+- `desktop` 备份桌面配置的 `package.json`，增加插件依赖和加载项，并在 `node_modules` 下创建指向项目的 Windows 目录联接。重复执行不会重复注册，也不会覆盖同名的其他插件，而是说明另一个文件夹的位置和移除方法。
 
 像往常一样启动 DSH，进入本地会话并打开右侧栏的 **Office** 页。也可在默认安装路径下双击项目中的 `Start DSH Office.cmd`，它会检查插件注册并调用桌面程序。若 DSH 已经在运行，首次安装后仍需完全退出再启动。
 
@@ -177,27 +177,68 @@ npm.cmd run desktop
 
 ## 升级和卸载
 
-本节适用于 Windows 上的源码安装。使用发布包的用户请参阅[离线安装](#离线安装)，Mac 用户请参阅[在 Mac 上从源码安装](#在-mac-上从源码安装)。
+本节适用于 Windows 和 Mac 上的源码安装。使用原作者离线包的用户请参阅[离线安装](#离线安装)。
 
-升级前请保存文件、关闭 DSH，并在原项目目录运行以下命令。
+每个版本使用自己的文件夹和自己编译的编辑器。因此回退时无需重新编译，旧版本也不会误用新版本的编辑器。文档、历史版本、模板和未完成的审阅都不在这些文件夹中，以下每一步都会保留它们。
+
+### 升级到新版本
+
+**1.** 在旧文件夹旁边的新文件夹中获取并编译新版本。此时可以不退出 DSH，旧版本仍可使用。以下是 0.5.0 的命令。
+
+> **0.5.0 版本尚未创建标签。** 在此之前，请去掉 `git clone` 命令中的 `--branch v0.5.0`。
+
+Windows：
 
 ```powershell
-git pull --ff-only
+git clone --branch v0.5.0 https://github.com/billchizhang/dsh-office-live.git dsh-office-live-0.5.0
+Set-Location dsh-office-live-0.5.0
 npm.cmd ci --ignore-scripts
 npm.cmd run setup
 npm.cmd run check
-npm.cmd run desktop
 ```
 
-如果上游版本变化导致 `.local/gen` 与锁定版本不匹配，先把旧运行时备份到另一个位置，再重新执行构建。更新 DSH 后，建议用测试文件验证右栏、选区、保存和回退。
+Mac：
 
-卸载前先关闭 DSH，在原项目目录执行以下命令。
+```sh
+git clone --branch v0.5.0 https://github.com/billchizhang/dsh-office-live.git dsh-office-live-0.5.0
+cd dsh-office-live-0.5.0
+npm ci --ignore-scripts
+npm run setup
+npm run check
+```
+
+**2.** 保存工作并完全退出 DSH。在 Mac 上，请将 `npm.cmd` 换成 `npm`。
+
+| 位置 | 命令 |
+| --- | --- |
+| 旧文件夹 | `npm.cmd run remove:desktop`。如果安装的是原作者的离线包，请运行该版本的 `uninstall.cmd` |
+| 新文件夹 | `npm.cmd run desktop` |
+
+**3.** 重新打开 DSH。用文件副本检查右侧栏、选区、保存和 **历史版本**。更新 DSH 本身之后也建议这样检查。
+
+如果设置过 `DSH_OFFICE_RUNTIME`，所有版本都会使用该目录中的编辑器。请移除此变量，或用新版本重新编译该编辑器。
+
+### 回退到之前的版本
+
+1. 先处理完未完成的审阅，保留或放弃每处修改。0.5.0 之前的版本没有审阅功能，会打开不含待处理修改的原文件。未处理完的审阅会留在磁盘上，回到 0.5.0 后仍可继续。
+2. 保存工作并完全退出 DSH。
+3. 在新文件夹中运行 `npm.cmd run remove:desktop`，再在旧文件夹中运行 `npm.cmd run desktop`，然后重新打开 DSH。
+
+回退只更换程序，不会改动文档。要恢复文档的旧内容，请使用右侧栏的 **历史版本**。
+
+### 删除旧文件夹
+
+包含已编译编辑器的文件夹超过 2 GB。确定不再回退时，可以删除旧文件夹。删除前请确认 DSH 没有使用它：在当前文件夹中运行 `npm.cmd run desktop`，不应提示另一个文件夹。如果已经删除或移动了 DSH 仍在使用的文件夹，请在当前文件夹中先运行 `npm.cmd run remove:desktop`，再运行 `npm.cmd run desktop`。
+
+### 卸载插件
+
+先退出 DSH，在已接入的文件夹中运行以下命令。
 
 ```powershell
 npm.cmd run remove:desktop
 ```
 
-卸载仅移除本插件的加载项、依赖声明和目录联接。工作区文件、编辑器、历史记录与配置备份都会保留。若要移动项目，应先卸载，移动后再重新注册。若手动设置过 `DSH_OFFICE_RUNTIME`，请按需移除自己设置的环境变量。
+卸载仅移除本插件的加载项、依赖声明和目录联接。工作区文件、编辑器、历史版本、模板、未完成的审阅与配置备份都会保留。之后可以删除此文件夹。如果只是移动文件夹，请在此时移动，再在新位置运行 `npm.cmd run desktop`。若手动设置过 `DSH_OFFICE_RUNTIME`，请按需移除自己设置的环境变量。
 
 ## 存储位置和清理
 
@@ -222,9 +263,10 @@ DSH 的数据根目录在 Windows 上默认为 `%USERPROFILE%\.dsh`，在 Mac �
 | 现象 | 处理方式 |
 | --- | --- |
 | 找不到桌面配置 | 确认已启动过桌面应用，并核对当前账号和 `DSH_HOME`。检查桌面配置中是否有 `@deepseek-ai/dsh-desktop-host` |
-| 没有 Office 入口，或已安装但开关是灰色 | 在插件页启用「Office 协作编辑」。若显示需要重启，请从应用菜单完全退出并重新打开 DSH，避免重复点击开关。进入本地会话，从右侧栏的 **＋** 查找 |
+| 没有 Office 入口，或已安装但开关是灰色 | 在插件页启用「DSH MS Office Editor」（原作者的 v0.4.0 离线包中名为「Office Live」）。若显示需要重启，请从应用菜单完全退出并重新打开 DSH，避免重复点击开关。进入本地会话，从右侧栏的 **＋** 查找 |
 | 检测不到已有的桌面配置，或重启后仍未启用 | 完全退出 DSH。离线版运行 v0.4.0 的 `install.cmd`。源码版在原项目目录运行 `npm.cmd run check` 和 `npm.cmd run desktop`。再打开 DSH，通过右侧栏加载一份测试文件 |
-| 找不到「从模板新建」 | 该入口在 Office 文件列表中。确认已升级至 v0.4.0，并检查是否仍在加载旧的本地目录 |
+| `npm run desktop` 提示桌面端已接入另一个文件夹中的插件 | 已接入的是另一个版本，或原作者的插件。未做任何更改。请按提示操作，或参阅[升级和卸载](#升级和卸载) |
+| 找不到「从模板新建」 | 该入口在 Office 文件列表中。确认版本为 v0.4.0 或更新，并检查是否仍在加载旧的本地目录 |
 | 提示找不到 fflate 或 @xmldom/xmldom | 源码版请在项目目录执行 `npm.cmd ci --ignore-scripts`，并重启 DSH。离线版请确认已完整解压 ZIP |
 | GitHub HTTP 403 或 429 | 检查 GitHub API 的访问权限和请求限额。限额恢复后重试，已校验的补丁会被复用 |
 | 下载或证书校验错误 | 检查网络、系统证书及公司代理配置。请保留 TLS 校验。安装脚本使用 Node.js 的系统证书支持 |

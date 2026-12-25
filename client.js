@@ -17,6 +17,7 @@ window.__ModuleLoader__.load({
 
         'panel.open': 'Open Office in the right sidebar',
         'panel.files': 'Word, Excel, PowerPoint',
+        'panel.name': 'DSH MS Office Editor, based on DSH Office Live',
         'close.confirm': 'The current content is not saved. Close it anyway?',
         'close.cancelled': 'The file stays open',
         'close.review': 'Close the file? The review stays, and the original file has not changed. You can continue later.',
@@ -251,6 +252,7 @@ window.__ModuleLoader__.load({
 
         'panel.open': '在右侧栏打开 Office',
         'panel.files': 'Word、Excel、PowerPoint',
+        'panel.name': 'DSH MS Office Editor，基于 DSH Office Live',
         'close.confirm': '当前内容尚未保存，确定要关闭吗？',
         'close.cancelled': '已取消关闭',
         'close.review': '确定要关闭吗？审阅会保留，原文件未更改，之后可以继续。',
@@ -714,7 +716,8 @@ window.__ModuleLoader__.load({
                 if (row.folder) load(row.path)
                 else tab.actions.openResource(address(sessionId, row.path), { kind: id })
               } }, row.folder ? icon(true) : mark(row.name), h('span', { className: 'cut' }, row.name),
-              h('span', { className: 'label' }, row.folder ? t('files.folder') : ext(row.name).toUpperCase())))))
+              h('span', { className: 'label' }, row.folder ? t('files.folder') : ext(row.name).toUpperCase())))),
+        h('div', { className: 'foot' }, t('panel.name')))
     }
 
     // The keys of the host part for a review that cannot go on.

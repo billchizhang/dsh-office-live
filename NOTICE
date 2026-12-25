@@ -34,14 +34,29 @@ Each changed file states the change at its top. The fork also changed this
 NOTICE file, by adding this section. All notices above remain in effect.
 These changed files cannot hold a comment, so they are named here:
   locale/en.json
+  locale/zh.json
+  package-lock.json
   package.json
 The files "Start DSH Office.cmd" and "docs/OFFLINE.zh.txt" have a new name and
 the same content. The fork also moved the other documents of the first author
 to names with ".zh.", and wrote English translations under the old names.
 
-The build of this fork also applies scripts/word-blocks.patch to GenOffice. The
-patch contains lines of GenOffice (Copyright 2026 Mainfunc, Inc., Apache
-License, Version 2.0) and marks each file that it changes.
+The five integration patches named above are the work of The KnowWork Authors.
+The build downloads them from https://github.com/knowflow-ai/KnowWork, and this
+repository contains only their names and checksums:
+  0001-fix-web-web-mode-and-engine-fixes-found-while-embedd.patch
+  0002-feat-web-an-embedded-run-that-shows-nothing-outside-.patch
+  0003-feat-mcp-let-an-external-agent-edit-the-open-documen.patch
+  0004-feat-ui-let-an-embedding-page-own-the-AI.patch
+  0005-fix-convert-conversion-fixes-for-a-running-app-that-.patch
+
+The build of this fork also applies scripts/word-blocks.patch to GenOffice and
+adds scripts/dsh-block-marks.ts. The patch contains lines of GenOffice
+(Copyright 2026 Mainfunc, Inc., Apache License, Version 2.0) and marks each file
+that it changes. The Word selection bridge of the first author,
+scripts/dsh-selection.ts, has changes of the fork.
+On macOS, the build sets LSUIElement in the Info.plist of Electron, so that the
+editor has no icon in the Dock.
 For the review of agent changes, the build adds scripts/dsh-review-docs.ts,
 scripts/dsh-review-sheets.tsx, and scripts/dsh-review-slides.tsx to GenOffice,
 and it changes and marks these files of GenOffice:

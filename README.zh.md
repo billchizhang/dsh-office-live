@@ -1,37 +1,32 @@
 <!-- Changed in 2026 by the fork billchizhang/dsh-office-live -->
-# DSH Office Live
+🌐 **[English](README.md)** | **[中文](README.zh.md)**
 
-**[本项目基于 jtliu0416 的 DSH Office Live](https://github.com/jtliu0416/dsh-office-live)**
+# DSH MS Office Editor
 
-[English](README.md) · **中文**
+**[基于 DSH Office Live，原作者 jtliu0416](https://github.com/jtliu0416/dsh-office-live)**
 
-> **这是一个分支（fork）。** 目前功能与 DSH Office Live 0.4.0 相同，并增加了英文界面、对 Apple 芯片 Mac 的支持，以及在 AI 的修改写入原文件之前进行审阅。本分支只提供源代码，不发布安装包。
+在 [DeepSeek Harness](https://deepseek.com/harness) 桌面端的右侧栏打开 Word、Excel 和 PowerPoint。你可以手动编辑，也可以让左侧对话中的 AI 修改同一份文件。AI 的修改会等你保留或放弃之后才写入原文件。
 
-在 [DeepSeek Harness](https://deepseek.com/harness) 桌面端的右侧栏打开 Word、Excel 和 PowerPoint。你可以手动编辑，也可以让左侧对话中的 AI 修改同一份文件。Word 的 AI 修改会标记为 `DSH (AI)`，方便在「审阅」中逐条接受或拒绝。AI 的修改会等你保留或放弃之后才写入原文件。
+> **这是一个分支（fork），只提供源代码。** 需要在自己的电脑上编译，没有可下载的安装包。本分支由维护者自用和维护，不承诺提供支持。请不要向原作者报告本分支的问题。
 
-**Windows x64** · **macOS（Apple 芯片，仅源码）** · **中文和英文** · **DSH Desktop 0.3.0-rc.4** · **插件 v0.4.0** · [Apache-2.0](LICENSE)
+**版本 0.5.0** · **Windows x64** · **macOS（Apple 芯片）** · **中文和英文** · [Apache-2.0](LICENSE)
 
-**[下载 v0.4.0 Windows x64 离线包](https://github.com/jtliu0416/dsh-office-live/releases/download/v0.4.0/DSH-Office-Live-v0.4.0-win-x64.zip)** · [校验文件](https://github.com/jtliu0416/dsh-office-live/releases/download/v0.4.0/DSH-Office-Live-v0.4.0-win-x64.zip.sha256)
-
-以上离线包和校验文件由原作者 jtliu0416 发布，不是本分支的发布内容。该离线包只有中文界面，也不支持 Mac。
-
-[安装与排错](docs/INSTALL.zh.md) · [更新日志](CHANGELOG.zh.md) · [开发与测试](CONTRIBUTING.zh.md) · [报告原作者 v0.4.0 离线包的问题](https://github.com/jtliu0416/dsh-office-live/issues)
-
-该问题页面只用于原作者的 v0.4.0 离线包，请不要在那里报告本分支的问题。
-
-## v0.4.0 更新
-
-| 改动 | 使用方式 |
-| --- | --- |
-| 修复桌面版启动 | 对已安装但缺少桌面宿主或 Office 启动项的配置，安装器会先备份再补齐。保留其他插件的启用状态和顺序 |
-| 新增本机模板库 | 在 **Office → 从模板新建** 批量导入 Word 和 PPT 模板。填入字段即可创建并打开副本 |
-| 支持对话套用模板 | 在左侧对话中指定模板名和生成要求。DSH 可以列出模板、查看字段、替换示例文字并生成新文件 |
-
-**从 v0.3.1 离线版升级**　保存工作并完全退出 DSH，解压新版 ZIP，双击 `install.cmd`，再打开 DSH。无需先卸载旧版。若插件开关曾反复关闭，也可以用这套步骤修复。源码安装用户请按[源码升级步骤](docs/INSTALL.zh.md#升级和卸载)操作。
+[从源码安装](#从源码安装) · [安装与排错](docs/INSTALL.zh.md) · [更新日志](CHANGELOG.zh.md) · [开发与测试](CONTRIBUTING.zh.md)
 
 ![DSH 左侧对话提出改写要求，右侧 Word 显示署名修订和手动输入](docs/images/coediting.png)
 
-*图中使用示例文档和模拟模型，演示插件实际处理修订的效果。*
+*图片来自原作者的 0.4.0 版本，使用示例文档和模拟模型，因此没有审阅列表。0.5.0 的界面见[英文 README](README.md) 中的图片。*
+
+## 本分支在 DSH Office Live 0.4.0 基础上增加的功能
+
+- 在 AI 对 Word、Excel 和 PowerPoint 的修改写入原文件之前进行[审阅](#审阅-ai-的修改)
+- 支持 Apple 芯片的 Mac
+- 英文界面，以及中英文两种语言的文档
+- 修复 Word 中删除和移动段落、表格的问题。0.4.0 版本在这种情况下保存的文件可能损坏
+
+**需要可直接安装的离线包？** 原作者 jtliu0416 提供 [Windows x64 的 0.4.0 版离线包](https://github.com/jtliu0416/dsh-office-live/releases/tag/v0.4.0)。该离线包只有中文界面，不支持 Mac，也不包含本分支的功能。见[离线安装](docs/INSTALL.zh.md#离线安装)。
+
+原作者、DeepSeek、GenOffice 的开发者和 Microsoft 均未参与制作或认可本分支。
 
 ## 可以做什么
 
@@ -61,49 +56,44 @@
 
 - 文件打开时也可以切换语言。右侧栏会立即改变，编辑器菜单要到下次打开文件时才改变。尚未保存的编辑不会丢失。
 - 命令行脚本使用系统的语言。系统语言不是中文时使用英文。
-- 英文界面已在测试页面中配合真实编辑器检查，尚未在 DeepSeek Harness 中检查。
 
-## Windows 离线安装
+## 从源码安装
 
-本节介绍的是原作者 jtliu0416 发布的 v0.4.0 离线包。本分支没有自己的安装包。
-
-[查看 GitHub Releases 和完整升级说明](https://github.com/jtliu0416/dsh-office-live/releases/tag/v0.4.0)
-
-安装包已包含编译好的 GenOffice、表格组件和 Electron，无需安装 Git、Node.js、Rust 或 Visual Studio。
-
-1. 安装 [DeepSeek Harness 桌面版](https://deepseek.com/harness)，至少启动一次。保存工作，从应用菜单完全退出 DSH。
-2. 下载上面的 ZIP，完整解压到较短的本地路径。双击 **`install.cmd`**，等待校验和安装完成。
-3. 打开 DSH，在本地会话中点击 **Office**，或点击右侧栏的 **＋ → Office**。
-
-GitHub 自动生成的 **Source code** 压缩包仅包含源码。使用离线版请下载文件名以 **`win-x64.zip`** 结尾的附件。本项目的离线包未另行进行 Windows 代码签名，安装前请核对 SHA-256。
-
-每个版本都携带固定的编辑器，GenOffice 上游升级不会改动当前安装。升级时安装新的发布包，旧版本会保留。若需回退，退出 DSH 后在旧版本目录中再次运行 `install.cmd`。详见[离线安装、升级和卸载](docs/INSTALL.zh.md#离线安装)。
-
-## 源码构建环境
-
-以下编译工具仅供开发或自行构建时使用。已有适配的源码运行时可参阅[复用运行时](docs/INSTALL.zh.md#复用运行时)。
+编译需要以下工具。已有适配的源码运行时可参阅[复用运行时](docs/INSTALL.zh.md#复用运行时)。
 
 | 环境 | 要求 |
 | --- | --- |
-| 系统 | Windows x64，使用可写、较短的英文目录。或 Apple 芯片的 Mac（实测 macOS 27.2.1），不支持 Intel Mac |
-| DeepSeek Harness | 本版在 [Desktop 0.3.0-rc.4](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.4) 上验证了启动和打开文档。v0.3.1 曾在 rc.2 上验证，尚未确定最低兼容版本 |
+| 系统 | Windows x64，使用可写、较短的英文目录。或 Apple 芯片的 Mac，不支持 Intel Mac |
+| DeepSeek Harness | [桌面客户端](https://deepseek.com/harness)，见[已测试的版本](#已测试的版本)。尚未确定最低兼容版本 |
 | Node.js 与 npm | 推荐 Node.js 24 LTS、npm 11。插件声明支持 Node.js 22.19+ 的 22.x 或 24+，构建需要 npm 10+ |
-| 编译环境 | Git、Rust stable MSVC、Visual Studio 2022 Build Tools 的「使用 C++ 的桌面开发」及 Windows SDK |
+| Windows 编译环境 | Git、Rust stable MSVC、Visual Studio 2022 Build Tools 的「使用 C++ 的桌面开发」及 Windows SDK |
+| Mac 编译环境 | Xcode 命令行工具（包含 Git）和 Rust |
 
-**Mac**：没有安装包，请按[在 Mac 上从源码安装](docs/INSTALL.zh.md#在-mac-上从源码安装)操作。需要 Node.js 24、Xcode 命令行工具和 Rust，首次编译约 5 分钟。
+**Mac**：请按[在 Mac 上从源码安装](docs/INSTALL.zh.md#在-mac-上从源码安装)操作，首次编译约 5 分钟。
 
 **Windows**：先启动一次 DSH 桌面应用，保存工作后从应用菜单完全退出。在 PowerShell 中执行以下命令。首次构建需要下载依赖并占用数 GB 磁盘空间。
 
+> **0.5.0 版本尚未创建标签。** 在此之前，请去掉 `git clone` 命令中的 `--branch v0.5.0`。
+
 ```powershell
-git clone https://github.com/billchizhang/dsh-office-live.git
-Set-Location dsh-office-live
+git clone --branch v0.5.0 https://github.com/billchizhang/dsh-office-live.git dsh-office-live-0.5.0
+Set-Location dsh-office-live-0.5.0
 npm.cmd ci --ignore-scripts
 npm.cmd run setup
 npm.cmd run check
 npm.cmd run desktop
 ```
 
-每步成功后再运行下一步。源码安装通过目录链接加载，安装后请保留此项目目录及其 `.local/gen` 子目录。
+每步成功后再运行下一步。源码安装通过目录链接加载，安装后请保留此项目目录及其 `.local/gen` 子目录。升级、回退和卸载见[升级和卸载](docs/INSTALL.zh.md#升级和卸载)。
+
+## 已测试的版本
+
+| 系统 | 日期 | 测试内容 |
+| --- | --- | --- |
+| macOS 27.2.1（Apple 芯片），Node.js 24.22.3 | 2026-12-24 | 在 DeepSeek Harness 中使用真实模型 DeepSeek-V4.1-Flash：中英文 AI 任务，三种文件的审阅和快捷修改，恢复历史版本，版本冲突，模板，两种界面语言，10 次正常退出和 1 次强制结束。保存后的文件可在 Mac 版 Microsoft Office 中打开。使用直接的工具调用：从全新副本编译，从没有审阅功能的版本升级并回退，卸载 |
+| Windows x64 | | 尚未测试 |
+
+本插件面向 [DeepSeek Harness Desktop 0.3.0-rc.4](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.4)。0.5.0 已在 Mac 上的该版本中运行。其他版本的 DeepSeek Harness 可能可用，但未经测试。
 
 ## 第一次使用
 

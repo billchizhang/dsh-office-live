@@ -35,6 +35,36 @@
 - **Tier**: B.
 - **Reason**: The way back needs no new build, and an old version never uses the editor of a new one. See R1.
 
+## B-006-3: A clone in place of a Git worktree for each version
+
+- **Decision** (agent, 2026-12-24): The guide makes the folder of a version with `git clone --branch v0.5.0`. This replaces
+  `git worktree` in B-006-2. One folder for each version stays.
+- **Tier**: B.
+- **Reason**: A worktree needs the first folder for ever, so a user who deletes the old folder breaks the new one. The old
+  folder can also be a clone of the first author's repository, which has no tag of the fork. A clone has none of these problems
+  and takes a few MB more.
+
+## B-006-4: A way out when the connected folder is gone
+
+- **Decision** (agent, 2026-12-24): When the folder of the connected plugin does not exist any more, `npm run remove:desktop`
+  in another folder removes the dead connection. While that folder exists, only its own command removes it.
+- **Tier**: B.
+- **Reason**: The guide says how to delete an old folder. A user who deletes the wrong one cannot run its command any more.
+
+## B-006-5: The offline package leaves the README
+
+- **Decision** (agent, 2026-12-24): The README leads to the package of the first author in one paragraph. The installation steps
+  of the package stay in `docs/INSTALL.md`, and the news of 0.4.0 stay in the change log.
+- **Tier**: B.
+- **Reason**: A visitor of the fork saw a large download link to a package without the functions of the fork (FR-010).
+
+## B-006-6: The name in the panel
+
+- **Decision** (agent, 2026-12-24): The public name and "based on DSH Office Live" are at the bottom of the file list and in the
+  list of plugins. The button and the tab keep the short word "Office".
+- **Tier**: B.
+- **Reason**: The button is in the head of each conversation and has little room.
+
 ## Decisions from other specs that apply here
 
 D-O15 (check on the Windows computer of the owner before the pull request) is in

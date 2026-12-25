@@ -27,7 +27,7 @@ All documents are made up.
 
 **Purpose**: Branch, tools, and a safe profile
 
-- [ ] T001 In the repository root, create the branch `002-macos-support` from `main` after spec 001 is merged, and run `npm ci --ignore-scripts` and `npm test` with Node.js 24
+- [X] T001 In the repository root, create the branch `002-macos-support` from `main` after spec 001 is merged, and run `npm ci --ignore-scripts` and `npm test` with Node.js 24. **Done** 2026-12-23: the branch is merged with pull request #2
 - [X] T002 (owner) Ask the owner for permission to install Rust on the Mac, and install it. Then note the versions of macOS, Node.js, Git, the command line tools of Xcode, and Rust for `docs/INSTALL.md`
 - [X] T003 Make a test profile outside the repository for `DSH_HOME`, with the form that `scripts/desktop.mjs` expects, so that no check touches the real profile of the owner
 
@@ -134,8 +134,8 @@ All documents are made up.
 - [X] T034 Run `npm test` and `npm run check:licence` in the repository root, and look at the order of the commits: general macOS work apart from texts for the fork (FR-016)
 - [X] T035 In a scratch copy of the repository, break each rule one time and see its test in `test/platform.test.js` fail: the rights after a save, the rights of the data folder, a name in the other Unicode form, and a link that leaves the workspace. Note each result (constitution, Principle VIII)
 - [x] T036 (owner) Ask the owner for permission to commit and to push the branch. Then start `.github/workflows/test.yml` for it by hand: the Windows jobs pass, with the rights test (R1 in [research.md](research.md)). Run the Mac checks of [the test contract](../001-credit-and-tests/contracts/ci.md) for the same commit on the Mac of the owner (D-O19). Done 2026-12-23: the first Windows run failed in 4 of 70 tests, because of two faults in the tests (R1); the second run of commit `4fc0ce5` passes with both Node.js versions. Both ran on GitHub, before D-O21; T037 repeats the tests on the computer of the owner. The Mac results are in pull request #2
-- [ ] T037 Before the merge, run part 1 and part 5 of [quickstart.md](quickstart.md) from the pushed branch on the Windows x64 computer of the owner: the tests, setup, check, and three files (FR-011, SC-006). The agent works there through a session that the owner starts (D-O21, D-O22)
-- [ ] T038 (owner) Do the seven points of part 3 of [quickstart.md](quickstart.md) on the Mac (SC-001)
+- [X] T037 Before the merge, run part 1 and part 5 of [quickstart.md](quickstart.md) from the pushed branch on the Windows x64 computer of the owner: the tests, setup, check, and three files (FR-011, SC-006). The agent works there through a session that the owner starts (D-O21, D-O22). **Done** 2026-12-25, after the merge of pull request #2 and not before it: the tests of commit `10be7fa` as in T035 of spec 001, setup from a clean copy, `npm run check` with 28 tools, and three files that DeepSeek Harness 0.3.0-rc.5 opened, changed, and saved
+- [X] T038 (owner) Do the seven points of part 3 of [quickstart.md](quickstart.md) on the Mac (SC-001). **Done** The owner confirmed this on 2026-12-25
 - [x] T039 Write the text of the pull request in a temporary file outside the repository: what changed; the results of T035 to T038 with the versions of DeepSeek Harness and the systems, each one marked as real model, stand-in, or direct call; the Sync Impact Report for `.specify/memory/constitution.md`; and what did not run
 - [x] T040 (owner) Ask the owner for permission to open the pull request with `gh pr create --repo billchizhang/dsh-office-live`. The owner decides on the merge. Done 2026-12-23: pull request #2
 

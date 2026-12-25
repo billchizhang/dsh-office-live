@@ -5,7 +5,7 @@
 
 **0.4.0 及更早的版本是原作者 jtliu0416 的作品，名为 DSH Office Live。从 0.5.0 起是分支 billchizhang/dsh-office-live 的作品，名为 DSH MS Office Editor。**
 
-## v0.5.0 · 尚未标记
+## v0.5.0 · 2026-12-25
 
 本分支的第一个版本，只提供源代码，没有安装包。安装或从旧版本升级请参阅[安装指南](docs/INSTALL.zh.md#升级和卸载)。
 
@@ -24,9 +24,9 @@
 | 部分 | 版本 |
 | --- | --- |
 | GenOffice | 提交 `2a1735db2d38ed5220acab51a2d4e890f4ff9d65`，与 0.4.0 相同，使用同样的五个补丁，以及 [NOTICE](NOTICE) 中列出的改动 |
-| DeepSeek Harness | 0.3.0-rc.4，已在 Mac 上使用真实模型 DeepSeek-V4.1-Flash 测试 |
+| DeepSeek Harness | 0.3.0-rc.4，已在 Mac 和 Windows 上使用真实模型 DeepSeek-V4.1-Flash 测试。0.3.0-rc.5，已在 Windows 上使用同一模型测试 |
 | macOS | 27.2.1（Apple 芯片）。保存后的文件已在 Microsoft Word 和 Excel 16.118 以及 PowerPoint 16.115.3 中打开 |
-| Windows x64 | 尚未测试 |
+| Windows x64 | Windows 11 家庭版 26H2（10.0.26300）。保存后的文件已在 Microsoft 365 16.0.20625 中打开 |
 
 测试内容见[已测试的版本](README.zh.md#已测试的版本)。
 

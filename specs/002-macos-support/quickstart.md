@@ -18,7 +18,8 @@ npm ci --ignore-scripts
 npm test
 ```
 
-Expected: all tests pass and none is skipped. New tests cover a private file (`600`), an access list, a Finder tag, a
+Expected: all tests pass. On the Mac none is skipped. On Windows 6 are always skipped, because they check file rights that
+only macOS has. New tests cover a private file (`600`), an access list, a Finder tag, a
 read-only file, `Résumé.docx` in both forms, a link that leaves the workspace, and an own access rule on Windows.
 
 ## 2. Build and connect

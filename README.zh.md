@@ -73,8 +73,6 @@
 
 **Windows**：先启动一次 DSH 桌面应用，保存工作后从应用菜单完全退出。在 PowerShell 中执行以下命令。首次构建需要下载依赖并占用数 GB 磁盘空间。
 
-> **0.5.0 版本尚未创建标签。** 在此之前，请去掉 `git clone` 命令中的 `--branch v0.5.0`。
-
 ```powershell
 git clone --branch v0.5.0 https://github.com/billchizhang/dsh-office-live.git dsh-office-live-0.5.0
 Set-Location dsh-office-live-0.5.0
@@ -91,9 +89,9 @@ npm.cmd run desktop
 | 系统 | 日期 | 测试内容 |
 | --- | --- | --- |
 | macOS 27.2.1（Apple 芯片），Node.js 24.22.3 | 2026-12-24 | 在 DeepSeek Harness 中使用真实模型 DeepSeek-V4.1-Flash：中英文 AI 任务，三种文件的审阅和快捷修改，恢复历史版本，版本冲突，模板，两种界面语言，10 次正常退出和 1 次强制结束。保存后的文件可在 Mac 版 Microsoft Office 中打开。使用直接的工具调用：从全新副本编译，从没有审阅功能的版本升级并回退，卸载 |
-| Windows x64 | | 尚未测试 |
+| Windows 11 x64，Node.js 24.24.0 | 2026-12-25 | 在 DeepSeek Harness 0.3.0-rc.4 中使用真实模型 DeepSeek-V4.1-Flash：三种文件的审阅。在同一版本中不使用模型：恢复历史版本，版本冲突，模板，两种界面语言，从 0.4.0 升级并回退。在 0.3.0-rc.5 中：保存有单独访问权限的文件，以及由模型在三种文件中各修改一处。保存后的文件可在 Microsoft Office 中打开。使用直接的工具调用：从全新副本编译，以及审阅和 Word 的检查 |
 
-本插件面向 [DeepSeek Harness Desktop 0.3.0-rc.4](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.4)。0.5.0 已在 Mac 上的该版本中运行。其他版本的 DeepSeek Harness 可能可用，但未经测试。
+本插件面向 [DeepSeek Harness Desktop 0.3.0-rc.4](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.4)。0.5.0 已在 Mac 和 Windows 上的该版本中运行，也已在 Windows 上的 0.3.0-rc.5 中运行。其他版本的 DeepSeek Harness 可能可用，但未经测试。
 
 ## 第一次使用
 

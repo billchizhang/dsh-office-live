@@ -129,7 +129,14 @@ createServer((_, res) => res.writeHead(202, { 'mcp-session-id': 'test' }).end())
 
 async function engine(t, more = '', language) {
   const root = await mkdtemp(join(tmpdir(), 'office-engine-'))
-  t.after(() => rm(root, { recursive: true, force: true, maxRetries: 6, retryDelay: 300 }))
+  let end = async () => {}
+  // The program ends before its folder goes: Windows does not remove the folder of a program that runs, and after a hook
+  // that fails, the next ones do not run.
+  t.after(async () => {
+    await end()
+    t.mock.timers.reset() // The next tries of `rm` need the real clock.
+    await rm(root, { recursive: true, force: true, maxRetries: 6, retryDelay: 300 })
+  })
   const { program, shell } = enginePaths(root)
   await mkdir(dirname(program), { recursive: true })
   await symlink(process.execPath, program)
@@ -142,7 +149,11 @@ async function engine(t, more = '', language) {
   await runtime.start(language)
   const { child } = runtime
   const kill = child.kill.bind(child)
-  t.after(() => kill('SIGKILL'))
+  end = async () => {
+    if (child.exitCode !== null || child.signalCode !== null) return
+    kill('SIGKILL')
+    await once(child, 'exit')
+  }
   const signals = []
   child.kill = signal => { signals.push(signal || 'normal'); return kill(signal) }
   // The fake clock cannot stop a real timer. The connection of `fetch` has one, and in Node.js 22 it fails when it ends after the connection.

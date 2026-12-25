@@ -1,9 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
-import { chmod, mkdir, mkdtemp, readdir, readFile, rename, rm, stat, symlink, writeFile } from 'node:fs/promises'
+import fs, { chmod, mkdir, mkdtemp, readdir, readFile, rename, rm, stat, symlink, writeFile } from 'node:fs/promises'
+import { syncBuiltinESMExports } from 'node:module'
 import { tmpdir } from 'node:os'
-import { basename, dirname, join } from 'node:path'
+import { basename, dirname, join, toNamespacedPath } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { atomicWrite, Documents, inside } from '../host/files.js'
@@ -141,6 +142,8 @@ const access = {
     addEntry: file => call('/bin/chmod', '+a', 'everyone allow readextattr', file),
     addTag: file => call('/usr/bin/xattr', '-w', 'com.apple.metadata:_kMDItemUserTags', '("Red\\n6")', file),
     openToOthers: folder => call('/bin/chmod', '+a', 'everyone allow list,search,read,readattr,file_inherit', folder),
+    onlyChange: async () => {}, // On macOS, the owner of a file can always change its rights.
+    noChange: file => call('/bin/chmod', '+a', 'everyone deny write', file),
     noNewFile: folder => chmod(folder, 0o555),
     newFile: folder => chmod(folder, 0o755),
     noRemoval: file => call('/bin/chmod', '+a', 'everyone deny delete', file),
@@ -154,25 +157,27 @@ const access = {
     onlyForUser: async folder => ((await stat(folder)).mode & 0o777) === 0o700
   },
   'win32-x64': {
-    makePrivate: file => call('icacls', file, '/inheritance:r', '/grant:r', user + ':F'),
+    makePrivate: file => call('icacls', toNamespacedPath(file), '/inheritance:r', '/grant:r', user + ':F'),
     addEntry: file => call('icacls', file, '/grant', guests + ':(R)'),
     addTag: async () => {}, // Windows has no Finder tags.
     openToOthers: folder => call('icacls', folder, '/grant', guests + ':(OI)(CI)(RX)'),
+    onlyChange: folder => call('icacls', folder, '/inheritance:r', '/grant:r', user + ':(OI)(CI)(M)'),
+    noChange: file => call('icacls', file, '/deny', user + ':(WD,AD)'),
     noNewFile: folder => call('icacls', folder, '/deny', user + ':(WD)'),
     newFile: folder => call('icacls', folder, '/remove:d', user),
     noRemoval: file => call('icacls', file, '/deny', user + ':(DE)'),
     removal: file => call('icacls', file, '/reset'),
-    rights: async file => (await call('icacls', file)).split(/\r?\n\r?\n/)[0].replace(file, '').split(/\r?\n/).map(line => line.trim()).join('\n'),
+    rights: async file => (await call('icacls', toNamespacedPath(file))).split(/\r?\n\r?\n/)[0].replace(toNamespacedPath(file), '').split(/\r?\n/).map(line => line.trim()).join('\n'),
     tags: async () => '',
     onlyForUser: async () => true // The rights of the user profile hold here, as before.
   }
 }[platform.id]
 
-async function workspace(t, name = 'Report.docx') {
+async function workspace(t, name = 'Report.docx', folder = '') {
   const root = await mkdtemp(join(tmpdir(), 'office-rights-'))
   t.after(() => rm(root, { recursive: true, force: true }))
-  const cwd = join(root, 'workspace')
-  await mkdir(cwd)
+  const cwd = join(root, 'workspace', folder)
+  await mkdir(cwd, { recursive: true })
   const file = join(cwd, name)
   await writeFile(file, 'first')
   const seen = {}
@@ -187,11 +192,11 @@ async function workspace(t, name = 'Report.docx') {
   return { root, cwd, file, store, open, seen }
 }
 
-const left = async cwd => (await readdir(cwd)).filter(name => name.startsWith('.office-'))
+const left = async cwd => (await readdir(cwd, { recursive: true })).filter(name => name.startsWith('.office-'))
 
 // Saves, goes back to the older version and saves a copy. The rights stay the same each time.
-async function check({ cwd, file, store, open }, rights = access.rights) {
-  const now = async path => [await rights(path), await access.tags(path).catch(() => '')]
+async function check({ cwd, file, store, open }) {
+  const now = async path => [await access.rights(path), await access.tags(path).catch(() => '')]
   const before = await now(file)
   let doc = await open()
   await writeFile(doc.draft, 'second')
@@ -236,6 +241,13 @@ test('A private file stays private in a folder that gives its rights to each new
   await check(space)
 })
 
+test('A private file stays private in a folder that gives the right to change files and no more', async t => {
+  const space = await workspace(t)
+  await access.onlyChange(space.cwd)
+  await access.makePrivate(space.file)
+  await check(space)
+})
+
 test('A file keeps the rights that it got from another folder', async t => {
   const space = await workspace(t)
   const other = join(space.root, 'other')
@@ -243,9 +255,19 @@ test('A file keeps the rights that it got from another folder', async t => {
   await access.openToOthers(other)
   await writeFile(join(other, 'Report.docx'), 'first')
   await rename(join(other, 'Report.docx'), space.file)
-  // Windows takes inherited entries from the present folder only. The same entries become own ones here.
-  await check(space, async file => (await access.rights(file)).replaceAll('(I)', ''))
+  await check(space)
 })
+
+for (const [what, ...place] of [
+  ['with a hyphen at the start of its name', '-1.docx'],
+  ['in a folder with a long path', 'Report.docx', join('a'.repeat(120), 'b'.repeat(120))]
+]) {
+  test('A private file ' + what + ' stays private', async t => {
+    const space = await workspace(t, ...place)
+    await access.makePrivate(space.file)
+    await check(space)
+  })
+}
 
 test('The new file never has content that more people can read than the original', async t => {
   const { cwd, file } = await workspace(t)
@@ -258,10 +280,14 @@ test('The new file never has content that more people can read than the original
   const expected = await access.rights(file)
   let steps = 0
   const out = await system.sibling(file, temp, { async run(program, args, options) {
-    const result = await start(program, args, options)
-    if ((await stat(temp)).size) assert.equal(await access.rights(temp), expected)
-    steps++
-    return result
+    try { return await start(program, args, options) }
+    finally {
+      // On Windows, the new file is in a folder of its own for a moment.
+      for (const path of (await left(cwd)).map(name => join(cwd, name))) {
+        if ((await stat(path)).size) assert.equal(await access.rights(path), expected)
+      }
+      steps++
+    }
   } })
   await out.close()
   assert.ok(steps > 0)
@@ -271,15 +297,41 @@ test('The new file never has content that more people can read than the original
 test('A tool that fails, or that leaves out the rights with no error, stops the save', async t => {
   const { cwd, file } = await workspace(t)
   await access.addEntry(file)
-  const copies = (program, args) => program === '/bin/cp' || args[1] === '/restore'
   const make = fault => system.sibling(file, join(cwd, '.office-test.tmp'), {
-    run: async (program, args, options) => copies(program, args) ? fault() : start(program, args, options)
+    run: async (program, args, options) => /^\/bin\/cp$|\\robocopy\.exe$/.test(program) ? fault() : start(program, args, options)
   })
   await assert.rejects(make(() => ({ stdout: '' })), { key: 'rights.lost' })
-  const full = Object.assign(Error('failed'), { code: 1, stderr: 'cp: ' + file + ': No space left on device\n' })
-  await assert.rejects(make(() => { throw full }), { key: 'rights.lost', message: /access rights.*\(No space left on device\)$/ })
+  // cp and robocopy give the reason in different places. The codes of robocopy below 8 are no faults.
+  for (const place of ['stderr', 'stdout']) {
+    const full = Object.assign(Error('failed'), { code: 8, stderr: '', [place]: 'cp: ' + file + ': No space left on device\n' })
+    await assert.rejects(make(() => { throw full }), { key: 'rights.lost', message: /access rights.*\(No space left on device\)$/ })
+  }
   assert.deepEqual(await readdir(cwd), [basename(file)])
   assert.equal(await readFile(file, 'utf8'), 'first')
+})
+
+const busy = () => Object.assign(Error('held'), { code: 'EBUSY' })
+
+test('A program that holds the new file for a moment does not stop a save, and one that does not let go leaves the original', async t => {
+  const { cwd, file } = await workspace(t)
+  await access.makePrivate(file)
+  const before = await access.rights(file)
+  const tries = new Map()
+  let held = 2
+  replace(t, 'rename', async (real, from, to) => {
+    // Each rename of the save is held, also a second one of the same file.
+    const step = from + ' > ' + to
+    tries.set(step, (tries.get(step) || 0) + 1)
+    if (tries.get(step) <= held) throw busy()
+    return real(from, to)
+  })
+  await atomicWrite(file, 'second', digest('first'))
+  assert.equal(await readFile(file, 'utf8'), 'second')
+  held = Infinity
+  await assert.rejects(atomicWrite(file, 'third', digest('second')))
+  assert.equal(await readFile(file, 'utf8'), 'second')
+  assert.equal(await access.rights(file), before)
+  assert.deepEqual(await readdir(cwd), [basename(file)])
 })
 
 test('A change of the original during a save stops it, and the other version stays', async t => {
@@ -298,37 +350,76 @@ test('A change of the original during a save stops it, and the other version sta
   assert.deepEqual(await readdir(cwd), [basename(file)])
 })
 
-test('A read-only file is not changed, the draft stays, and a copy is possible', async t => {
-  const { cwd, file, store, open } = await workspace(t)
-  const doc = await open()
-  await writeFile(doc.draft, 'second')
-  await chmod(file, 0o444)
-  const before = await access.rights(file)
-  try {
-    await assert.rejects(store.save(doc, 'sync'), { key: 'file.readonly' })
-    assert.equal(await readFile(file, 'utf8'), 'first')
-    assert.equal(await readFile(doc.draft, 'utf8'), 'second')
-    assert.equal(await access.rights(file), before)
-    assert.deepEqual(await left(cwd), [])
-    const { copy } = await store.save(doc, 'copy')
-    assert.equal(await readFile(join(cwd, copy), 'utf8'), 'second')
-    await chmod(join(cwd, copy), 0o644)
-  } finally { await chmod(file, 0o644) }
+test('A change of the original while the last step waits also stops the save, and the other version stays', async t => {
+  const { cwd, file } = await workspace(t)
+  let tries = 0
+  replace(t, 'rename', async (real, from, to) => {
+    if (to !== file) return real(from, to)
+    tries++
+    await writeFile(file, 'theirs')
+    throw busy()
+  })
+  await assert.rejects(atomicWrite(file, 'mine', digest('first')), { key: 'save.conflict' })
+  assert.equal(tries, 1)
+  assert.equal(await readFile(file, 'utf8'), 'theirs')
+  assert.deepEqual(await readdir(cwd), [basename(file)])
 })
 
-test('A file that must not be removed stays whole, and no temporary file is left', async t => {
-  const { cwd, file, store, open } = await workspace(t)
-  const doc = await open()
-  await writeFile(doc.draft, 'second')
-  await access.noRemoval(file)
-  const before = await access.rights(file)
-  try {
-    const saved = await store.save(doc, 'sync').then(() => true, () => false)
-    assert.equal(await readFile(file, 'utf8'), saved ? 'second' : 'first')
-    assert.equal(await access.rights(file), before)
-    assert.deepEqual(await readdir(cwd), [basename(file)])
-  } finally { for (const name of await readdir(cwd)) await access.removal(join(cwd, name)) }
+test('A program that has the original open at the start and closes it in time does not stop a save', async t => {
+  const { file } = await workspace(t)
+  let times = 0
+  replace(t, 'open', async (real, path, ...more) => {
+    if (path !== file) return real(path, ...more)
+    times++
+    throw busy()
+  })
+  await atomicWrite(file, 'second', digest('first'))
+  assert.equal(times, 1)
+  assert.equal(await readFile(file, 'utf8'), 'second')
 })
+
+for (const [what, protect, release] of [
+  ['A read-only file', file => chmod(file, 0o444), file => chmod(file, 0o644)],
+  ['A file with an entry of the access list that forbids a change', access.noChange, access.removal]
+]) {
+  test(what + ' is not changed, the draft stays, and a copy is possible', async t => {
+    const { cwd, file, store, open } = await workspace(t)
+    const doc = await open()
+    await writeFile(doc.draft, 'second')
+    await protect(file)
+    const before = await access.rights(file)
+    try {
+      await assert.rejects(store.save(doc, 'sync'), { key: 'file.readonly' })
+      assert.equal(await readFile(file, 'utf8'), 'first')
+      assert.equal(await readFile(doc.draft, 'utf8'), 'second')
+      assert.equal(await access.rights(file), before)
+      assert.deepEqual(await left(cwd), [])
+      const { copy } = await store.save(doc, 'copy')
+      assert.equal(await readFile(join(cwd, copy), 'utf8'), 'second')
+      await release(join(cwd, copy))
+    } finally { await release(file) }
+  })
+}
+
+for (const [where, prepare] of [['', async () => {}], [' in a folder that gives the right to change files and no more', access.onlyChange]]) {
+  test('A file that must not be removed' + where + ' stays whole, no temporary file is left, and a copy is possible', async t => {
+    const { cwd, file, store, open } = await workspace(t)
+    await prepare(cwd)
+    const doc = await open()
+    await writeFile(doc.draft, 'second')
+    await access.noRemoval(file)
+    const before = await access.rights(file)
+    try {
+      const saved = await store.save(doc, 'sync').then(() => true, () => false)
+      assert.equal(await readFile(file, 'utf8'), saved ? 'second' : 'first')
+      assert.equal(await access.rights(file), before)
+      assert.deepEqual(await readdir(cwd), [basename(file)])
+      const { copy } = await store.save(doc, 'copy')
+      assert.equal(await readFile(join(cwd, copy), 'utf8'), 'second')
+      assert.deepEqual((await readdir(cwd)).sort(), [basename(file), copy].sort())
+    } finally { for (const name of await readdir(cwd)) await access.removal(join(cwd, name)) }
+  })
+}
 
 test('A folder that permits no new file stops the save, and the original and the draft stay', async t => {
   const { cwd, file, store, open } = await workspace(t)
@@ -343,20 +434,34 @@ test('A folder that permits no new file stops the save, and the original and the
   } finally { await access.newFile(cwd) }
 })
 
-// icacls saves and restores lists in text files: the name in one line, the list in the next one.
+// icacls writes the list of a file to a text file: the name in one line, the list in the next one. robocopy gives a list to
+// the file with the same name in another folder, and ends with 1 when it did. The list stays with a file that gets a new name.
 const everyone = 'D:AI(A;ID;FA;;;SY)(A;ID;FA;;;WD)'
 const onlyMe = 'D:PAI(A;;FA;;;S-1-5-21-1-2-3-1001)'
-function icacls(lists, { restore = (path, list) => lists.set(path, list), fault } = {}) {
+const number = async path => (await stat(path, { bigint: true })).ino
+async function tools(file, list = everyone, { copied = list, fault } = {}) {
   const calls = []
-  return { calls, async run(program, [path, action, saved]) {
-    assert.match(program, /\\System32\\icacls\.exe$/)
-    calls.push(action)
-    fault?.(path)
-    if (action === '/save') await writeFile(saved, basename(path) + '\r\n' + (lists.get(path) || everyone) + '\r\n', 'utf16le')
-    else {
-      const [name, list] = (await readFile(saved, 'utf16le')).split('\r\n')
-      restore(join(path, name), list)
+  const lists = new Map([[await number(file), list]])
+  return { calls, lists, async run(program, args) {
+    const [, tool] = /\\System32\\(icacls|robocopy)\.exe$/.exec(program)
+    calls.push(tool)
+    if (tool === 'icacls') {
+      const [path, action, saved] = args
+      if (action === '/grant') {
+        assert.deepEqual(args.slice(2), ['*S-1-3-4:F', '/T'])
+        return fault?.('grant', path)
+      }
+      assert.equal(action, '/save')
+      fault?.(tool, path)
+      return writeFile(saved, basename(path) + '\r\n' + (lists.get(await number(path)) || everyone) + '\r\n', 'utf16le')
     }
+    const [from, to, name, ...switches] = args
+    assert.equal(join(from, name), file)
+    // The list and never the content, only for a file that is there, with one try, and with the reason of a fault at the end.
+    assert.deepEqual(switches, ['/COPY:S', '/XL', '/R:0', '/NJS'])
+    fault?.(tool, join(to, name))
+    lists.set(await number(join(to, name)), copied)
+    throw Object.assign(Error(tool), { code: 1 })
   } }
 }
 
@@ -367,38 +472,70 @@ test('Windows: the access list goes to the new file, and a list that cannot be k
     try { await (await system.sibling(file, temp, { system: windows, run: tool.run })).close() }
     finally { assert.equal(await readFile(file, 'utf8'), 'first') }
     assert.equal(await readFile(temp, 'utf8'), '')
+    assert.deepEqual(await left(cwd), [basename(temp)])
+    const list = tool.lists.get(await number(temp))
     await rm(temp)
+    return list
   }
-  const refused = async tool => {
-    await assert.rejects(make(tool), { key: 'rights.lost' })
+  const refused = async (tool, reason = '') => {
+    await assert.rejects(make(tool), { key: 'rights.lost', values: { detail: reason } })
     assert.deepEqual(await readdir(cwd), [basename(file)])
   }
-  const code = value => () => { throw Object.assign(Error('icacls'), { code: value }) }
+  const code = (value, stdout) => () => { throw Object.assign(Error('tool'), { code: value, stdout }) }
 
-  let lists = new Map()
-  let tool = icacls(lists)
+  let tool = await tools(file)
   await make(tool)
-  assert.deepEqual(tool.calls, ['/save', '/save'], 'the folder already gives the same list')
+  assert.deepEqual(tool.calls, ['icacls', 'icacls'], 'the folder already gives the same list')
 
-  lists = new Map([[file, onlyMe]])
-  await make(icacls(lists))
-  assert.equal(lists.get(temp), onlyMe)
+  // The second list has the inherited entries of another folder. They stay inherited.
+  for (const list of [onlyMe, 'D:AI(A;ID;FA;;;SY)(A;ID;FR;;;BU)']) {
+    tool = await tools(file, list)
+    assert.equal(await make(tool), list)
+    assert.deepEqual(tool.calls, ['icacls', 'icacls', 'icacls', 'robocopy', 'icacls'])
+  }
 
-  await refused(icacls(new Map([[file, onlyMe]]), { restore() {} }))
+  // The full rights for the owner are only a help for robocopy.
+  assert.equal(await make(await tools(file, onlyMe, { fault: tool => { if (tool === 'grant') code(5)() } })), onlyMe)
+
+  await refused(await tools(file, onlyMe, { copied: everyone }))
   // The entries are the same, but a later change of the folder would open the file.
-  lists = new Map([[file, 'D:PAI(A;;FA;;;SY)']])
-  await refused(icacls(lists, { restore: path => lists.set(path, 'D:AI(A;ID;FA;;;SY)') }))
+  await refused(await tools(file, 'D:PAI(A;;FA;;;SY)', { copied: 'D:AI(A;ID;FA;;;SY)' }))
 
-  // A system that takes the inherited entries from the folder again gets them as own entries.
-  lists = new Map([[file, 'D:AI(A;ID;FA;;;SY)(A;ID;FR;;;BU)']])
-  await make(icacls(lists, { restore: (path, list) => lists.set(path, /^D:P/.test(list) ? list : everyone) }))
-  assert.equal(lists.get(temp), 'D:PAI(A;;FA;;;SY)(A;;FR;;;BU)')
+  const copying = fault => tool => { if (tool === 'robocopy') fault() }
+  await refused(await tools(file, onlyMe, { fault: copying(code(2)) }))
+  await refused(await tools(file, onlyMe, { fault: copying(code('ENOENT')) }))
+  const denied = '2026/12/25 00:31:21 ERROR 5 (0x00000005) Copying NTFS Security to Destination File ' + file + '\r\nAccess is denied.\r\r\n\r\n'
+  await refused(await tools(file, onlyMe, { fault: copying(code(8, denied)) }), ' (Access is denied.)')
 
-  await make(icacls(new Map(), { fault: code(1) }))
-  await refused(icacls(new Map(), { fault: path => { if (path.startsWith(cwd)) code(5)() } }))
-  await refused(icacls(new Map(), { fault: path => { if (path === file) code(5)() } }))
-  await refused(icacls(new Map(), { fault: path => { if (path === temp) code(5)() } }))
-  await refused(icacls(new Map(), { fault: code('ENOENT') }))
+  await make(await tools(file, everyone, { fault: code(1) }))
+  await refused(await tools(file, everyone, { fault: (_, path) => { if (path.startsWith(cwd)) code(5)() } }))
+  await refused(await tools(file, everyone, { fault: (_, path) => { if (path === file) code(5)() } }))
+  await refused(await tools(file, everyone, { fault: (_, path) => { if (path === temp) code(5)() } }))
+  await refused(await tools(file, everyone, { fault: code('ENOENT') }))
+})
+
+// The plugin gets `step` in the place of this function of node:fs/promises until the test ends.
+function replace(t, name, step) {
+  const real = fs[name]
+  t.mock.method(fs, name, (...args) => step(real, ...args))
+  syncBuiltinESMExports()
+  t.after(() => {
+    t.mock.restoreAll()
+    syncBuiltinESMExports()
+  })
+}
+
+test('Windows: a file that takes the name of the new file in the meantime stays', async t => {
+  const { cwd, file } = await workspace(t)
+  const copy = join(cwd, 'Copy.docx')
+  replace(t, 'rename', async (real, from, to) => {
+    await real(from, to)
+    if (from === copy) await writeFile(copy, 'theirs')
+  })
+  const { run } = await tools(file, onlyMe)
+  await assert.rejects(system.sibling(file, copy, { copy: true, system: windows, run }), { code: 'EEXIST' })
+  assert.equal(await readFile(copy, 'utf8'), 'theirs')
+  assert.deepEqual((await readdir(cwd)).sort(), [basename(copy), basename(file)])
 })
 
 function host(t, home, undo = []) {

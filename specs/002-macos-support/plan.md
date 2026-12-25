@@ -17,8 +17,8 @@ users, so the save function is a central part of this step.
 **Language/Version**: JavaScript (ES modules), Node.js `^22.19.0 || >=24.0.0`. DeepSeek Harness 0.3.0-rc.4 runs the
 plugin with Node.js 24.22.3
 
-**Primary Dependencies**: None new. On macOS the plugin uses `/bin/cp` and on Windows `icacls`; both are parts of the
-system
+**Primary Dependencies**: None new. On macOS the plugin uses `/bin/cp`, and on Windows `icacls` and `robocopy`. They are
+parts of the system
 
 **Storage**: Drafts, history, and templates in `$DSH_HOME/data/dsh-office-live`, with no change of their form
 

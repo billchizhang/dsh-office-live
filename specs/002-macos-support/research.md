@@ -26,17 +26,37 @@ Measured with a file that has the rights `600`, a Finder tag, and one entry in i
   stops it at the first step. Both give a clear message, and the draft stays.
 - **Effect**: A file of another user, or of a group that the user is not in and that has other rights than everyone, cannot be saved
   in place, because its rights cannot be kept. The message says so. The README names this limit (FR-013).
-- **Decision for Windows**: Save the access list of the original with `icacls /save`, and restore it on the temporary
-  file before the rename. A disk with no access lists has nothing to keep, so the save goes on.
-- **Proof on Windows**: A unit test on the Windows test computer sets an own access rule, saves, and compares. The editor
-  is not needed. Measured on Windows x64 on 2026-12-23 (a computer of GitHub): a private file, a file with an own entry, and a private
-  file in an open folder keep the same entries after a save, a version change, and a copy.
-- **Limit on Windows**: A file that was moved from another folder keeps the inherited entries of that folder. Windows cannot give
-  such entries to a new file, so they become own entries with the same rights. The same people have access as before, but a later change of
-  the rights of the folder does not reach this file.
-- **Alternatives considered**: Write directly into the original (not atomic, against Principle I). `File.Replace` of
-  .NET through PowerShell (keeps everything, but it is slower, and some company rules block it); it is the second choice
-  if the test on Windows fails. The package `dsh-atomic-write` of DeepSeek Harness (sets only a mode and says so).
+- **Finding on Windows** (measured on 2026-12-25 on the Windows x64 computer of the owner; the first decision was wrong):
+  `icacls /restore` works only in a session with administrator rights. The test of 2026-12-23 did not show this, because the
+  Windows computers of GitHub run as administrator. In a normal session, a file with other rights than its folder could not be
+  saved: a private file, a file with an own entry, and a file that came from another folder.
+- **Decision for Windows**: Read the access lists of the original and of the new file with `icacls /save`, and compare them. A
+  file that has only the rights of its folder needs nothing more. For each other file, `robocopy /COPY:S` copies the list, and a
+  second comparison stops the save when the lists are still different. robocopy works in a normal session, but it needs a file
+  with the same name in another folder. So the new file goes into an own folder next to the original for this step, while it is
+  still empty. A disk with no access lists has nothing to keep, so the save goes on.
+- **Full rights for this step**: robocopy also needs the right to change the owner of the new file. A folder that lets the user
+  change files and no more does not give it, for example a new folder on `C:\`. The owner of a file can change its list, so the
+  owner first gets full rights for the new file and its own folder. Then the copied list replaces them.
+- **Files that another program holds**: 15 of 320 saves of private files failed on Windows with 8 saves at the same time, because
+  another program, probably the virus scanner, held the new file for a moment (`EBUSY`). So each rename of a save tries again for
+  up to 0.75 seconds. With this, 0 of 320 failed. The original can change during this time, so the last step compares it again
+  before each try.
+- **Protected files**: On Windows, `fs.access` does not look at the access list. A file that the user can only read would be
+  replaced, because the folder permits it. So a save first opens the original for a change, and changes nothing.
+  A fault that says that another program has the file open (`EBUSY`) does not count here. If that program closes the file in
+  time, the save goes on. If not, the last step fails, and the original stays.
+- **Proof on Windows**: `test/platform.test.js` compares the rights after a save, a version change, and a copy, in a normal
+  session. The editor is not needed. Also measured: 12 rare lists, for example with a denied right, a condition, or a deleted
+  account, are exactly the same on the new file. A file with other rights than its folder needs three more program starts, which
+  take 0.1 to 0.5 seconds.
+- **Limits on Windows**: Such a file cannot be saved in a folder that permits no new folder, or that does not let the owner of a
+  file change its rights. Then the original and the draft stay. The README names this limit.
+- **Not measured**: a network share, a OneDrive folder, a disk with ReFS, and a file of another user.
+- **Alternatives considered**: Write directly into the original (not atomic, against Principle I). `File.Replace` of .NET
+  through PowerShell (it loses the inherited entries of a file from another folder, it is slower, and some company rules block
+  it). A second name for the new file (a hard link) for robocopy (it works, but not each disk and network share has them). The
+  package `dsh-atomic-write` of DeepSeek Harness (sets only a mode and says so).
 
 ## R2: Accents and letter case in names
 

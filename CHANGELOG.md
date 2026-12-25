@@ -13,6 +13,7 @@ The first version of the fork. It has source code only and no package. To instal
 
 - **Review of agent changes in Word, Excel, and PowerPoint:** Changes of the AI go into a working copy first. The panel lists them, and you keep or discard each one. The original file changes only after the last decision. A switch in the panel turns this off. See [Review the changes of the AI](README.md#review-the-changes-of-the-ai).
 - **macOS on Apple silicon:** The plugin and the editor build and run on a Mac. A saved file keeps its access rights and its Finder tags.
+- **Access rights on Windows:** A saved file keeps its access rights, for example when only you can open it. Version 0.4.0 gives it the rights of its folder. A file that you can only read is not changed.
 - **English and Chinese:** The panel, the messages, and the commands follow the language of DSH or of the system. The documents are in both languages.
 - **Repair for Word:** Deleted and moved paragraphs and tables can be accepted and rejected again. Version 0.4.0 can save a damaged file in this case. The fault is in GenOffice, and the build repairs it.
 - **New public name:** DSH MS Office Editor. The internal name `dsh-office-live` stays, so your settings, older versions, and templates still work.

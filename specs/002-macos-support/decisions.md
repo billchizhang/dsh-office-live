@@ -12,6 +12,8 @@
 - **Tier**: B.
 - **Reason**: Node.js alone lost the access list and the Finder tags in a test, and `cp -p` alone can give wider rights with no error. See R1 in
   [research.md](research.md).
+- **Changed** (agent, 2026-12-25): On Windows, `robocopy` gives the file its rights, and `icacls` reads them for the comparison. `icacls`
+  can set a saved list only with administrator rights, so a private file could not be saved in a normal session.
 
 ## B-002-2: The plugin installs no tool
 

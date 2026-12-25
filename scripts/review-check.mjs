@@ -615,7 +615,8 @@ async function check() {
       await look('got.length = 0', false)
       await review(doc, 'reveal', change)
       await expect('message', [{ type: 'dsh:review-focus', id: change.id }], 'got', false)
-      await look("document.querySelector('.ProseMirror').focus(); getSelection().modify('move', 'left', 'character'); getSelection().modify('move', 'right', 'word')")
+      // To the end of "New", letter by letter: a step of one word ends before the space on a Mac and behind it on Windows.
+      await look("{ document.querySelector('.ProseMirror').focus(); const at = getSelection(); at.modify('move', 'left', 'character'); for (const letter of 'New') at.modify('move', 'right', 'character') }")
       await send('Input.insertText', { text: 'er' })
       await expect('message of the text', true, "got.some(({ type }) => type === 'dsh:review-changed')", false)
       equal('list', await listed(doc), ['>Newer text.>edited'])
@@ -866,14 +867,19 @@ async function checkSlides({ rule, look, expect, press, send, show, store, runti
     await ask(mark(['e_4']), 1)
     for (const value of [50, 100, 200]) {
       await zoom(value)
-      await expect('zoom', value + '%', "document.querySelector('.zoom-value').textContent")
+      // The number of the editor changes before the slide does.
+      await expect('zoom', value, "(slide => Math.round(100 * slide.getBoundingClientRect().width / slide.offsetWidth))(document.querySelector('.stage-rel'))")
       await around(value + ' percent')
     }
+    // A hidden window draws only one time in a second on Windows. Then the editor leaves the view at the corner of the slide after a zoom,
+    // and not in the middle, and a scroll needs some seconds. From the corner, there is room to the right and down on each system.
+    const view = "document.querySelector('.stage-wrap')"
+    await look(view + '.scrollTo(0, 0)')
     const [left, top] = await around('before the scroll')
-    await send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 800, y: 400, deltaX: -100, deltaY: -150 })
-    await wait(300)
+    await send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 800, y: 400, deltaX: 100, deltaY: 150 })
+    await expect('scroll', true, `${view}.scrollLeft + ${view}.scrollTop > 0`)
     const after = await around('after the scroll')
-    equal('the slide moved', after[0] !== left || after[1] !== top, true)
+    equal('the slide moved', after[0] < left || after[1] < top, true)
     await zoom(50)
     // The first change gives the element an ID of its own.
     await edit(doc, { op: 'setTransform', target: { slide: box, el: 'e_4' }, box: place(3e6, 3e6, 25e5, 9e5) })
@@ -885,6 +891,9 @@ async function checkSlides({ rule, look, expect, press, send, show, store, runti
     await mouse('mouseReleased', right + 54, bottom - 46)
     await around('after the drag')
   })
+  const size = (width, points = 1) => send('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: points, mobile: false })
+  // The last points at the corner of a turned box do not have its full color. With two points for each pixel, this error is half as large.
+  await size(1400, 2)
   await rule('PowerPoint: the frame turns with its element, also in a group', async () => {
     const doc = await open('turn')
     await ask(mark(['e_4']), 1)
@@ -910,9 +919,9 @@ async function checkSlides({ rule, look, expect, press, send, show, store, runti
     await ask(mark(['e_4']), 1)
     await around('in a group of a group', 65)
   })
+  await size(1400)
   await rule('PowerPoint: the label of a frame stays on the slide in a small panel', async () => {
     const doc = await open('label')
-    const size = width => send('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: false })
     try {
       await edit(doc, { op: 'setTransform', target: { slide: box, el: 'e_4' }, box: place(0, 3e6, 5e5, 5e5) })
       const id = (await elements(doc)).at(-1).id

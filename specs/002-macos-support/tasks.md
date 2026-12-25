@@ -146,7 +146,7 @@ All documents are made up.
 - **Phase 2** needs Phase 1. T004 and T005 come first; T006 and T007 can run at the same time; T008 to T010 are in order.
 - **Stories 1, 2, and 4** need T010. **Story 3** needs only T005, so it can run while the editor builds. Only T022 needs the editor.
 - **Story 5** needs T008 and T009. T028 comes after T027.
-- **T037** can fail the choice for Windows in R1. Then `File.Replace` is the second choice, and T019 is done again for Windows.
+- **T037** can fail the choice for Windows in R1. Then `File.Replace` is the second choice, and T019 is done again for Windows. It did on 2026-12-25, but `robocopy` was the better choice (R1).
 
 ## Parallel Example
 

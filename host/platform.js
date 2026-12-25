@@ -1,9 +1,11 @@
 // All differences between the systems are in this file. Other code asks it and does not look at the system.
 import { execFile, execFileSync } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
 import { chmodSync, mkdirSync, statSync } from 'node:fs'
-import { mkdtemp, open, readdir, readFile, rm, stat, unlink, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, open, readdir, readFile, rename, rm, stat, unlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, parse, toNamespacedPath } from 'node:path'
+import { setTimeout as wait } from 'node:timers/promises'
 import { promisify } from 'node:util'
 import { Fault } from './texts.js'
 
@@ -54,11 +56,50 @@ async function keepOnMac(file, temp, run, copy) {
     (from.gid === to.gid || (from.mode >> 3 & 7) === (from.mode & 7))
 }
 
+// Gives a file its new name. On Windows, another program, for example a virus scanner, can hold a new file for a moment.
+// `check` runs before each try, because the file with the name `to` can change during the wait.
+export async function move(from, to, check) {
+  for (let tries = 1; ; tries++) {
+    await check?.()
+    try { return await rename(from, to) }
+    catch (error) { if (error.code !== 'EBUSY' || tries > 5) throw error }
+    await wait(50 * tries)
+  }
+}
+
+const system32 = (process.env.SystemRoot || 'C:\\Windows') + '\\System32\\'
+const icacls = system32 + 'icacls.exe'
+const long = path => path.length < 248 ? path : toNamespacedPath(path)
+
+// Gives `temp` the exact access list of `file`. `icacls /restore` needs administrator rights for this, and robocopy does not.
+// But robocopy needs a file with the same name in another folder. So `temp` goes into a folder of its own for this step, and
+// an empty file holds its name.
+async function copyList(file, temp, run) {
+  const folder = join(dirname(temp), '.office-' + randomUUID())
+  const twin = join(folder, basename(file))
+  // robocopy reads a name with - at its start as a switch. ? stands for one letter.
+  const name = basename(file).replace(/^-/, '?')
+  await mkdir(folder)
+  try {
+    await move(temp, twin)
+    await writeFile(temp, '', { flag: 'wx' })
+    // The owner (S-1-3-4) may do all here. The rights that come from the folder of the document can be too few for robocopy,
+    // and the new rights of the file can forbid its way back. If this step fails, robocopy says what is not possible.
+    await run(icacls, [long(folder), '/grant', '*S-1-3-4:F', '/T']).catch(() => {})
+    // Only the access list (/COPY:S) of the file that is there already (/XL), with one try (/R:0) and with the reason of a
+    // fault in the last line (/NJS). A code below 8 is no fault: it says what was copied.
+    await run(system32 + 'robocopy.exe', [dirname(file), folder, name, '/COPY:S', '/XL', '/R:0', '/NJS'])
+      .catch(error => { if (!(error.code < 8)) throw error })
+    await move(twin, temp)
+  } finally {
+    await discard(twin)
+    await rm(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }).catch(() => {})
+  }
+}
+
 // `icacls /save` writes the name in one line and the list in the next one, for example
 // D:PAI(A;;FA;;;SY). P means that the folder adds nothing, and ID marks an inherited entry.
-const icacls = (process.env.SystemRoot || 'C:\\Windows') + '\\System32\\icacls.exe'
 async function keepOnWindows(file, temp, run) {
-  const long = path => path.length < 248 ? path : toNamespacedPath(path)
   const folder = await mkdtemp(join(tmpdir(), 'dsh-office-'))
   let count = 0
   async function read(path) {
@@ -72,7 +113,7 @@ async function keepOnWindows(file, temp, run) {
     const [list, none = '', flags, rules] = /^D:(NO_ACCESS_CONTROL)?([A-Z]*)(.*)$/m.exec(text) || []
     if (!list) throw Error('icacls: no access list')
     const own = rules.replace(/\(([A-Z]+);([A-Z]*);/g, (_, type, marks) => '(' + type + ';' + marks.replace(/../g, x => x === 'ID' ? '' : x) + ';')
-    return { list, closed: flags.includes('P'), rules: none + own }
+    return { closed: flags.includes('P'), rules: none + own }
   }
   const fits = (want, have) => !!have && want.rules === have.rules && (have.closed || !want.closed)
   try {
@@ -85,14 +126,8 @@ async function keepOnWindows(file, temp, run) {
     }
     if (!want || !have) return false
     if (fits(want, have)) return true
-    // The second try is for inherited entries that Windows takes from the folder again: they become own entries.
-    for (const list of [want.list, 'D:PAI' + want.rules]) {
-      const saved = join(folder, String(++count))
-      await writeFile(saved, basename(temp) + '\r\n' + list + '\r\n', 'utf16le')
-      await run(icacls, [long(dirname(temp)), '/restore', saved])
-      if (fits(want, await read(temp))) return true
-    }
-    return false
+    await copyList(file, temp, run)
+    return fits(want, await read(temp))
   } finally { await rm(folder, { recursive: true, force: true }) }
 }
 
@@ -104,7 +139,7 @@ const systems = {
     linkType: 'junction',
     ownTemp: true,
     keepRights: keepOnWindows,
-    release: file => [[icacls, [file, '/reset']]],
+    release: file => [[icacls, [long(file), '/reset']]],
     git: ['-c', 'core.autocrlf=false', '-c', 'core.longpaths=true'],
     tools: [
       { name: 'Git', test: [['git', ['--version']]], help: 'tool.git' },
@@ -223,8 +258,10 @@ export async function sibling(file, temp, { copy = false, system = platform, run
     }
   } catch (error) { cause = error }
   await out.close()
+  // Another program took the name in the moment when it was free. Its file stays.
+  if (cause?.code === 'EEXIST') throw cause
   await discard(temp)
-  const detail = /([ -~]+)\s*$/.exec(cause?.stderr || '')?.[1].split(': ').pop()
+  const detail = /([ -~]+)\s*$/.exec(cause?.stderr || cause?.stdout || '')?.[1].split(': ').pop()
   throw new Fault('rights.lost', { detail: detail ? ' (' + detail + ')' : '' }, { cause })
 }
 

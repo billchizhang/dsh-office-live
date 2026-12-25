@@ -77,8 +77,6 @@ You need these tools to build the plugin. If you already have a source build of 
 
 **Windows:** Start the DSH desktop app one time, save your work, and quit it completely from the application menu. Then run these commands in PowerShell. The first build downloads other packages and needs several GB of disk space.
 
-> **Version 0.5.0 has no tag yet.** Until it has one, leave out `--branch v0.5.0` in the `git clone` command.
-
 ```powershell
 git clone --branch v0.5.0 https://github.com/billchizhang/dsh-office-live.git dsh-office-live-0.5.0
 Set-Location dsh-office-live-0.5.0
@@ -95,9 +93,9 @@ Run the next command only when the one before it was successful. DSH loads the p
 | System | Date | What ran |
 | --- | --- | --- |
 | macOS 27.2.1 on Apple silicon, Node.js 24.22.3 | 2026-12-24 | In DeepSeek Harness with the real model DeepSeek-V4.1-Flash: tasks for the AI in English and Chinese, the review and quick edits in all three file types, older versions, conflicts, a template, both languages of the panel, 10 normal quits, and one forced stop. Microsoft Office for Mac opens the saved files. With direct tool calls: build from a clean copy, update from the state before the review and back, and removal |
-| Windows x64 | | Not tested yet |
+| Windows 11 x64, Node.js 24.24.0 | 2026-12-25 | In DeepSeek Harness 0.3.0-rc.4 with the real model DeepSeek-V4.1-Flash: the review in all three file types. There without a model: older versions, a conflict, a template, both languages of the panel, and the update from 0.4.0 and back. In 0.3.0-rc.5: files with their own access rights, and one change by the model in each file type. Microsoft Office opens the saved files. With direct tool calls: build from a clean copy, and the checks of the review and of Word |
 
-The plugin is made for [DeepSeek Harness Desktop 0.3.0-rc.4](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.4). Version 0.5.0 ran in it on the Mac. Another version of DeepSeek Harness can work, but nobody tested it.
+The plugin is made for [DeepSeek Harness Desktop 0.3.0-rc.4](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.4). Version 0.5.0 ran in it on the Mac and on Windows, and in 0.3.0-rc.5 on Windows. Another version of DeepSeek Harness can work, but nobody tested it.
 
 ## First use
 

@@ -97,8 +97,6 @@ rustc --version
 
 First go to a place where the folder can stay, for example your home folder (`cd ~`). Do not use a folder that iCloud synchronizes.
 
-> **Version 0.5.0 has no tag yet.** Until it has one, leave out `--branch v0.5.0` in the `git clone` command.
-
 ```sh
 git clone --branch v0.5.0 https://github.com/billchizhang/dsh-office-live.git dsh-office-live-0.5.0
 cd dsh-office-live-0.5.0
@@ -126,8 +124,6 @@ The command first makes a backup of the desktop profile, and adds only this plug
 ## Install from source on Windows
 
 First [prepare Windows for the build](#prepare-windows-for-the-build). Use a folder where you can write, with a short path in English letters. The example uses `C:\Projects`, but you can take another folder.
-
-> **Version 0.5.0 has no tag yet.** Until it has one, leave out `--branch v0.5.0` in the `git clone` command.
 
 ```powershell
 New-Item -ItemType Directory -Force -Path C:\Projects
@@ -186,8 +182,6 @@ Each version has its own folder with its own built editor. So you can go back wi
 ### Update to a new version
 
 **1.** Get and build the new version in a new folder next to the old one. DSH can stay open, and the old version still works. These are the commands for 0.5.0.
-
-> **Version 0.5.0 has no tag yet.** Until it has one, leave out `--branch v0.5.0` in the `git clone` command.
 
 Windows:
 

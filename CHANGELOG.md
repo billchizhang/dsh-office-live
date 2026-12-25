@@ -5,7 +5,7 @@
 
 **Up to 0.4.0, this is the work of the first author, jtliu0416, under the name DSH Office Live. From 0.5.0 on, it is the work of the fork billchizhang/dsh-office-live, under the name DSH MS Office Editor.** The entries up to 0.4.0 are translations of the [Chinese change log](CHANGELOG.zh.md) by jtliu0416.
 
-## v0.5.0 · not marked yet
+## v0.5.0 · 2026-12-25
 
 The first version of the fork. It has source code only and no package. To install it, or to change from an older version, see the [installation guide](docs/INSTALL.md#update-and-remove).
 
@@ -24,9 +24,9 @@ The first version of the fork. It has source code only and no package. To instal
 | Part | Version |
 | --- | --- |
 | GenOffice | Commit `2a1735db2d38ed5220acab51a2d4e890f4ff9d65`, the same as in 0.4.0, with the same five patches and the changes that [NOTICE](NOTICE) names |
-| DeepSeek Harness | 0.3.0-rc.4, tested on the Mac with the real model DeepSeek-V4.1-Flash |
+| DeepSeek Harness | 0.3.0-rc.4, tested on the Mac and on Windows with the real model DeepSeek-V4.1-Flash. 0.3.0-rc.5, tested on Windows with the same model |
 | macOS | 27.2.1 on Apple silicon. The saved files were opened in Microsoft Word and Excel 16.118 and PowerPoint 16.115.3 |
-| Windows x64 | Not tested yet |
+| Windows x64 | Windows 11 Home 26H2 (10.0.26300). The saved files were opened in Microsoft 365 16.0.20625 |
 
 What ran is in [Tested versions](README.md#tested-versions).
 

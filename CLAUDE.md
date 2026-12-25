@@ -52,7 +52,7 @@ Every difference between Windows and macOS is in this one file: program paths, b
 - The host part throws `new Fault(key, values)`. Its `message` is English, for the agent and for logs. `api` turns it into the language of the request with `explain` (header `X-Office-Language`, English when it is missing or unknown).
 - Commands use `language` from `scripts/language.mjs`: the first of `DSH_OFFICE_LANG`, `LC_ALL`, `LC_MESSAGES`, `LANG` and the language that Node.js reports; Chinese for Chinese, English for everything else. `explainFaults()` prints a `Fault` as one sentence and every other error with its stack.
 - The editor starts with `GENOFFICE_LANG`. For a file that opens later in another language, `Runtime` sends `home:set-language`; a file that is already open keeps its menus until it opens again.
-- Texts for the model have one English version. `host/tools.js` and `host/strategy.js` are still in Chinese: they change after a run with a real model (T021 to T023 of spec 003).
+- Texts for the model have one English version. They are in `host/tools.js` and `host/strategy.js`.
 - `test/texts.test.js` fails when a key or a value is missing in one language, when a key has no text or no use, and when Chinese text is outside its places. Example content in a test can be Chinese, a test name or a comment cannot.
 
 ### Documents, drafts and saving (`host/files.js`, `host/history.js`)

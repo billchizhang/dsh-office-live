@@ -112,7 +112,7 @@ pushed before T026.
 - [X] T028 Read the result of the two Windows jobs of `.github/workflows/test.yml`, and run the Mac checks of [contracts/ci.md](contracts/ci.md) for the same commit: 24 present tests and the new ones pass, 0 are skipped, and the Windows jobs end in 10 minutes or less (SC-001, SC-002). Correct a fault and run again
 - [X] T029 Do the second half of part 3 of [quickstart.md](quickstart.md): in a scratch copy on the Mac, add a test that fails only on macOS, see `npm test` fail, remove the test, and see it pass
 - [X] T030 Do part 4 of [quickstart.md](quickstart.md) in a window of 1440 x 900: the page of the fork and `README.md` (depends on T026, T027)
-- [ ] T031 (owner) Read `README.md` and answer the two questions of part 4 of [quickstart.md](quickstart.md) from its text alone (SC-005, D-O17), and decide on the merge. The agent does not merge on its own
+- [X] T031 (owner) Read `README.md` and answer the two questions of part 4 of [quickstart.md](quickstart.md) from its text alone (SC-005, D-O17), and decide on the merge. The agent does not merge on its own. **Done** The owner confirmed this on 2026-12-25. Pull request #1 is merged
 
 ---
 
@@ -175,4 +175,4 @@ At the same time, after T003:
 ## Phase 9: Change of D-O21 and D-O22
 
 - [X] T034 Remove `.github/workflows/test.yml`. Correct `CONTRIBUTING.md`, `CLAUDE.md`, rule 4 of `.specify/memory/constitution.md`, the documents of this spec, and the lines about GitHub runs and the Windows computer in the specs 002 to 006 (FR-010, D-O21, D-O22). This replaces the workflow part of T008, T011, T017, T028, and T033
-- [ ] T035 Run the checks of [contracts/ci.md](contracts/ci.md) for the last commit on the Windows x64 computer, through the session that the owner starts there, and write the result into the pull request (FR-010, D-O22)
+- [X] T035 Run the checks of [contracts/ci.md](contracts/ci.md) for the last commit on the Windows x64 computer, through the session that the owner starts there, and write the result into the pull request (FR-010, D-O22). **Done** 2026-12-25 for commit `10be7fa`, on Windows 11 x64: 561 tests with Node.js 22.19.0 and 24.24.0, 555 pass and 6 always skip there, and the licence check has no finding. The result is in pull request #8

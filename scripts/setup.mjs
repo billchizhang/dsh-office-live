@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path'
 import { defaultRoot as root } from '../host/runtime.js'
 import { assertSupported, hideProgram, missingTools, platform } from '../host/platform.js'
 import { explain, Fault, say } from '../host/texts.js'
-import { prepareDesktopEngine, prepareExcelEngine, prepareWordEngine, repairWordBlocks } from './desktop-engine.mjs'
+import { prepareDesktopEngine, prepareExcelEngine, prepareSlidesEngine, prepareWordEngine, repairWordBlocks } from './desktop-engine.mjs'
 import { markSource, resetSource } from './engine-files.mjs'
 import { explainFaults, language } from './language.mjs'
 
@@ -77,6 +77,7 @@ resetSource(root)
 prepareDesktopEngine(root)
 prepareWordEngine(root)
 prepareExcelEngine(root)
+prepareSlidesEngine(root)
 repairWordBlocks(root)
 console.log(say(language, 'setup.ready'))
 if (!prepareOnly) {

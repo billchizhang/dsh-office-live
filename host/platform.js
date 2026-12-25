@@ -1,7 +1,7 @@
 // All differences between the systems are in this file. Other code asks it and does not look at the system.
 import { execFile, execFileSync } from 'node:child_process'
 import { chmodSync, mkdirSync, statSync } from 'node:fs'
-import { mkdtemp, open, readFile, rm, stat, unlink, writeFile } from 'node:fs/promises'
+import { mkdtemp, open, readdir, readFile, rm, stat, unlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, parse, toNamespacedPath } from 'node:path'
 import { promisify } from 'node:util'
@@ -148,6 +148,15 @@ export const { engineFiles, linkType } = platform
 
 export function assertSupported(system = platform) {
   if (!system.supported) throw new Fault(system.reason, { id: system.id })
+}
+
+// If the built page of an app has a word of our own part, for example the name of a message.
+export async function pageHas(root, app, word) {
+  const folder = join(root, 'apps', app, 'out/renderer/assets')
+  for (const name of await readdir(folder).catch(() => [])) {
+    if (name.endsWith('.js') && (await readFile(join(folder, name))).includes(word)) return true
+  }
+  return false
 }
 
 export function enginePaths(root, system = platform) {

@@ -106,6 +106,11 @@ export default {
   'template.extension': '输出文件扩展名应为 .{kind}',
   'template.folder': '请在工作区内选择模板库之外的目录。',
 
+  'deck.size': '演示文稿过大，无法审阅。',
+  'deck.invalid': '演示文稿已损坏或格式不受支持，无法比较幻灯片。',
+  'deck.shared': '此次更改不只涉及个别幻灯片，因此无法逐张恢复。',
+  'deck.linked': '幻灯片与演示文稿其他部分之间的链接已不匹配，因此无法逐张恢复。',
+
   // The commands in scripts/
   'system.intel': '需要 Apple 芯片及其对应的 Node.js。当前的 Node.js 适用于 Intel 处理器。',
   'system.unknown': '需要 Windows x64 或 Apple 芯片的 Mac。当前系统是 {id}。',
@@ -131,6 +136,7 @@ export default {
   'setup.desktop': '当前 GenOffice 版本与 DSH 桌面适配不匹配',
   'setup.word': 'GenOffice Word 接口不匹配，请检查 {file}。',
   'setup.excel': 'GenOffice Excel 接口不匹配，请检查 {file}。',
+  'setup.slides': 'GenOffice PowerPoint 接口不匹配，请检查 {file}。',
   'setup.blocks': '修复 Word 段落删除和移动的补丁与当前 GenOffice 版本不匹配。\n{reason}',
   'setup.ready': 'GenOffice 源码和桌面补丁已准备好。',
   'check.source': '此项检查需要编辑器源码，请先运行 npm run setup。',

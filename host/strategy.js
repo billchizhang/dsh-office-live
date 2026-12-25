@@ -15,8 +15,9 @@ const rules = {
     '{op:"setText",target:{slide:0,el:"e_2"},paragraphs:[{runs:[{text:"New text"}]}]}. ' +
     'Keep the paragraphs and the layout. Do not replace the full presentation.'
 }
-const review = 'In Word and Excel, a change with office_edit waits for the user in the panel. Only the user can keep, discard, or save it. ' +
-  'Do not repeat it. Send cell values and formats in two calls, so that the user can decide on each value.'
+const review = 'In Word, Excel, and PowerPoint, a change with office_edit waits for the user in the panel. Only the user can keep, discard, or save it. ' +
+  'Do not repeat it. In Excel, send cell values and formats in two calls, so that the user can decide on each value. ' +
+  'In PowerPoint, the user decides on each call as one change, so send changes that do not belong together in calls of their own.'
 const decisions = { kept: 'kept', discarded: 'discarded', edited: 'changed by the user', open: 'back to an earlier state, waits for the user' }
 
 // One line for the agent about a review: places and decisions, and no content of the document.
@@ -89,7 +90,7 @@ export function beforeTurn(store) {
     if (!docs.length && !reviews.length) return decision
     const note = [
       ...(docs.length ? [common, ...[...new Set(docs.map(d => rules[d.kind]))]] : []),
-      docs.some(d => d.kind !== 'slides') && (waits || (await store.reviews.settings()).review) && review,
+      docs.length > 0 && (waits || (await store.reviews.settings()).review) && review,
       docs.length && 'Open files in the right sidebar, as relative paths: ' + JSON.stringify(docs.map(x => x.path)) +
         '. To change another Office file, first ask the user to open it there.',
       blocked.length ? 'These files are not saved completely. Do not change them now: ' + JSON.stringify(blocked) : '',

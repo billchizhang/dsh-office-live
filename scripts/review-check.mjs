@@ -23,6 +23,9 @@ else {
 }
 
 async function browser({ app, BrowserWindow }) {
+  // The check can end before this window is ready.
+  process.on('disconnect', () => app.exit())
+  if (!process.connected) return app.exit()
   app.commandLine.appendSwitch('force-color-profile', 'srgb')
   app.dock?.hide()
   await app.whenReady()
@@ -33,7 +36,6 @@ async function browser({ app, BrowserWindow }) {
   tools.on('message', (_, method, params) => process.send({ method, params }))
   process.on('message', ({ id, method, params }) => tools.sendCommand(method, params)
     .then(result => process.send({ id, result }), error => process.send({ id, error: error.message })))
-  process.on('disconnect', () => app.exit())
   process.send({ ready: true })
 }
 
@@ -680,6 +682,7 @@ async function check() {
       await store.close()
       equal('after', await kept(), true)
     })
+    await checkSlides({ rule, look, expect, press, send, show, store, runtime, work })
   } finally {
     if (window.connected) window.disconnect()
     const child = runtime.child
@@ -779,4 +782,334 @@ async function makeFiles(folder) {
       `<w:p>${run('Text of ')}<w:ins w:id="1" ${other}>${run('another ')}</w:ins><w:del w:id="2" ${other}><w:r><w:delText xml:space="preserve">one </w:delText></w:r></w:del>${run('person.')}</w:p>` +
       `<w:p>${run('Last paragraph.')}</w:p><w:sectPr><w:pgSz w:w="11906" w:h="16838"/></w:sectPr></w:body></w:document>`)
   }))
+}
+
+// The frames of the review in PowerPoint (specs/005-powerpoint-review/contracts/slide-frames.md). The slide with the
+// orange box is number 5, and the points of its color on the canvas say where the box really is.
+async function checkSlides({ rule, look, expect, press, send, show, store, runtime, work }) {
+  const { reviewDeck } = await import('./review-deck.mjs')
+  const deck = await reviewDeck(), box = 5
+  const frames = "document.querySelectorAll('#dsh-review-frames [data-frame]')", slide = "document.querySelector('.status-item').textContent.match(/\\d+/)[0]"
+  const post = data => look(`frames[0].postMessage(${JSON.stringify(data)}, '*')`, false)
+  const goto = index => post({ type: 'dsh:review-goto', index })
+  const ask = async (list, count) => { await post({ type: 'dsh:review-frames', slides: list }); await expect('frames', count, frames + '.length') }
+  const mark = (elements, more) => [{ index: box, elements, label: 'Agent change 1', ...more }]
+  const edit = async (doc, ...ops) => runtime.call('apply_slide_ops', { ops, document: (await store.target(doc)).id })
+  const elements = async doc => (await runtime.call('read_deck', { document: (await store.target(doc)).id })).slides[box].elements
+  const mouse = (type, x, y, more) => send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1, ...more })
+  const place = (x, y, cx, cy) => ({ x, y, cx, cy })
+  // Opens the file at the slide with the box.
+  async function open(name, data = deck) {
+    await writeFile(join(work, name + '.pptx'), data)
+    const doc = await show(name + '.pptx')
+    await expect('first slide', true, "!!document.querySelector('.stage-rel canvas')")
+    await look("faults = []; onerror = text => { faults.push(text) }")
+    await look("document.querySelector('iframe').focus()", false)
+    await goto(box)
+    await expect('slide', '6', slide)
+    return doc
+  }
+  // The box on the canvas, and its frame, as [left, top, right, bottom] on the screen.
+  const painted = `(() => {
+    const canvas = document.querySelector('.stage-rel canvas'), at = canvas.getBoundingClientRect(), scale = at.width / canvas.width
+    const { data, width } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height), box = [1e9, 1e9, -1, -1]
+    for (let i = 0; i < data.length; i += 4) {
+      if (Math.abs(data[i] - 0xd9) + Math.abs(data[i + 1] - 0x8e) + Math.abs(data[i + 2] - 0x3f) > 12) continue
+      const x = i / 4 % width, y = Math.floor(i / 4 / width)
+      box.splice(0, 4, Math.min(box[0], x), Math.min(box[1], y), Math.max(box[2], x + 1), Math.max(box[3], y + 1))
+    }
+    const frame = ${frames}[0]?.firstChild.getBoundingClientRect()
+    return { box: box[2] < 0 ? null : box.map((value, i) => value * scale + (i % 2 ? at.top : at.left)), frame: frame && [frame.left, frame.top, frame.right, frame.bottom] }
+  })()`
+  // The outer side of the frame is 4 pixels away from the box, at each zoom.
+  async function around(what, turn = 0) {
+    const away = 4 * (Math.abs(Math.cos(turn * Math.PI / 180)) + Math.abs(Math.sin(turn * Math.PI / 180)))
+    let now
+    for (let tries = 0; tries < 30; tries++) {
+      await wait(100)
+      now = await look(painted)
+      if (now.box && now.frame?.every((value, i) => Math.abs((i < 2 ? now.box[i] - value : value - now.box[i]) - away) < 1)) return now.box
+    }
+    throw Error(what + ': ' + JSON.stringify(now))
+  }
+  // A new page can lose a press while it still draws.
+  const chosen = "Konva.stages.flatMap(stage => stage.find('Transformer')).flatMap(tool => tool.nodes()).length"
+  async function choose([, , right, bottom]) {
+    for (let i = 0; i < 20 && !await look(chosen); i++) {
+      for (const type of ['mousePressed', 'mouseReleased']) await mouse(type, right - 9, bottom - 9)
+      await wait(100)
+    }
+    equal('chosen by a click', await look(chosen), 1)
+  }
+  const zoom = value => look(`(() => {
+    const input = document.querySelector('.zoom-slider')
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, ${value})
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  })()`)
+  // How many points of the screen have the color of the frames.
+  async function amber() {
+    const { data } = await send('Page.captureScreenshot')
+    await look(`seen = null; Object.assign(new Image(), { src: 'data:image/png;base64,${data}', onload() {
+      const canvas = Object.assign(document.createElement('canvas'), { width: this.width, height: this.height }), pen = canvas.getContext('2d')
+      pen.drawImage(this, 0, 0)
+      const { data } = pen.getImageData(0, 0, this.width, this.height)
+      let count = 0
+      for (let i = 0; i < data.length; i += 4) if (Math.abs(data[i] - 0xb4) + Math.abs(data[i + 1] - 0x53) + Math.abs(data[i + 2] - 0x09) < 12) count++
+      seen = count
+    } }), 0`, false)
+    await expect('picture', true, 'seen !== null', false)
+    return look('seen', false)
+  }
+
+  await rule('PowerPoint: a frame follows its element at each zoom, after a scroll, a move, and a new size, and during a drag', async () => {
+    const doc = await open('follow')
+    await ask(mark(['e_4']), 1)
+    for (const value of [50, 100, 200]) {
+      await zoom(value)
+      await expect('zoom', value + '%', "document.querySelector('.zoom-value').textContent")
+      await around(value + ' percent')
+    }
+    const [left, top] = await around('before the scroll')
+    await send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 800, y: 400, deltaX: -100, deltaY: -150 })
+    await wait(300)
+    const after = await around('after the scroll')
+    equal('the slide moved', after[0] !== left || after[1] !== top, true)
+    await zoom(50)
+    // The first change gives the element an ID of its own.
+    await edit(doc, { op: 'setTransform', target: { slide: box, el: 'e_4' }, box: place(3e6, 3e6, 25e5, 9e5) })
+    await wait(300)
+    const [, , right, bottom] = await around('after a move')
+    await mouse('mousePressed', right - 6, bottom - 6)
+    for (let i = 1; i <= 5; i++) await mouse('mouseMoved', right - 6 + 12 * i, bottom - 6 - 8 * i, { buttons: 1 })
+    equal('the box moved', (await around('during a drag'))[2] > right + 30, true)
+    await mouse('mouseReleased', right + 54, bottom - 46)
+    await around('after the drag')
+  })
+  await rule('PowerPoint: the frame turns with its element, also in a group', async () => {
+    const doc = await open('turn')
+    await ask(mark(['e_4']), 1)
+    for (const rotDeg of [30, 215]) {
+      await edit(doc, { op: 'setTransform', target: { slide: box, el: (await elements(doc)).at(-1).id }, box: place(3e6, 3e6, 25e5, 9e5), rotDeg })
+      await wait(300)
+      await around(rotDeg + ' degrees', rotDeg)
+    }
+    const { id } = (await elements(doc)).at(-1)
+    await edit(doc, { op: 'groupElements', target: { slide: box }, els: (await elements(doc)).map(element => element.id) })
+    await ask(mark([id]), 1)
+    await edit(doc, { op: 'setTransform', target: { slide: box, el: (await elements(doc))[0].id }, box: place(2e6, 1e6, 105e5, 45e5), rotDeg: 40 })
+    await wait(300)
+    await around('in a group', 255)
+    // Only a file has a group in a group: the editor does not make one. The outer one is smaller than its content.
+    const parts = await unzip(deck), part = 'ppt/slides/slide6.xml'
+    const size = (tag, w, h) => `<a:${tag}Off x="0" y="0"/><a:${tag}Ext cx="${w}" cy="${h}"/>`
+    const group = (id, turn, scale, content) => `<p:grpSp><p:nvGrpSpPr><p:cNvPr id="${id}" name="Group ${id}"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm rot="${turn * 60000}">` +
+      `<a:off x="0" y="0"/><a:ext cx="${12e6 * scale}" cy="${6e6 * scale}"/>${size('ch', 12e6, 6e6)}</a:xfrm></p:grpSpPr>${content}</p:grpSp>`
+    parts[part] = new TextEncoder().encode(new TextDecoder().decode(parts[part]).replace(/<p:sp>(?:(?!<p:sp>).)*<p:cNvPr id="4"(?:(?!<p:sp>).)*<\/p:sp>/s, shape => group(20, 25, 0.75, group(21, 40, 1, shape))))
+    const { zipSync } = await import('fflate')
+    await open('nested', zipSync(parts))
+    await ask(mark(['e_4']), 1)
+    await around('in a group of a group', 65)
+  })
+  await rule('PowerPoint: the label of a frame stays on the slide in a small panel', async () => {
+    const doc = await open('label')
+    const size = width => send('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: false })
+    try {
+      await edit(doc, { op: 'setTransform', target: { slide: box, el: 'e_4' }, box: place(0, 3e6, 5e5, 5e5) })
+      const id = (await elements(doc)).at(-1).id
+      await ask([...mark([id]), ...mark([id], { label: 'Agent change 2' })], 1)
+      for (const width of [320, 480, 1400]) {
+        await size(width)
+        await wait(500)
+        const [slideAt, label] = await look(`[document.querySelector('.stage-rel'), ${frames}[0].children[1]].map(part => { const { left, right } = part.getBoundingClientRect(); return [left, right] })`)
+        equal(width + ' pixels', [label[0] >= slideAt[0] - 5, label[1] <= slideAt[1] + 5, label[1] - label[0] > 90], [true, true, true])
+        await expect('text', 'Agent change 1 · Agent change 2', frames + '[0].children[1].textContent')
+      }
+    } finally { await size(1400) }
+  })
+  await rule('PowerPoint: a full slide has one frame, a deleted element has none, and an undo is for the last edit of the user', async () => {
+    const doc = await open('delete')
+    await ask(mark([], { whole: true }), 1)
+    equal('frame of the slide', await look(`(() => { const a = ${frames}[0].firstChild.getBoundingClientRect(), b = document.querySelector('.stage-rel').getBoundingClientRect(); return [b.left - a.left, b.top - a.top, a.right - b.right, a.bottom - b.bottom].map(Math.round) })()`), [4, 4, 4, 4])
+    await ask(mark(['e_4', 'none']), 1)
+    await choose(await around('before'))
+    await press('Delete', 46)
+    await expect('frames', 0, frames + '.length')
+    equal('elements', (await elements(doc)).length, 1)
+    await ask(mark(['e_2', 'e_4']), 1)
+    await goto(0)
+    await expect('slide', '1', slide)
+    await goto(box)
+    await expect('slide', '6', slide)
+    // PowerPoint takes Ctrl+Z on each system.
+    await press('z', 90, 2)
+    await expect('frames after one undo', 2, frames + '.length')
+    equal('elements after one undo', (await elements(doc)).length, 2)
+    equal('faults', await look('faults'), [])
+  })
+  await rule('PowerPoint: goto shows a slide, and a number that does not exist and a text do nothing', async () => {
+    await open('goto')
+    for (const index of [2, -1, 8, 1.5, '3', null]) {
+      await goto(index)
+      await wait(150)
+      equal(JSON.stringify(index), await look(slide), '3')
+    }
+  })
+  await rule('PowerPoint: only the panel can send frames, and what does not fit is ignored', async () => {
+    await open('input')
+    const texts = `[...${frames}].map(frame => frame.children[1]?.textContent ?? '')`
+    for (const [list, right] of [
+      [[null, 1, {}, { index: '5', elements: ['e_2'] }, { index: -1, whole: true }, { index: box, elements: 'e_2', whole: 'yes' }], []],
+      [mark([null, 1, { toString: 1, valueOf: 1 }, '', 'e_2'], { label: {} }), ['']],
+      [mark(['e_2'], { label: '<b onclick=x>' + 'y'.repeat(100) }), ['<b onclick=x>' + 'y'.repeat(47)]],
+      [[...mark(['none', 'e_2']), ...mark(['e_2'], { label: 'Agent change 2' })], ['Agent change 1 · Agent change 2']],
+      [[...Array(2000).fill({ index: 1, elements: ['e_2'] }), ...mark(['e_2'])], []],
+      [mark([...Array(1000).fill('none'), 'e_2']), []]
+    ]) {
+      await ask([], 0)
+      await ask(list, right.length)
+      // A wrong entry can also show later, when the slide comes back.
+      for (const index of [0, box]) { await goto(index); await expect('slide', String(index + 1), slide) }
+      equal('labels', await look(texts), right)
+    }
+    equal('elements in a label', await look(`document.querySelectorAll('#dsh-review-frames b').length`), 0)
+    await ask(mark(['e_2']), 1)
+    const empty = "{ type: 'dsh:review-frames', slides: [] }"
+    const from = origin => look(`dispatchEvent(new MessageEvent('message', { data: ${empty}, source: parent, origin: ${origin} })), 0`)
+    for (const [what, run] of [['a list that is no list', () => post({ type: 'dsh:review-frames', slides: 'x' })], ['the own window', () => look(`postMessage(${empty}, '*')`)], ['another origin', () => from("'http://127.0.0.1:1'")]]) {
+      await run()
+      await wait(200)
+      equal(what, await look(frames + '.length'), 1)
+    }
+    await from("new URLSearchParams(location.search).get('host')")
+    await expect('the panel', 0, frames + '.length')
+  })
+  await rule('PowerPoint: a frame takes no click, and it is another one than the frame of the present work', async () => {
+    await open('click')
+    await ask(mark(['e_2', 'e_4']), 2)
+    const points = await look(`(() => { const [line, label] = [...${frames}[0].children].map(part => part.getBoundingClientRect()); return [[line.left + 1, line.top + 9], [label.left + 9, label.top + 9]] })()`)
+    for (const [x, y] of points) equal('below the frame', await look(`document.elementFromPoint(${x}, ${y}).tagName`), 'CANVAS')
+    equal('chosen before', await look(chosen), 0)
+    await expect('box on the canvas', true, `!!(${painted}).box`)
+    await choose((await look(painted)).box)
+    await post({ type: 'genoffice:ai-busy', slide: { index: box, elements: ['e_4'] }, label: 'DSH' })
+    await expect('present work', true, "!!document.querySelector('.host-busy-frame')")
+    const style = code => look(`getComputedStyle(${code}).borderTopStyle`)
+    equal('lines', [await style("document.querySelector('.host-busy-frame')"), await style(frames + '[0].firstChild')], ['dashed', 'solid'])
+  })
+  await rule('PowerPoint: frames are not in the file, the picture of the slide, the print, or the slide show', async () => {
+    const doc = await open('trace')
+    const save = async () => {
+      for (const text of ['one', 'two']) await edit(doc, { op: 'setText', target: { slide: box, el: (await elements(doc)).at(-1).id }, paragraphs: [{ runs: [{ text }] }] })
+      return Buffer.from(await store.flush(doc, await store.target(doc)))
+    }
+    await save()
+    const before = await save()
+    await ask(mark(['e_2', (await elements(doc)).at(-1).id], { whole: true }), 3)
+    const after = await save()
+    const [a, b] = [await unzip(before), await unzip(after)]
+    equal('parts', Object.keys({ ...a, ...b }).filter(name => !a[name] || !b[name] || Buffer.compare(a[name], b[name])), [])
+    equal('frames on the screen', [await look(frames + '.length'), await amber() > 1000], [3, true])
+    equal('frames on a canvas', await look(`[...document.querySelectorAll('canvas')].filter(canvas => canvas.width).flatMap(canvas => { const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height); return data.some((value, i) => i % 4 === 0 && value === 0xb4 && data[i + 1] === 0x53 && data[i + 2] === 9) ? [1] : [] }).length`), 0)
+    await send('Emulation.setEmulatedMedia', { media: 'print' })
+    equal('print', await look("getComputedStyle(document.querySelector('#dsh-review-frames')).display"), 'none')
+    await send('Emulation.setEmulatedMedia', { media: '' })
+    await look("document.querySelector('.status-play-btn').click()")
+    await expect('slide show', true, "!!document.querySelector('.slideshow')")
+    await wait(500)
+    equal('slide show', await amber(), 0)
+    await press('Escape', 27)
+    await expect('slide show', false, "!!document.querySelector('.slideshow')")
+  })
+  await rule('PowerPoint: a frame stays with its slide when the slides move, and 100 frames take less than 200 ms', async () => {
+    const doc = await open('many')
+    await ask(mark(['e_4']), 1)
+    await edit(doc, { op: 'moveSlide', target: { slide: box }, to: 1 })
+    await expect('slide at the old place', 0, frames + '.length')
+    await goto(1)
+    await expect('slide at the new place', 1, frames + '.length')
+    const add = part => Array.from({ length: 50 }, (_, i) => ({ op: 'addElement', target: { slide: 1 }, kind: 'rect', offset: place(2e5 + i % 10 * 115e4, 3e5 + (part * 5 + Math.floor(i / 10)) * 6e5, 9e5, 45e4) }))
+    for (const part of [0, 1]) await edit(doc, ...add(part))
+    const { slides } = await runtime.call('read_deck', { document: (await store.target(doc)).id })
+    const list = [{ index: 1, elements: slides[1].elements.map(element => element.id).slice(-100) }]
+    await wait(1000)
+    await ask([], 0)
+    await look(`(() => {
+      const start = performance.now()
+      const look = () => { if (${frames}.length === 100) time = performance.now() - start; else requestAnimationFrame(look) }
+      time = 0
+      look()
+      dispatchEvent(new MessageEvent('message', { data: { type: 'dsh:review-frames', slides: ${JSON.stringify(list)} }, source: parent, origin: new URLSearchParams(location.search).get('host') }))
+    })()`)
+    await expect('100 frames', true, 'time > 0')
+    const time = await look('time')
+    if (time > 200) throw Error(Math.round(time) + ' ms')
+  })
+
+  // Discard with each kind of content, through the host part. A later call changes slide 7, so this change must stay, but for a batch that
+  // goes back only with the full copy. Then the editor opens the result and saves it with an edit of the user on slide 7.
+  const { compareDecks, slideState } = await import('../host/deck.js')
+  const agent = (doc, ops) => store.edit(doc, async change => {
+    const document = (await store.target(doc)).id
+    return change(() => runtime.call('apply_slide_ops', { ops, document }), ops.map(({ op }) => op))
+  })
+  const panel = (doc, action, input = {}) => store.alone(doc, () => store.reviews[action](doc, input))
+  const at = (slide, el) => ({ target: { slide, ...(el && { el: 'e_' + el }) } })
+  const text = (slide, el, value) => ({ op: 'setText', ...at(slide, el), paragraphs: [{ runs: [{ text: value }] }] })
+  const seventh = slideState(deck)[6].id
+  const costs = (data, value) => text(slideState(data).findIndex(({ id }) => id === seventh), 3, value)
+  const changed = data => compareDecks(deck, data)
+  const only = [`${seventh} changed`], names = ({ slides }) => slides.map(({ id, state }) => `${id} ${state}`)
+  const none = { order: false, shared: [], other: [] }, rest = ({ order, shared, other }) => ({ order, shared, other })
+  const colors = { dk1: '#111111', lt1: '#FFFFFF', accent1: '#AA3300' }
+  const kinds = [
+    ['text and link', [1], [{ op: 'setLink', ...at(0, 4), link: null }, text(0, 2, 'New')]],
+    ['picture and background', [2], [{ op: 'deleteElement', ...at(1, 4) }, { op: 'setBackground', ...at(1), kind: 'solid', color: '#FFEECC' }]],
+    ['speaker notes', [3], [{ op: 'setNotes', ...at(2), text: 'Other' }]],
+    ['chart', [4], [{ op: 'setChart', ...at(3, 4), patch: { categories: ['A', 'B'], series: [{ name: 'X', values: [1, 2] }] } }]],
+    ['video', [5], [{ op: 'deleteElement', ...at(4, 4) }]],
+    ['animation and fill', [6], [{ op: 'removeAnimation', ...at(5, 4) }, { op: 'setFill', ...at(5, 4), fill: '#AA0000' }]],
+    ['transition', [8], [{ op: 'setTransition', ...at(7), kind: 'push' }]],
+    ['deleted slides with a chart and a video', [4, 5], [{ op: 'deleteSlide', ...at(4) }, { op: 'deleteSlide', ...at(3) }]],
+    ['new order', [], [{ op: 'moveSlide', ...at(7), to: 1 }]],
+    ['new slides', [2, 6], [{ op: 'duplicateSlide', ...at(3) }, { op: 'addSlideWithLayout', ...at(0), layout: 1 }]],
+    ['first notes, comment, and table', [2], [{ op: 'setNotes', ...at(1), text: 'New' }, { op: 'addComment', ...at(1), text: 'Check', author: 'Example' }, { op: 'addTable', ...at(1), rows: 2, cols: 2, offset: place(838200, 5e6, 3e6, 9e5) }]],
+    ['size of the slides', null, [{ op: 'setSlideSize', cx: 9144000, cy: 6858000 }]],
+    ['theme', null, [{ op: 'applyTheme', name: 'Example', colors }]]
+  ]
+  for (const [i, [kind, places, ops]] of kinds.entries()) await rule(`PowerPoint: Discard puts back all slides after a batch with ${kind}`, async () => {
+    let doc = await open('back' + i)
+    equal('answer', (await agent(doc, ops)).review, { open: 1, batch: true })
+    const found = changed(await readFile(doc.draft))
+    if (places) equal('changed slides', found.slides.map(({ place }) => place), places)
+    else equal('more than slides', found.shared.length + found.other.length > 0, true)
+    equal('second answer', (await agent(doc, [costs(await readFile(doc.draft), 'Later text')])).review, { open: 2, batch: true })
+    const [line] = (await panel(doc, 'review')).changes
+    const discard = async confirmed => panel(doc, 'decide', { decision: 'discard', changes: [line], confirmed })
+    const { confirm } = await discard()
+    equal('question', !!confirm, !places)
+    if (confirm) await discard(confirm)
+    equal('original', Buffer.compare(await readFile(doc.file), deck), 0)
+    doc = await show(doc.path)
+    await expect('first slide', true, "!!document.querySelector('.stage-rel canvas')")
+    const back = await readFile(doc.draft)
+    equal('slides', names(changed(back)), places ? only : [])
+    equal('rest', rest(changed(back)), none)
+    await edit(doc, costs(back, 'Text of the user'))
+    const now = await store.flush(doc, await store.target(doc))
+    equal('text of the user', /Text of the user/.test(new TextDecoder().decode(Object.values(await unzip(now)).reduce((a, b) => Buffer.concat([a, b]), Buffer.alloc(0)))), true)
+    equal('slides after a save', names(changed(now)), only)
+    equal('rest after a save', rest(changed(now)), none)
+  })
+  await rule('PowerPoint: Keep all writes both batches into the original, and the older version stays', async () => {
+    const doc = await open('keep')
+    await agent(doc, [text(0, 2, 'New title')])
+    await agent(doc, [costs(deck, 'Later text')])
+    equal('original before Keep', Buffer.compare(await readFile(doc.file), deck), 0)
+    await panel(doc, 'review')
+    equal('Keep', (await panel(doc, 'decide', { decision: 'keep', all: true, version: doc.version })).saved, true)
+    const now = await readFile(doc.file)
+    equal('slides', changed(now).slides.map(({ place }) => place), [1, 7])
+    equal('rest', rest(changed(now)), none)
+    equal('older version', Buffer.compare(await store.history.read(doc, (await store.history.list(doc))[0].id), deck), 0)
+  })
 }

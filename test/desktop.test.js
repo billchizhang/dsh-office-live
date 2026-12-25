@@ -6,13 +6,14 @@ import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { checkEngineFiles, requiredFiles } from '../scripts/engine-files.mjs'
 import { installDesktop } from '../scripts/desktop.mjs'
-import { prepareDesktopEngine, prepareExcelEngine, prepareWordEngine } from '../scripts/desktop-engine.mjs'
+import { prepareDesktopEngine, prepareExcelEngine, prepareSlidesEngine, prepareWordEngine } from '../scripts/desktop-engine.mjs'
 import { engineRoot } from '../host/runtime.js'
 
 // A made-up editor: the files that the check asks for, with the words that it looks for.
 const main = 'apps/shell/out/main/index.js'
 const editor = { ...Object.fromEntries(requiredFiles.map(part => [part, ''])), [main]: 'SameSite=None; Secure; Partitioned',
-  'apps/docs/out/renderer/assets/index.js': 'dsh_review', 'apps/sheets/out/renderer/assets/index.js': 'dsh_review' }
+  'apps/docs/out/renderer/assets/index.js': 'dsh_review', 'apps/sheets/out/renderer/assets/index.js': 'dsh_review',
+  'apps/slides/out/renderer/assets/index.js': 'dsh:review-frames' }
 
 async function temp(t) {
   const root = await mkdtemp(join(tmpdir(), 'office-desktop-'))
@@ -38,6 +39,11 @@ test('The plugin can be installed and removed again and again, and the other plu
     }
     await assert.rejects(checkEngineFiles(home), { key: 'engine.patch' })
     await writeFile(join(home, main), editor[main])
+    for (const part of Object.keys(editor).filter(part => part.endsWith('assets/index.js'))) {
+      await writeFile(join(home, part), 'an older build')
+      await assert.rejects(checkEngineFiles(home), { key: 'engine.review' }, part)
+      await writeFile(join(home, part), editor[part])
+    }
     const { backup } = await installDesktop(home)
     assert.deepEqual(JSON.parse(await readFile(backup, 'utf8')), original)
     assert.equal((await installDesktop(home)).changed, false)
@@ -223,4 +229,34 @@ test('The Excel part is connected at one place in each of three files, or nothin
   assert.equal(await readFile(join(dir, 'dsh-review-sheets.tsx'), 'utf8'), await readFile('scripts/dsh-review-sheets.tsx', 'utf8'))
   prepareExcelEngine(root)
   assert.deepEqual(await read(), [commands, plans, app])
+})
+
+test('The PowerPoint part is connected at one place in each of two files, or nothing changes', async t => {
+  const root = await temp(t)
+  const dir = join(root, 'apps/slides/src/renderer')
+  await mkdir(dir, { recursive: true })
+  const places = {
+    'host-bridge.ts': 'if (event.source !== window.parent || event.origin !== origin) return',
+    'App.tsx': '{hostAi.busy && hostAi.busy.slide === current && ('
+  }
+  const write = files => Promise.all(Object.entries(files).map(([name, text]) => writeFile(join(dir, name), 'first line\n' + text + '\nlast line\n')))
+  const read = () => Promise.all(Object.keys(places).map(name => readFile(join(dir, name), 'utf8')))
+  for (const [name, place] of Object.entries(places)) {
+    for (const wrong of ['', place + '\n' + place]) {
+      await write({ ...places, [name]: wrong })
+      const before = await read()
+      assert.throws(() => prepareSlidesEngine(root), { key: 'setup.slides', values: { file: name } })
+      assert.deepEqual(await read(), before)
+    }
+  }
+  await write(places)
+  prepareSlidesEngine(root)
+  const [bridge, app] = await read()
+  for (const text of [bridge, app]) assert.match(text, /^\/\/ Changed in 2026 by the fork .*\nimport \{ \w+ \} from '\.\/dsh-review-slides'\nfirst line\n[^]*\nlast line\n$/)
+  // A message is read only after the check of its window and its origin.
+  assert.match(bridge, /if \(event\.source !== window\.parent \|\| event\.origin !== origin\) return\n +if \(takeReview\(event\.data\)\) return\n/)
+  assert.match(app, /<ReviewFrames [^\n]*\/>\n\s+\{hostAi\.busy && /)
+  assert.equal(await readFile(join(dir, 'dsh-review-slides.tsx'), 'utf8'), await readFile('scripts/dsh-review-slides.tsx', 'utf8'))
+  prepareSlidesEngine(root)
+  assert.deepEqual(await read(), [bridge, app])
 })

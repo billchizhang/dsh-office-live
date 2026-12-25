@@ -4,8 +4,12 @@
 // An operation with `quiet` answers `mutated: false`, as some tools of the real editor do although they changed
 // something. The operation `read` changes nothing. In Excel, `insert_rows` and `delete_rows` move cells and marks at the row `at`.
 // Each other operation is a kind of a batch.
+// PowerPoint: a draft is a real small package, because the host compares it. There is no `dsh_review` and no mark. An operation is a step
+// of deck.js with its `args`. Each save gives other bytes for the same parts, and after an undo the page says that it is not dirty.
 import { isDeepStrictEqual as same } from 'node:util'
 import { readFile, rm, writeFile } from 'node:fs/promises'
+import { unzipSync, zipSync } from 'fflate'
+import * as deck from './deck.js'
 
 // The shown text of a cell with a number format is another one than its value.
 const side = ({ v = '', f, s } = {}) => f ? { text: String(v), formula: f } : s?.n && typeof v === 'number' ? { text: '$' + Math.round(v), value: String(v) } : { text: String(v) }
@@ -110,6 +114,21 @@ const docs = {
   discard: (page, change) => docs.put(page, change, 'old')
 }
 
+const slides = {
+  apply(page, { op, args = [], target, paragraphs }) {
+    page.undo.push(page.data)
+    if (op === 'setText') slides.set(page, target.slide.slice(2), paragraphs.map(({ runs }) => runs[0].text).join(' '))
+    else if (op !== 'read') page.data = deck.change(page.data, deck[op](...args))
+  },
+  set(page, number, text) { page.data = deck.change(page.data, deck.title(number, text)) },
+  type(page, number, text) {
+    page.undo.push(page.data)
+    slides.set(page, number, text)
+  }
+}
+let saves = 0
+const packed = data => zipSync(unzipSync(data), { mtime: new Date(2026, 0, 1, 0, 0, 2 * ++saves) })
+
 const crashCopy = path => path + '.crash'
 
 /** `version` 0 is an editor with no review part. `calculated` false is one whose formulas are not ready in time. */
@@ -157,17 +176,19 @@ export function reviewEditor({ version = 1, calculated = true } = {}) {
     /** All calls, as name and input. */
     calls,
     /** The next step with this name fails: an action of the review, `edit` before it changes something, `edited` after it, or
-     *  `save`. The failure is a text, an error, or a function that runs before the step. */
+     *  `save`, and `saved` after it. The failure is a text, an error, or a function that runs before the step. */
     fail: (name, failure = name + ' failed') => failures.set(name, failure),
     /** Opens the draft. A second time is a new page, which has no marks in Excel. */
     async show(doc) {
-      pages.set(doc.id, { id: 'web:' + doc.id, path: doc.draft, kind: doc.kind, data: JSON.parse(await readFile(doc.draft, 'utf8')), marks: [], clock: Date.now(), edits: 0, dirty: false })
+      const data = await readFile(doc.draft)
+      pages.set(doc.id, { id: 'web:' + doc.id, path: doc.draft, kind: doc.kind, data: doc.kind === 'slides' ? data : JSON.parse(data), marks: [], undo: [],
+        clock: Date.now(), edits: 0, dirty: false })
     },
     close: doc => pages.delete(doc.id),
     /** An edit of the user. */
     type(doc, place, value) {
       const page = pages.get(doc.id)
-      ;(page.kind === 'docs' ? docs : sheets).type(page, place, value)
+      ;({ docs, sheets, slides })[page.kind].type(page, place, value)
       page.dirty = true
       page.edits++
     },
@@ -185,7 +206,24 @@ export function reviewEditor({ version = 1, calculated = true } = {}) {
       page.dirty = true
       page.edits++
     },
+    /** The user changes a presentation in another way than its text. */
+    change(doc, ...steps) {
+      const page = pages.get(doc.id)
+      page.undo.push(page.data)
+      page.data = deck.change(page.data, ...steps)
+      page.dirty = true
+    },
+    /** The user takes back the last step, also one of the agent. PowerPoint says then that nothing is to save. */
+    undo(doc) {
+      const page = pages.get(doc.id)
+      page.data = page.undo.pop()
+      page.dirty = false
+    },
     page: doc => pages.get(doc.id),
+    /** Writes the draft, also when the page does it on its own. */
+    write: page => writeFile(page.path, page.kind === 'slides' ? packed(page.data) : JSON.stringify(page.data)),
+    /** The frames for PowerPoint are in the build of the editor. */
+    hasSlideReview: async () => version > 0,
     /** Where Excel puts the copy that it writes while the user works. A save removes it. */
     crashCopy,
 
@@ -199,17 +237,19 @@ export function reviewEditor({ version = 1, calculated = true } = {}) {
       if (!page) throw Error('No such document')
       if (action === 'save') {
         await step('save')
-        await writeFile(page.path, JSON.stringify(page.data))
+        await editor.write(page)
         await rm(crashCopy(page.path), { force: true })
         page.dirty = false
+        await step('saved')
         return { saved: true }
       }
       if (name === 'read_sheet') return { cells: Object.fromEntries(Object.entries(page.data).map(([place, { v, f }]) => [place.split('!')[1], { value: v, formula: f }])) }
       // Word shows deleted text as deleted.
       if (name === 'read_document') return { blocks: page.data.map(block => block.date ? { deleted: block.old, text: block.new } : { text: block }) }
-      const part = page.kind === 'docs' ? docs : sheets
+      if (name === 'read_deck') return { slides: deck.titles(page.data).map((text, index) => ({ index, id: 's_' + (index + 1), elements: [{ id: 'e_2', type: 'text', text }] })) }
+      const part = { docs, sheets, slides }[page.kind]
       if (tool === 'dsh_review') {
-        if (!version) throw Error('Unknown tool dsh_review')
+        if (!version || part === slides) throw Error('Unknown tool dsh_review')
         await step(input.action)
         if (input.action === 'list' && part === docs && page.typing) return { mutated: false, composing: true, changes: part.list(page) }
         if (input.action === 'draft') {

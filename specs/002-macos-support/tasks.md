@@ -57,7 +57,7 @@ All documents are made up.
 
 - [X] T011 [US1] With the built editor, open, edit, and save one made-up file of each type, and go back to an older version of each one, as in part 3 of [quickstart.md](quickstart.md) (FR-001)
 - [X] T012 [US1] Save with Command-S in each of the three editors (proof point P6). If the panel gets no message, send the shortcut through `client.js`
-- [ ] T013 [US1] Open each saved file in Microsoft Office and look for a repair message (proof point P5, SC-002), and look at a document with English and Chinese text (proof point P7). Write a limit of the fonts into `README.md` if there is one
+- [X] T013 [US1] Open each saved file in Microsoft Office and look for a repair message (proof point P5, SC-002), and look at a document with English and Chinese text (proof point P7). Write a limit of the fonts into `README.md` if there is one. **Done** 2026-12-24 with Microsoft Word and Excel 16.118 and PowerPoint 16.115.3 for Mac: 12 files opened with no repair message, saved by the editor, by the agent, and from a template. Chinese and English text in one paragraph shows right. No limit of the fonts was found
 - [X] T014 [US1] Check the choices after a conflict with each of the three answers, and a template with fields, as part 3 of [quickstart.md](quickstart.md) says (FR-002)
 
 **Checkpoint**: A Mac user can edit by hand.
@@ -71,7 +71,7 @@ All documents are made up.
 **Independent Test**: With one open file of each type, ask for one change in the conversation and one quick edit.
 
 - [X] T015 [US2] Check the tools of `host/tools.js` with direct calls for each file type, also for a file that is not open, and check that a change in Word is a tracked change of `DSH (AI)`
-- [ ] T016 [US2] (owner) Ask the owner for permission to use their model account. Then ask for one change and one quick edit for each file type in DeepSeek Harness, as in part 3 of [quickstart.md](quickstart.md). Note the model and the version
+- [X] T016 [US2] (owner) Ask the owner for permission to use their model account. Then ask for one change and one quick edit for each file type in DeepSeek Harness, as in part 3 of [quickstart.md](quickstart.md). Note the model and the version. **Done** 2026-12-24 in DeepSeek Harness 0.3.0-rc.4 on macOS 27.2.1 (Apple silicon) with the real model DeepSeek-V4.1-Flash, with the state of version 0.5.0, which contains this work: changes in the conversation and one quick edit for Word, Excel, and PowerPoint are correct
 
 **Checkpoint**: All functions of version 0.4.0 were used on the Mac (FR-002).
 
@@ -107,8 +107,8 @@ All documents are made up.
 **Independent Test**: Look at the Dock and the process list before, during, and after a session.
 
 - [X] T023 [US4] In `host/runtime.js`, stop the editor by force when it still runs 3 seconds after the normal stop signal. Add a test with a small program that ignores the signal to `test/office.test.js`
-- [ ] T024 [US4] Look at the first start and the next starts of the editor: no Dock icon and no window (proof point P2), and no question of macOS (proof point P3). If macOS asks, add `--use-mock-keychain` in `host/runtime.js` for macOS. An engine change goes to the owner (FR-004)
-- [ ] T025 [US4] Quit DeepSeek Harness 10 times with an open file and look for a process from `.local/gen` after each one (proof point P4, SC-005). Stop DeepSeek Harness by force one time: the next start works, and no original file changes
+- [X] T024 [US4] Look at the first start and the next starts of the editor: no Dock icon and no window (proof point P2), and no question of macOS (proof point P3). If macOS asks, add `--use-mock-keychain` in `host/runtime.js` for macOS. An engine change goes to the owner (FR-004). **Done** 2026-12-24 in DeepSeek Harness 0.3.0-rc.4 on macOS 27.2.1 (Apple silicon): macOS lists the editor as a program without a Dock icon, and no window of it showed. The log of macOS has no question about a permission and no window of the keychain at five starts that were looked at. No switch is needed
+- [X] T025 [US4] Quit DeepSeek Harness 10 times with an open file and look for a process from `.local/gen` after each one (proof point P4, SC-005). Stop DeepSeek Harness by force one time: the next start works, and no original file changes. **Done** 2026-12-24 in DeepSeek Harness 0.3.0-rc.4 on macOS 27.2.1 (Apple silicon), with the state of version 0.5.0: 10 of 10 normal quits left no process, two of them while the agent worked. After one forced stop with a change of the agent in review, no process was left, no original changed, and the next start showed the review again
 
 ---
 

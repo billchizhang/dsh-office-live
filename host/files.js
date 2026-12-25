@@ -1,9 +1,9 @@
 // Changed in 2026 by the fork billchizhang/dsh-office-live
 import { randomUUID } from 'node:crypto'
 import { digest, History } from './history.js'
-import { access, constants, readFile, writeFile, rename, mkdir, realpath, readdir, stat } from 'node:fs/promises'
+import { open, readFile, writeFile, mkdir, realpath, readdir, stat } from 'node:fs/promises'
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
-import { discard, sameName, sibling } from './platform.js'
+import { discard, move, sameName, sibling } from './platform.js'
 import { isSame, life, Reviews } from './review.js'
 import { Fault, say } from './texts.js'
 
@@ -53,14 +53,18 @@ async function writeBeside(file, target, data, copy = false) {
 
 export async function atomicWrite(file, data, base) {
   const temp = join(dirname(file), '.office-' + randomUUID() + '.tmp')
-  await access(file, constants.W_OK).catch(cause => {
+  // An access list can forbid a change, too. `access` does not see this on Windows, so the file is opened, with no change.
+  // EBUSY is no question of rights: another program has the file open, and it can close it before the last step.
+  await open(file, 'r+').then(out => out.close(), cause => {
+    if (cause.code === 'EBUSY') return
     if (!['EACCES', 'EPERM', 'EROFS'].includes(cause.code)) throw cause
     throw new Fault('file.readonly', {}, { cause })
   })
   await writeBeside(file, temp, data)
   try {
-    if (digest(await readFile(file)) !== base) throw new Fault('save.conflict')
-    await rename(temp, file)
+    await move(temp, file, async () => {
+      if (digest(await readFile(file)) !== base) throw new Fault('save.conflict')
+    })
   } finally {
     await discard(temp)
   }

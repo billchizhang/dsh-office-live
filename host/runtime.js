@@ -8,6 +8,7 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { setTimeout as delay } from 'node:timers/promises'
 import { engineEnv, enginePaths } from './platform.js'
+import { Fault, say } from './texts.js'
 
 const plugin = fileURLToPath(new URL('..', import.meta.url))
 export const defaultRoot = join(plugin, '.local/gen')
@@ -36,11 +37,11 @@ export function unpack(text, id) {
     if (message.error) throw Error(message.error.message)
     const result = message.result
     const raw = result?.content?.find(x => x.type === 'text')?.text
-    if (result?.isError) throw Error(raw || 'GenOffice 操作失败')
+    if (result?.isError) throw raw ? Error(raw) : new Fault('engine.failed')
     if (raw === undefined) return result
     try { return JSON.parse(raw) } catch { return raw }
   }
-  throw Error('GenOffice 未返回匹配的结果')
+  throw new Fault('engine.answer')
 }
 
 export class Runtime {
@@ -48,21 +49,51 @@ export class Runtime {
     this.root = resolve(root || engineRoot())
     this.data = data
     this.seq = 0
+    this.language = 'en'
   }
 
-  async start() {
-    if (this.running) return this.running
-    this.running = this.launch().catch(error => {
-      this.stop()
-      throw error
-    })
-    return this.running
+  // The language is the one of the panel that opens a file. A call with no language changes nothing.
+  async start(language = this.language) {
+    if (!this.running) {
+      this.language = language
+      this.running = this.launch().catch(error => {
+        this.stop()
+        throw error
+      })
+    }
+    const state = await this.running
+    // A fault of this step loses nothing: the file opens in the old language, and the next opening tries again.
+    if (language !== this.language) await this.changeLanguage(state, language).catch(() => {})
+    return state
+  }
+
+  // One message on the channel that the home page of the editor uses, with the secret of its pages.
+  async changeLanguage({ origin, token }, language) {
+    const socket = new WebSocket(origin.replace('http', 'ws') + '/?token=' + token)
+    let timer
+    try {
+      await new Promise((done, fail) => {
+        timer = setTimeout(fail, 3000)
+        socket.onerror = socket.onclose = fail
+        socket.onopen = () => socket.send(JSON.stringify({ t: 'invoke', id: 1, channel: 'home:set-language', args: [language] }))
+        socket.onmessage = event => {
+          try {
+            const { t, ok } = JSON.parse(event.data)
+            if (t === 'reply') ok ? done() : fail()
+          } catch { fail() }
+        }
+      })
+      this.language = language
+    } finally {
+      clearTimeout(timer)
+      socket.close()
+    }
   }
 
   async launch() {
     const { program, shell } = enginePaths(this.root)
     for (const file of [program, join(shell, 'out/main/index.js')]) {
-      if (!existsSync(file)) throw Error('缺少 GenOffice 运行文件，请运行 npm run setup。' + file)
+      if (!existsSync(file)) throw new Fault('engine.missing', { file })
     }
     const [http, mcp] = await Promise.all([port(), port()])
     const profile = join(this.data, 'engine-' + process.pid)
@@ -70,15 +101,17 @@ export class Runtime {
     for (const dir of [profile, ...Object.values(temp)]) await mkdir(dir, { recursive: true })
     await writeFile(join(profile, 'app-settings.json'), JSON.stringify({
       aiPanelShowSidebar: false, mcpEnabled: true, mcpPort: mcp, mcpBackground: false,
-      mcpLogging: false, authorName: '我'
+      mcpLogging: false, authorName: say(this.language, 'author.user')
     }))
     const token = randomBytes(32).toString('hex')
     const env = { ...process.env, GENOFFICE_WEB: '1', GENOFFICE_WEB_ONLY: '1',
       GENOFFICE_WEB_HOST: loop, GENOFFICE_WEB_PORT: String(http), GENOFFICE_WEB_TOKEN: token,
-      GENOFFICE_USER_DATA: profile, ...temp }
+      GENOFFICE_USER_DATA: profile, GENOFFICE_LANG: this.language, ...temp }
     delete env.ELECTRON_RUN_AS_NODE
     delete env.NODE_OPTIONS
-    const child = this.child = spawn(program, [shell, '--web-only', '--lang=zh-CN'], {
+    // This option needs the region too, for example zh-CN.
+    const { language, region } = new Intl.Locale(this.language).maximize()
+    const child = this.child = spawn(program, [shell, '--web-only', '--lang=' + language + '-' + region], {
       cwd: this.root, env, stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true
     })
     let reason = ''
@@ -96,7 +129,7 @@ export class Runtime {
         return state
       } catch (e) { if (i >= 98) reason = e.message }
     }
-    throw Error('GenOffice 启动失败。' + reason.replaceAll(token, '***'))
+    throw new Fault('engine.start', { reason: reason.replaceAll(token, '***') })
   }
 
   async request(state, method, params, session) {
@@ -112,7 +145,7 @@ export class Runtime {
     if (method === 'initialize') {
       await res.text()
       const key = res.headers.get('mcp-session-id')
-      if (!key) throw Error('编辑服务未建立会话')
+      if (!key) throw new Fault('engine.session')
       return key
     }
     if (res.status !== 202) return unpack(await res.text(), id)

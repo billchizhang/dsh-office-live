@@ -6,11 +6,12 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { platform, platformOf } from '../host/platform.js'
+import { say } from '../host/texts.js'
 
 const project = fileURLToPath(new URL('..', import.meta.url))
 
 // The script runs in a copy of its files with an own PATH. A download stops with the text BLOCKED.
-async function copy(t) {
+async function copy(t, language = 'en') {
   const root = await mkdtemp(join(tmpdir(), 'office-setup-'))
   t.after(() => rm(root, { recursive: true, force: true }))
   const target = join(root, 'copy')
@@ -31,7 +32,7 @@ async function copy(t) {
     }
     const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(?:path|node_options|programfiles\(x86\))$/i.test(key)))
     const { status, stdout, stderr } = spawnSync(process.execPath, ['--import', pathToFileURL(block).href, join(target, 'scripts/setup.mjs'), ...args], {
-      cwd: target, encoding: 'utf8', windowsHide: true, env: { ...env, PATH: bin, 'ProgramFiles(x86)': bin }
+      cwd: target, encoding: 'utf8', windowsHide: true, env: { ...env, DSH_OFFICE_LANG: language, PATH: bin, 'ProgramFiles(x86)': bin }
     })
     return { status, text: stdout + stderr, downloaded: (await readdir(target)).includes('.local') }
   }
@@ -41,15 +42,14 @@ async function copy(t) {
 const commands = [...new Set(platform.tools.flatMap(tool => tool.test.map(([command]) => command)))].filter(command => !/[\\/]/.test(command))
 
 test('Setup names all missing tools in one message and downloads nothing', async t => {
-  const { run } = await copy(t)
-  const { status, text, downloaded } = await run([])
-  assert.equal(status, 1)
-  assert.equal(downloaded, false)
-  assert.doesNotMatch(text, /BLOCKED|\n\s+at /)
-  assert.match(text, /Nothing was downloaded\.\n.*没有下载/)
-  for (const tool of platform.tools) {
-    assert.ok(text.includes('- ' + tool.name), tool.name)
-    for (const line of tool.help.split('\n')) assert.ok(text.includes(line), line)
+  for (const [language, nothing] of [['en', /Nothing was downloaded\./], ['zh', /没有下载/]]) {
+    const { run } = await copy(t, language)
+    const { status, text, downloaded } = await run([])
+    assert.equal(status, 1)
+    assert.equal(downloaded, false)
+    assert.doesNotMatch(text, /BLOCKED|\n\s+at /)
+    assert.match(text, nothing)
+    for (const tool of platform.tools) assert.ok(text.includes('- ' + tool.name + '\n  ' + say(language, tool.help)), tool.name)
   }
 })
 
@@ -81,10 +81,11 @@ test('The command starts with no option that an old Node.js refuses before the c
 
 test('Setup stops on a system that is not supported before it looks for a tool', async t => {
   const { target, run } = await copy(t)
-  const reason = platformOf('darwin-x64').reason
+  const reason = say('en', platformOf('darwin-x64').reason)
+  await copyFile(join(project, 'host/platform.js'), join(target, 'host/real.js'))
   await writeFile(join(target, 'host/platform.js'), [
-    'export * from ' + JSON.stringify(pathToFileURL(join(project, 'host/platform.js')).href),
-    'import { assertSupported as check, platformOf } from ' + JSON.stringify(pathToFileURL(join(project, 'host/platform.js')).href),
+    "export * from './real.js'",
+    "import { assertSupported as check, platformOf } from './real.js'",
     "export const platform = platformOf('darwin-x64')",
     'export const assertSupported = () => check(platform)'
   ].join('\n'))

@@ -1,10 +1,12 @@
+// Changed in 2026 by the fork billchizhang/dsh-office-live
 import { createHash, randomUUID } from 'node:crypto'
 import { mkdir, readdir, readFile, writeFile, unlink, stat, rename } from 'node:fs/promises'
 import { join } from 'node:path'
+import { Fault, say } from './texts.js'
 
 export const digest = data => createHash('sha256').update(data).digest('hex')
 const limit = 20
-const labels = { save: '写入前', agent: 'AI 修改前', restore: '回退前', external: '外部版本', local: '本地编辑', reload: '外部修改前' }
+const labels = { save: 'version.save', agent: 'version.agent', restore: 'version.restore', external: 'version.external', local: 'version.local', reload: 'version.reload' }
 const parse = id => /^(\d{13})-([a-z]+)-([a-f0-9]{64})-([a-f0-9-]{36})\.bin$/.exec(id)
 
 export class History {
@@ -20,16 +22,16 @@ export class History {
     catch (error) { if (error.code === 'ENOENT') return []; throw error }
     return files.filter(f => f.isFile() && parse(f.name)).map(f => f.name).sort().reverse()
   }
-  async list(doc) {
+  async list(doc, language = 'en') {
     return Promise.all((await this.entries(doc)).map(async id => {
       const [, time, reason, hash] = parse(id)
-      return { id, time: Number(time), label: labels[reason], current: hash === doc.base, size: (await stat(join(this.dir(doc), id))).size }
+      return { id, time: Number(time), label: say(language, labels[reason] || reason), current: hash === doc.base, size: (await stat(join(this.dir(doc), id))).size }
     }))
   }
   async read(doc, id) {
-    if (typeof id !== 'string' || !parse(id) || !(await this.entries(doc)).includes(id)) throw Error('此文件没有该版本')
+    if (typeof id !== 'string' || !parse(id) || !(await this.entries(doc)).includes(id)) throw new Fault('version.none')
     const data = await readFile(join(this.dir(doc), id))
-    if (digest(data) !== parse(id)[3]) throw Error('历史版本校验失败，已停止回退')
+    if (digest(data) !== parse(id)[3]) throw new Fault('version.damaged')
     return data
   }
   async record(doc, data, reason) {

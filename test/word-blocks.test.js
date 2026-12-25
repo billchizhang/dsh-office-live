@@ -143,6 +143,6 @@ test('Another version of the editor stops the setup, and no file changes', async
   const last = Object.keys(files).at(-1)
   files[last] = files[last].replace(/\S+/g, 'other')
   await writeFile(join(root, last), files[last])
-  assert.throws(() => repairWordBlocks(root), /does not fit[^\n]*\n.*不匹配/)
+  assert.throws(() => repairWordBlocks(root), { name: 'Error', key: 'setup.blocks' })
   assert.deepEqual(await read(), files)
 })

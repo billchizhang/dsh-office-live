@@ -1,7 +1,7 @@
 // Changed in 2026 by the fork billchizhang/dsh-office-live
 const text = (description, required = false) => ({ type: 'string', description, required })
 const json = description => ({ type: 'json', description })
-const document = text('当前会话内已打开的工作区相对路径，或由 office_list 返回的文档 ID。', true)
+const document = text('Path of a file that is open in this conversation, relative to the workspace, or its document ID from office_list.', true)
 const output = { schema: { type: 'string' }, render: (_, value) => [{ type: 'text', text: value }] }
 
 export function definitions(store) {
@@ -10,7 +10,7 @@ export function definitions(store) {
       name, description, parameters, output,
       async execute(args, exec) {
         const session = exec.agent?.session?.id
-        if (!session) throw Error('需要 DSH 会话')
+        if (!session) throw Error('This tool needs a conversation in DSH.')
         exec.signal?.throwIfAborted()
         const result = await run(args, session, exec.agent.session.header?.cwd)
         return typeof result === 'string' ? result : JSON.stringify(result)
@@ -26,40 +26,42 @@ export function definitions(store) {
     })
   }
   return [
-    tool('office_template', '用户要求套用模板时使用。list 列出本机 Word/PPT 模板。inspect 返回字段、版本和可替换的段落。create 按模板生成工作区新文件，保留母版和页眉页脚，不覆盖已有文件。生成后给出工作区文件链接。', {
-      action: text('list、inspect 或 create', true),
-      name: text('模板库中的完整文件名，包含扩展名。'),
-      output: text('新文件名，不含路径。'),
-      folder: text('工作区内已有的目标子目录，默认根目录。'),
-      fields: json('占位符填充值对象，例如 {"项目名称":"年度总结"}。'),
-      replacements: json('替换普通段落，例如 {"slide1.2":"项目进展"}。只用 inspect 返回的编号。'),
-      version: text('inspect 返回的版本标识。指定 replacements 时必填。'),
-      offset: { type: 'integer', description: 'inspect 的 next 值，用于继续查看下一批段落。' }
+    tool('office_template', 'Use this when the user asks for a template. list shows the local Word and PowerPoint templates. inspect gives the fields, the version, and the paragraphs that can be replaced. ' +
+      'create makes a new file in the workspace from the template. It keeps the masters, headers, and footers, and it never overwrites a file. Then give the user a link to the file in the workspace.', {
+      action: text('list, inspect, or create', true),
+      name: text('Full file name of the template, with its extension.'),
+      output: text('Name of the new file, without a path.'),
+      folder: text('Folder in the workspace for the new file. It must exist. Default: the top folder of the workspace.'),
+      fields: json('Object with the values of the fields, for example {"Project":"Annual summary"}.'),
+      replacements: json('New text for ordinary paragraphs, for example {"slide1.2":"Progress of the project"}. Use only IDs from inspect.'),
+      version: text('The version from inspect. Required with replacements.'),
+      offset: { type: 'integer', description: 'The value next from inspect, to see the next paragraphs.' }
     }, async (args, session, cwd) => {
-      if (!cwd) throw Error('请先选择本地工作区。')
+      if (!cwd) throw Error('Select a local workspace first.')
       if (args.action === 'list') return store.templates.list()
       if (args.action === 'inspect') return store.templates.inspect(args.name, { offset: args.offset, includeText: true })
       if (args.action === 'create') return store.templates.create(cwd, args)
-      throw Error('模板操作仅支持 list、inspect、create。')
+      throw Error('The action must be list, inspect, or create.')
     }),
-    tool('office_list', '列出当前对话右栏正在编辑的 Office 文件及 ID。打开时请始终用 office 工具编辑这一份，勿用脚本覆盖磁盘文件。', {}, (_, session) => store.active(session)),
-    live('office_read', '读取右栏中的实时内容，包括用户未保存的修改。Word 返回块，Excel 返回工作表和指定单元格，PPT 返回幻灯片与元素。', {
-      sheet: text('Excel 工作表名称'), addresses: json('Excel 的 A1 地址数组，最多 100 个单元格。')
+    tool('office_list', 'Lists the Office files that are open in the right sidebar of this conversation, with their IDs. While a file is open, always edit it with the office tools. Do not overwrite the file on the disk with a script.', {}, (_, session) => store.active(session)),
+    live('office_read', 'Reads the live content in the right sidebar, with edits of the user that are not saved yet. Word gives blocks, Excel gives the sheets and the cells that you name, and PowerPoint gives slides and elements.', {
+      sheet: text('Name of the Excel sheet'), addresses: json('Array of A1 addresses in Excel, 100 cells at most.')
     }, (doc, args, call) => {
       if (doc.kind === 'sheets') return call('read_sheet', { sheet: args.sheet, addresses: args.addresses })
       return call(doc.kind === 'docs' ? 'read_document' : 'read_deck')
     }),
-    live('office_guide', '查询编辑器操作的参数。先省略 tool 获取目录，再按名称查看。PPT 可指定 groups。', {
-      tool: text('Word 或 Excel 的具体工具名'), groups: json('PPT 操作分组数组，如 ["text"]')
+    live('office_guide', 'Shows the parameters of the editor tools. Leave out tool to get the list, then ask for one by its name. For PowerPoint, you can give groups.', {
+      tool: text('Name of one Word or Excel tool'), groups: json('Array of groups of PowerPoint operations, for example ["text"]')
     }, async (doc, args, call) => {
       if (doc.kind === 'slides') return call('slide_ops_guide', { groups: args.groups })
       const guide = await call(doc.kind === 'docs' ? 'list_docx_tools' : 'list_xlsx_tools')
       if (!Array.isArray(guide.tools)) return guide
       if (!args.tool) return guide.tools.map(t => t.name)
-      return guide.tools.find(t => t.name === args.tool) || '未找到工具'
+      return guide.tools.find(t => t.name === args.tool) || 'There is no tool with this name.'
     }),
-    live('office_edit', '修改右栏文件并自动保存。Word 整段用 tool=replace_blocks，input={startBlockIndex,endBlockIndex,html}，索引从 0 开始，保留修订。局部选区用 replace_selection，input={html}。Excel、PPT 用一批 ops。仅参数不明时查 office_guide。保存成功后不必再调用 office_save。', {
-      tool: text('office_guide 列出的操作名'), input: json('工具输入对象'), ops: json('Excel 或 PPT 操作数组')
+    live('office_edit', 'Changes a file in the right sidebar and saves it. Word, full paragraphs: tool=replace_blocks, input={startBlockIndex,endBlockIndex,html}. The numbers start at 0, and the change is tracked. ' +
+      'Word, selected text: replace_selection, input={html}. Excel and PowerPoint: one batch of ops. Use office_guide only when a parameter is not clear. After a successful save, do not call office_save.', {
+      tool: text('Name of a tool from office_guide'), input: json('Object with the input of the tool'), ops: json('Array of Excel or PowerPoint operations')
     }, (doc, args, call) => store.edit(doc, async () => {
       if (doc.kind !== 'slides' && args.tool) {
         const word = doc.kind === 'docs'
@@ -67,10 +69,10 @@ export function definitions(store) {
           tool: args.tool, input: args.input || {}, ...(word && { track: true, author: 'DSH (AI)' })
         })
       }
-      if (doc.kind === 'docs' || !Array.isArray(args.ops) || !args.ops.length) throw Error('请按 office_guide 提供参数')
+      if (doc.kind === 'docs' || !Array.isArray(args.ops) || !args.ops.length) throw Error('Give the parameters as in office_guide.')
       return call(doc.kind === 'sheets' ? 'apply_sheet_ops' : 'apply_slide_ops', { ops: args.ops })
     })),
-    tool('office_save', '将右栏的编辑状态保存到原文件。遇到外部版本变更时请用户在右栏处理。', { document },
+    tool('office_save', 'Saves the present state in the right sidebar to the original file. If another program changed the file, ask the user to solve this in the right sidebar.', { document },
       async (args, session) => store.save(await store.resolveTarget(session, args.document)))
   ]
 }

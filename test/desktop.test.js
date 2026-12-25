@@ -1,3 +1,4 @@
+// Changed in 2026 by the fork billchizhang/dsh-office-live
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtemp, mkdir, readFile, writeFile, rm, realpath } from 'node:fs/promises'
@@ -5,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { checkEngineFiles, requiredFiles } from '../scripts/engine-files.mjs'
 import { installDesktop } from '../scripts/desktop.mjs'
-import { prepareDesktopEngine } from '../scripts/desktop-engine.mjs'
+import { prepareDesktopEngine, prepareWordEngine } from '../scripts/desktop-engine.mjs'
 import { engineRoot } from '../host/runtime.js'
 
 async function temp(t) {
@@ -14,7 +15,7 @@ async function temp(t) {
   return root
 }
 
-test('桌面配置可重复安装和卸载，保留原有插件和设置', async t => {
+test('The plugin can be installed and removed again and again, and the other plugins and settings of the profile stay', async t => {
   const home = await temp(t)
   const folder = join(home, 'profiles/desktop')
   const path = join(folder, 'package.json')
@@ -24,13 +25,13 @@ test('桌面配置可重复安装和卸载，保留原有插件和设置', async
   const previous = process.env.DSH_OFFICE_RUNTIME
   process.env.DSH_OFFICE_RUNTIME = home
   try {
-    await assert.rejects(installDesktop(home), /缺少运行文件/)
+    await assert.rejects(installDesktop(home), { key: 'engine.file' })
     assert.equal(await readFile(path, 'utf8'), JSON.stringify(original))
     for (const part of requiredFiles) {
       await mkdir(dirname(join(home, part)), { recursive: true })
       await writeFile(join(home, part), '')
     }
-    await assert.rejects(checkEngineFiles(home), /缺少桌面补丁/)
+    await assert.rejects(checkEngineFiles(home), { key: 'engine.patch' })
     await writeFile(join(home, 'apps/shell/out/main/index.js'), 'SameSite=None; Secure; Partitioned')
     const { backup } = await installDesktop(home)
     assert.deepEqual(JSON.parse(await readFile(backup, 'utf8')), original)
@@ -45,7 +46,7 @@ test('桌面配置可重复安装和卸载，保留原有插件和设置', async
   }
 })
 
-test('桌面宿主丢失后可恢复 Office，保留其余开关、顺序和本地链接', async t => {
+test('When the desktop host is missing, an installation restores it and Office, and the other plugins, their order and the local link stay', async t => {
   const home = await temp(t)
   const profile = join(home, 'profiles/desktop')
   const target = join(home, 'office')
@@ -80,11 +81,11 @@ test('桌面宿主丢失后可恢复 Office，保留其余开关、顺序和本�
   await installDesktop(home, true, target)
   const wrong = JSON.stringify({ ...initial, name: 'dsh-profile-web', dsh: { profile: { bundles: [base, web] } } })
   await writeFile(path, wrong)
-  await assert.rejects(installDesktop(home, false, target), /桌面配置/)
+  await assert.rejects(installDesktop(home, false, target), { key: 'desktop.none' })
   assert.equal(await readFile(path, 'utf8'), wrong)
 })
 
-test('仅为桌面应用来源使用分区 Cookie，重复构建不会重复修改', async t => {
+test('Only the desktop app gets a partitioned cookie, and a second build changes nothing again', async t => {
   const root = await temp(t)
   const dir = join(root, 'apps/shell/src/web')
   await mkdir(dir, { recursive: true })
@@ -98,7 +99,7 @@ test('仅为桌面应用来源使用分区 Cookie，重复构建不会重复修�
   assert.equal(await readFile(file, 'utf8'), adapted)
 })
 
-test('离线包优先使用配套运行时，支持升级、回退和卸载', async t => {
+test('An offline package uses its own editor first, and can be updated, set back and removed', async t => {
   const home = await temp(t)
   const profile = join(home, 'profiles/desktop')
   const link = join(profile, 'node_modules/dsh-office-live')
@@ -119,11 +120,32 @@ test('离线包优先使用配套运行时，支持升级、回退和卸载', as
     }
   }
   await installDesktop(home, false, old)
-  await assert.rejects(installDesktop(home, false, next), /同名插件/)
+  await assert.rejects(installDesktop(home, false, next), { key: 'desktop.same' })
   await installDesktop(home, false, next, old)
   assert.equal(await realpath(link), await realpath(next))
   await installDesktop(home, false, old, next)
   assert.equal(await realpath(link), await realpath(old))
   await installDesktop(home, true, old)
   assert.deepEqual(JSON.parse(await readFile(file, 'utf8')), original)
+})
+
+test('The Word part sends keys, also in an editor source that was prepared before', async t => {
+  const root = await temp(t)
+  const dir = join(root, 'apps/docs/src/renderer')
+  await mkdir(dir, { recursive: true })
+  const file = join(dir, 'host-bridge.ts')
+  await writeFile(file, [
+    'if (event.source !== win.parent || event.origin !== origin) return',
+    "if (data.type === 'genoffice:reveal-block') reveal()",
+    'post({ selection: selectionForHost(editor), })'
+  ].join('\n'))
+  prepareWordEngine(root)
+  const adapted = await readFile(file, 'utf8')
+  assert.match(adapted, /catch \{ error = 'selection\.failed' \}/)
+  await writeFile(file, adapted.replace("'selection.failed'", "'当前选区无法应用修订。'"))
+  prepareWordEngine(root)
+  assert.equal(await readFile(file, 'utf8'), adapted)
+  for (const text of [adapted, await readFile(join(dir, 'dsh-selection.ts'), 'utf8')]) assert.doesNotMatch(text, /[\u3000-\uffef]/)
+  await writeFile(file, adapted.replace("catch { error = 'selection.failed' }", ''))
+  assert.throws(() => prepareWordEngine(root), /host-bridge\.ts/)
 })

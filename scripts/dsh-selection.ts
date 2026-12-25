@@ -1,3 +1,4 @@
+// Changed in 2026 by the fork billchizhang/dsh-office-live
 import type { Editor } from '@tiptap/core'
 import type { Node as PMNode, Mark } from '@tiptap/pm/model'
 import { TRACK_IGNORE, revisionDateNow } from './editor/revisions'
@@ -6,6 +7,7 @@ import { isTrackedDeleted } from './ai/doc-utils'
 type Run = { from: number; to: number; own: boolean }
 type Segment = { runs: Run[]; marks: readonly Mark[]; text: string }
 type Pending = { doc: PMNode; key: string; parts: Segment[] }
+// An error leaves this page as a key. The panel has the text for each language.
 const pending = new WeakMap<Editor, Pending>()
 const author = 'DSH (AI)'
 
@@ -39,12 +41,12 @@ export function captureRewrite(editor: Editor) {
     if (part.text.trim()) parts.push(part)
     return false
   })
-  if (privateText) return { text: '', rewriteError: '选区含隐藏文字，请缩小范围。' }
+  if (privateText) return { text: '', rewriteError: 'selection.hidden' }
   if (unsupported) return {}
-  if (!parts.length) return { text: '', rewriteError: '请选中未删除的正文。' }
+  if (!parts.length) return { text: '', rewriteError: 'selection.empty' }
   const lines = parts.map(p => p.text)
   const text = lines.join('\n')
-  if (text.length > 4000 || parts.length > 40) return { text: text.slice(0, 4000), rewriteError: '请分段选择，每次最多 4000 字、40 段。' }
+  if (text.length > 4000 || parts.length > 40) return { text: text.slice(0, 4000), rewriteError: 'selection.large' }
   const key = crypto.randomUUID()
   pending.set(editor, { doc, key, parts })
   return { text, rewrite: { key, lines } }
@@ -52,12 +54,12 @@ export function captureRewrite(editor: Editor) {
 
 export function applyRewrite(editor: Editor, data: {key?: unknown; lines?: unknown}) {
   const item = pending.get(editor)
-  if (!item || data.key !== item.key) return '选区已更新，请重新选择。'
+  if (!item || data.key !== item.key) return 'selection.changed'
   pending.delete(editor)
-  if (!editor.isEditable || !item.doc.eq(editor.state.doc)) return '等待期间文档有变化，已保留你的编辑，请重新选择。'
+  if (!editor.isEditable || !item.doc.eq(editor.state.doc)) return 'selection.changed'
   const lines = data.lines
   if (!Array.isArray(lines) || lines.length !== item.parts.length ||
-      lines.some(v => typeof v !== 'string' || !v.trim() || /[\r\n]/.test(v))) return '段落数量或格式不符，未修改。'
+      lines.some(v => typeof v !== 'string' || !v.trim() || /[\r\n]/.test(v))) return 'selection.invalid'
 
   const tr = editor.state.tr.setMeta(TRACK_IGNORE, true)
   const attr = { author, date: revisionDateNow() }

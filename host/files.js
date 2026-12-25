@@ -4,29 +4,30 @@ import { digest, History } from './history.js'
 import { access, constants, readFile, writeFile, rename, mkdir, realpath, readdir, stat } from 'node:fs/promises'
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { discard, sameName, sibling } from './platform.js'
+import { Fault, say } from './texts.js'
 
 const kinds = { '.docx': 'docs', '.xlsx': 'sheets', '.pptx': 'slides' }
 const kind = file => kinds[extname(file).toLowerCase()]
 const clean = path => path.split(sep).join('/')
 
 export async function inside(cwd, path, directory = false) {
-  if (!isAbsolute(cwd || '')) throw Error('此会话没有本地工作目录')
-  if (typeof path !== 'string' || path.includes('\0') || /^(?:\\\\|\/\/)/.test(path)) throw Error('无效的本地路径')
+  if (!isAbsolute(cwd || '')) throw new Fault('path.none')
+  if (typeof path !== 'string' || path.includes('\0') || /^(?:\\\\|\/\/)/.test(path)) throw new Fault('path.invalid')
   const root = await realpath(cwd)
   const file = await realpath(resolve(root, path))
   const rel = relative(root, file)
-  if (rel === '..' || rel.startsWith('..' + sep) || isAbsolute(rel)) throw Error('只能使用会话工作区内的文件')
+  if (rel === '..' || rel.startsWith('..' + sep) || isAbsolute(rel)) throw new Fault('path.outside')
   const info = await stat(file)
-  if (directory ? !info.isDirectory() : !info.isFile() || !kind(file)) throw Error('请选择 .docx、.xlsx 或 .pptx 文件')
+  if (directory ? !info.isDirectory() : !info.isFile() || !kind(file)) throw new Fault('path.type')
   return { file, path: clean(rel) }
 }
 
-export async function files(cwd, folder = '') {
+export async function files(cwd, folder = '', language = 'en') {
   const { file, path } = await inside(cwd, folder, true)
   const rows = (await readdir(file, { withFileTypes: true }))
     .filter(x => !x.name.startsWith('~$') && (x.isDirectory() ? !x.name.startsWith('.') && x.name !== 'node_modules' : x.isFile() && kind(x.name)))
     .map(x => ({ name: x.name, folder: x.isDirectory(), path: clean(join(path, x.name)) }))
-    .sort((a, b) => Number(a.folder) - Number(b.folder) || a.name.localeCompare(b.name, 'zh-CN', { numeric: true }))
+    .sort((a, b) => Number(a.folder) - Number(b.folder) || a.name.localeCompare(b.name, language, { numeric: true }))
   return { path, rows }
 }
 
@@ -46,12 +47,11 @@ export async function atomicWrite(file, data, base) {
   const temp = join(dirname(file), '.office-' + randomUUID() + '.tmp')
   await access(file, constants.W_OK).catch(cause => {
     if (!['EACCES', 'EPERM', 'EROFS'].includes(cause.code)) throw cause
-    throw Error('The file is read-only, so nothing was saved. Your changes stay in the draft.\n' +
-      '文件为只读，因此没有保存。编辑内容仍保留在草稿中。', { cause })
+    throw new Fault('file.readonly', {}, { cause })
   })
   await writeBeside(file, temp, data)
   try {
-    if (digest(await readFile(file)) !== base) throw Error('文件已在外部更改，请先处理版本冲突')
+    if (digest(await readFile(file)) !== base) throw new Fault('save.conflict')
     await rename(temp, file)
   } finally {
     await discard(temp)
@@ -75,10 +75,10 @@ export class Documents {
     try { return await current } finally { if (this.queue.get(key) === current) this.queue.delete(key) }
   }
 
-  async open(session, cwd, path, reload = false) {
+  async open(session, cwd, path, reload = false, language) {
     const src = await inside(cwd, path)
     return this.exclusive(src.file, async () => {
-      const engine = await this.runtime.start()
+      const engine = await this.runtime.start(language)
       let doc = [...this.docs.values()].find(d => d.session === session && d.file === src.file)
       if (!doc || reload || doc.reopen) {
         const original = await readFile(src.file)
@@ -99,7 +99,7 @@ export class Documents {
 
   get(session, id) {
     const doc = this.docs.get(id)
-    if (!doc || doc.session !== session) throw Error('当前会话没有打开这份文档')
+    if (!doc || doc.session !== session) throw new Fault('document.none')
     return doc
   }
 
@@ -115,7 +115,7 @@ export class Documents {
       return disk.file ? disk.file === d.file : disk.code === 'ENOENT' && sameName(d.path, name)
     }))
     const fits = docs.filter((_, i) => found[i])
-    if (fits.length > 1) throw Error('More than one open file has this name. Use the document ID from office_list.\n有多个已打开的文件与此名称相符，请使用 office_list 返回的文档 ID。')
+    if (fits.length > 1) throw new Fault('document.many')
     return fits[0] || this.get(session, name)
   }
 
@@ -141,9 +141,9 @@ export class Documents {
   }
 
   async target(doc) {
-    if (doc.reopen) throw Error('文件正在切换版本，请稍后再试')
+    if (doc.reopen) throw new Fault('document.switching')
     const tabs = this.tabsOf(doc, await this.tabs()).filter(t => t.kind === doc.kind)
-    if (tabs.length !== 1) throw Error(tabs.length ? '同一文件打开了多次，请只保留一个编辑页' : '请先在右侧栏打开文件并等待编辑器就绪')
+    if (tabs.length !== 1) throw new Fault(tabs.length ? 'document.twice' : 'document.closed')
     return tabs[0]
   }
 
@@ -161,8 +161,8 @@ export class Documents {
   }
 
   async verify(doc) {
-    if (this.get(doc.session, doc.id) !== doc || doc.reopen) throw Error('文档已经重新载入')
-    if ((await inside(doc.cwd, doc.path)).file !== doc.file) throw Error('文件路径已更改')
+    if (this.get(doc.session, doc.id) !== doc || doc.reopen) throw new Fault('document.reloaded')
+    if ((await inside(doc.cwd, doc.path)).file !== doc.file) throw new Fault('path.changed')
   }
 
   async flush(doc, tab) {
@@ -171,11 +171,11 @@ export class Documents {
   }
 
   async edit(doc, apply) {
-    if (doc.editing || doc.polishing || doc.reopen) throw Error('当前文件有操作正在进行，请稍后再试。')
+    if (doc.editing || doc.polishing || doc.reopen) throw new Fault('document.busy')
     doc.editing = true
     try {
       const state = await this.status(doc)
-      if (state.conflict) throw Error('外部版本已变化，请先在右栏处理。')
+      if (state.conflict) throw new Fault('edit.conflict')
       if (state.dirty) await this.save(doc)
       const result = await apply()
       if (result?.mutated === false || result?.applied === false || result?.unchanged) return result
@@ -183,18 +183,18 @@ export class Documents {
         await this.save(doc, 'save', undefined, 'agent')
         return { ...result, saved: true }
       } catch (error) {
-        throw Error('修改已在右栏生效，保存失败。请勿重复编辑。' + error.message)
+        throw new Fault('edit.unsaved', { reason: error })
       }
     } finally { doc.editing = false }
   }
 
-  async save(doc, mode = 'save', expected, reason = 'save') {
+  async save(doc, mode = 'save', expected, reason = 'save', language = 'en') {
     return this.exclusive(doc.file, async () => {
       await this.verify(doc)
       const data = mode === 'sync' ? await readFile(doc.draft) : await this.flush(doc, await this.target(doc))
       if (mode === 'copy') {
         const ext = extname(doc.file)
-        const copy = basename(doc.file, ext) + '-副本-' + Date.now() + ext
+        const copy = basename(doc.file, ext) + say(language, 'copy.mark') + Date.now() + ext
         await writeBeside(doc.file, join(dirname(doc.file), copy), data, true)
         return { copy }
       }
@@ -202,7 +202,7 @@ export class Documents {
       if (next !== doc.base || mode === 'keep') {
         const disk = await readFile(doc.file)
         const compare = mode === 'keep' ? expected : doc.base
-        if (digest(disk) !== compare) throw Error('文件已在外部更改，请先处理版本冲突')
+        if (digest(disk) !== compare) throw new Fault('save.conflict')
         await this.history.record(doc, disk, mode === 'keep' ? 'external' : reason)
         await atomicWrite(doc.file, data, compare)
         doc.base = next
@@ -218,10 +218,10 @@ export class Documents {
   async changeVersion(doc, action, { version, expected } = {}) {
     return this.exclusive(doc.file, async () => {
       await this.verify(doc)
-      if (doc.polishing || doc.editing) throw Error('请等待当前编辑完成')
+      if (doc.polishing || doc.editing) throw new Fault('version.busy')
       const disk = await readFile(doc.file)
       const diskHash = digest(disk)
-      if (diskHash !== (action === 'restore' ? doc.base : expected)) throw Error('磁盘版本又有变化，请刷新后再试。')
+      if (diskHash !== (action === 'restore' ? doc.base : expected)) throw new Fault('version.changed')
       const chosen = action === 'restore' ? await this.history.read(doc, version) : disk
       const tab = await this.target(doc)
       if (action === 'refresh' && tab.dirty) return { skipped: true }
@@ -233,7 +233,7 @@ export class Documents {
         await this.history.record(doc, disk, action === 'restore' ? 'restore' : 'external')
         if (digest(local) !== diskHash) await this.history.record(doc, local, 'local')
       }
-      if ((await this.target(doc)).dirty) throw Error('检测到新的编辑，请先保存再切换版本。')
+      if ((await this.target(doc)).dirty) throw new Fault('version.edited')
       if (action === 'restore') await atomicWrite(doc.file, chosen, diskHash)
       doc.reopen = true
       return { reopen: true }

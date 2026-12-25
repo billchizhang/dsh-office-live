@@ -1,7 +1,7 @@
 {
   "name": "dsh-office-live",
   "version": "0.4.0",
-  "description": "在 DeepSeek Harness 桌面端右侧栏与 AI 协作编辑 Word、Excel 和 PowerPoint 文件",
+  "description": "Edit Word, Excel, and PowerPoint files together with AI in the right sidebar of the DeepSeek Harness desktop app / 在 DeepSeek Harness 桌面端右侧栏与 AI 协作编辑 Word、Excel 和 PowerPoint 文件",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",

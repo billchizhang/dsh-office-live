@@ -1,3 +1,4 @@
+// Changed in 2026 by the fork billchizhang/dsh-office-live
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
@@ -34,7 +35,7 @@ async function fixture(t) {
   return { templates, cwd, route: api(ctx, { templates }) }
 }
 
-test('Word 及 PPT 可填跨格式占位符，兼容 dotx 和 potx，不碰图片', () => {
+test('Word and PowerPoint fill a placeholder that spans several formats, also in dotx and potx, and leave pictures alone', () => {
   for (const ext of ['docx', 'pptx', 'dotx', 'potx']) {
     const bytes = doc(ext)
     const result = renderTemplate('公司.' + ext, bytes, { fields: { 项目: 'A&B<样例>' } })
@@ -50,7 +51,7 @@ test('Word 及 PPT 可填跨格式占位符，兼容 dotx 和 potx，不碰图�
   }
 })
 
-test('从对话生成时先查看普通段落，按编号修改，原件保持不变',async t => {
+test('The conversation looks at the plain paragraphs first and replaces them by number, and the template stays as it is',async t => {
   const { templates,cwd }=await fixture(t)
   const source = doc('pptx')
   const name = '公司年报.pptx'
@@ -64,12 +65,12 @@ test('从对话生成时先查看普通段落，按编号修改，原件保持�
   const file=await readFile(join(cwd,'年报.pptx'))
   assert.match(strFromU8(unzipSync(file)['ppt/slides/slide1.xml']),/新文字/)
   assert.deepEqual(await templates.load(name),source)
-  await assert.rejects(call(args),/同名/)
-  await assert.rejects(call({...args,version:'old'}),/最新/)
-  await assert.rejects(call({...args,output:'其他',replacements:{'slide9.9':'bad'}}),/不匹配/)
+  await assert.rejects(call(args), { key: 'file.exists' })
+  await assert.rejects(call({...args,version:'old'}), { key: 'template.version' })
+  await assert.rejects(call({...args,output:'其他',replacements:{'slide9.9':'bad'}}), { key: 'template.mismatch' })
 })
 
-test('批量导入所用的接口接受大于 32 KB 的原始文件，同名不会覆盖',async t => {
+test('The import accepts a file of more than 32 KB, and never replaces a template with the same name',async t => {
   const {route,templates}=await fixture(t)
   const name='范本.docx'
   const bytes=doc('docx',{'random.bin':crypto.getRandomValues(new Uint8Array(38000))})
@@ -79,20 +80,20 @@ test('批量导入所用的接口接受大于 32 KB 的原始文件，同名不�
   assert.deepEqual(await templates.load(name),bytes)
 })
 
-test('禁止无效文档、宏文件、跨目录和软链接，工作区内原样复制不改字节',async t=>{
+test('An invalid document, a macro file, another folder and a link are refused, and a plain copy in the workspace has the same bytes',async t=>{
   const {templates,cwd}=await fixture(t)
   const name='范本.docx'
-  await assert.rejects(templates.import('../逃逸.docx',doc()),/文件名/)
-  await assert.rejects(templates.import('错误.docx',doc('pptx')),/格式/)
-  await assert.rejects(templates.import('无效.docx',Buffer.from('not docx')),/有效/)
-  await assert.rejects(templates.import('含宏.docx',doc('docx',{'word/vbaProject.bin':new Uint8Array([2])})),/无宏/)
+  await assert.rejects(templates.import('../逃逸.docx',doc()), { key: 'template.name' })
+  await assert.rejects(templates.import('错误.docx',doc('pptx')), { key: 'template.format' })
+  await assert.rejects(templates.import('无效.docx',Buffer.from('not docx')), { key: 'template.invalid' })
+  await assert.rejects(templates.import('含宏.docx',doc('docx',{'word/vbaProject.bin':new Uint8Array([2])})), { key: 'template.invalid' })
   await templates.import(name,doc())
-  await assert.rejects(templates.create(cwd,{name,output:'../outside'}),/文件名/)
-  await assert.rejects(templates.create(cwd,{name,output:'n',folder:'..'}),/工作区/)
+  await assert.rejects(templates.create(cwd,{name,output:'../outside'}), { key: 'template.name' })
+  await assert.rejects(templates.create(cwd,{name,output:'n',folder:'..'}), { key: 'path.outside' })
   await symlink(templates.dir,join(cwd,'outside'),'junction')
-  await assert.rejects(templates.create(cwd,{name,output:'x',folder:'outside'}),/工作区/)
+  await assert.rejects(templates.create(cwd,{name,output:'x',folder:'outside'}), { key: 'path.outside' })
   await templates.create(cwd,{name,output:'副本'})
   assert.deepEqual(await readFile(join(cwd,'副本.docx')),await templates.load(name))
   await writeFile(join(cwd,'copy.docx'),'protected')
-  await assert.rejects(templates.create(cwd,{name,output:'copy'}),/同名/)
+  await assert.rejects(templates.create(cwd,{name,output:'copy'}), { key: 'file.exists' })
 })

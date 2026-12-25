@@ -11,6 +11,7 @@ import { digest } from '../host/history.js'
 import { apply } from '../host/index.js'
 import { definitions } from '../host/tools.js'
 import * as system from '../host/platform.js'
+import { explain, say } from '../host/texts.js'
 import { assertSupported, engineEnv, engineFiles, enginePaths, linkType, missingTools, platform, platformOf } from '../host/platform.js'
 
 const windows = platformOf('win32-x64')
@@ -78,10 +79,14 @@ test('An Intel Mac and Linux get a message that says what is needed', () => {
   const intel = platformOf('darwin-x64')
   assert.equal(intel.supported, false)
   assert.throws(() => assertSupported(intel), error => {
-    assert.match(error.message, /^Apple silicon and the Node\.js for it are needed\. This Node\.js is for Intel processors\.\n.*Apple 芯片.*Intel/)
+    assert.match(error.message, /^Apple silicon and the Node\.js for it are needed\. This Node\.js is for Intel processors\.$/)
+    assert.match(explain(error, 'zh'), /Apple 芯片.*Intel/)
     return true
   })
-  assert.throws(() => assertSupported(platformOf('linux-x64')), /linux-x64[^\n]*\n.*linux-x64/)
+  assert.throws(() => assertSupported(platformOf('linux-x64')), error => {
+    for (const language of ['en', 'zh']) assert.match(explain(error, language), /linux-x64/)
+    return true
+  })
   assert.throws(() => enginePaths(project, intel), /Apple silicon/)
 })
 
@@ -97,7 +102,10 @@ test('Each missing tool is in one list with a way to get it, and the preparation
       assert.match(missingTools({ system, run: () => true, version })[0].name, /^Node\.js/)
     }
     for (const version of ['22.19.0', '24.0.0', '26.1.0']) assert.deepEqual(missingTools({ system, run: () => true, version }), [])
-    for (const tool of missingTools({ system, run: () => false, version: '20.0.0' })) assert.match(tool.help, /(https:\/\/|xcode-select --install)[^]*\n.*[\u4e00-\u9fff]/)
+    for (const tool of missingTools({ system, run: () => false, version: '20.0.0' })) {
+      for (const language of ['en', 'zh']) assert.match(say(language, tool.help), /https:\/\/|xcode-select --install/)
+      assert.match(say('zh', tool.help), /[\u4e00-\u9fff]/)
+    }
   }
 })
 
@@ -266,9 +274,9 @@ test('A tool that fails, or that leaves out the rights with no error, stops the 
   const make = fault => system.sibling(file, join(cwd, '.office-test.tmp'), {
     run: async (program, args, options) => copies(program, args) ? fault() : start(program, args, options)
   })
-  await assert.rejects(make(() => ({ stdout: '' })), /access rights[^\n]*\n.*访问权限/)
+  await assert.rejects(make(() => ({ stdout: '' })), { key: 'rights.lost' })
   const full = Object.assign(Error('failed'), { code: 1, stderr: 'cp: ' + file + ': No space left on device\n' })
-  await assert.rejects(make(() => { throw full }), /access rights[^\n]*\(No space left on device\)\n/)
+  await assert.rejects(make(() => { throw full }), { key: 'rights.lost', message: /access rights.*\(No space left on device\)$/ })
   assert.deepEqual(await readdir(cwd), [basename(file)])
   assert.equal(await readFile(file, 'utf8'), 'first')
 })
@@ -283,7 +291,7 @@ test('A change of the original during a save stops it, and the other version sta
     await writeFile(file, 'theirs')
     steps++
   }
-  await assert.rejects(atomicWrite(file, content(), digest('first')), /外部更改/)
+  await assert.rejects(atomicWrite(file, content(), digest('first')), { key: 'save.conflict' })
   assert.equal(steps, 1)
   assert.equal(await readFile(file, 'utf8'), 'theirs')
   assert.deepEqual(await readdir(cwd), [basename(file)])
@@ -296,7 +304,7 @@ test('A read-only file is not changed, the draft stays, and a copy is possible',
   await chmod(file, 0o444)
   const before = await access.rights(file)
   try {
-    await assert.rejects(store.save(doc, 'sync'), /read-only[^\n]*\n.*只读/)
+    await assert.rejects(store.save(doc, 'sync'), { key: 'file.readonly' })
     assert.equal(await readFile(file, 'utf8'), 'first')
     assert.equal(await readFile(doc.draft, 'utf8'), 'second')
     assert.equal(await access.rights(file), before)
@@ -327,7 +335,7 @@ test('A folder that permits no new file stops the save, and the original and the
   await writeFile(doc.draft, 'second')
   await access.noNewFile(cwd)
   try {
-    for (const mode of ['sync', 'copy']) await assert.rejects(store.save(doc, mode), /folder[^\n]*new file[^\n]*\n.*文件夹/)
+    for (const mode of ['sync', 'copy']) await assert.rejects(store.save(doc, mode), { key: 'folder.readonly' })
     assert.equal(await readFile(file, 'utf8'), 'first')
     assert.equal(await readFile(doc.draft, 'utf8'), 'second')
     assert.deepEqual(await readdir(cwd), [basename(file)])
@@ -361,7 +369,7 @@ test('Windows: the access list goes to the new file, and a list that cannot be k
     await rm(temp)
   }
   const refused = async tool => {
-    await assert.rejects(make(tool), /access rights[^\n]*\n.*访问权限/)
+    await assert.rejects(make(tool), { key: 'rights.lost' })
     assert.deepEqual(await readdir(cwd), [basename(file)])
   }
   const code = value => () => { throw Object.assign(Error('icacls'), { code: value }) }
@@ -408,17 +416,28 @@ function host(t, home) {
     for (const stop of undo) stop()
   })
   apply(ctx)
-  return async body => {
+  return async (body, headers = {}, remoteAddress = '127.0.0.1') => {
     const result = {}
     const res = { writeHead(status) { result.status = status; return res }, end(text) { result.text = text } }
     const req = {
-      socket: { remoteAddress: '127.0.0.1' }, method: 'POST', headers: { host: '127.0.0.1', 'x-office-client': 'dsh' },
-      async *[Symbol.asyncIterator]() { yield Buffer.from(JSON.stringify(body)) }
+      socket: { remoteAddress }, method: 'POST', headers: { host: '127.0.0.1', 'x-office-client': 'dsh', ...headers },
+      async *[Symbol.asyncIterator]() { result.read = true; yield Buffer.from(JSON.stringify(body)) }
     }
     await routes[0].handler(req, res)
     return result
   }
 }
+
+test('A request from another page or computer is refused before it is read, also with a language', async t => {
+  const { root } = await workspace(t)
+  const request = host(t, join(root, 'home'))
+  const body = { session: 'session', action: 'templates' }
+  const language = { 'x-office-language': 'en' }
+  for (const [headers, address] of [[{ 'sec-fetch-site': 'cross-site' }], [{ 'x-office-client': '' }], [{ host: 'example.com' }], [{}, '192.0.2.1']]) {
+    assert.deepEqual(await request(body, { ...language, ...headers }, address), { status: 403, text: undefined })
+  }
+  assert.equal((await request(body, language)).status, 200)
+})
 
 test('The data folder of the plugin is only for the user, also when it had wider rights', async t => {
   const { root } = await workspace(t)
@@ -465,7 +484,7 @@ test('The agent and the editor find an open file in each Unicode form of its nam
     await writeFile(doc.draft, 'second')
     await run('office_save', { document: other })
     assert.equal(await readFile(doc.file, 'utf8'), 'second')
-    await assert.rejects(store.resolveTarget('other', other), /当前会话/)
+    await assert.rejects(store.resolveTarget('other', other), { key: 'document.none' })
   }
 })
 
@@ -475,7 +494,7 @@ test('The disk decides about upper and lower case', async t => {
   if (await exists(join(cwd, 'NOW.DOCX'))) {
     assert.equal((await store.resolveTarget('session', 'NOW.DOCX')).id, doc.id)
     assert.equal((await open('NOW.DOCX')).id, doc.id)
-  } else await assert.rejects(async () => store.resolveTarget('session', 'NOW.DOCX'), /当前会话/)
+  } else await assert.rejects(async () => store.resolveTarget('session', 'NOW.DOCX'), { key: 'document.none' })
 })
 
 test('Two open files that both fit are no match, but an exact name wins', async t => {
@@ -488,7 +507,7 @@ test('Two open files that both fit are no match, but an exact name wins', async 
   const find = async name => (await first.store.resolveTarget('session', name)).id
   assert.equal(await find(composed), one.id)
   assert.equal(await find(decomposed), two.id)
-  await assert.rejects(find(mixed), /More than one open file[^\n]*\n.*多个/)
+  await assert.rejects(find(mixed), { key: 'document.many' })
 })
 
 test('A name that the disk gives to another file never leads to the open one', async t => {
@@ -502,7 +521,7 @@ test('A name that the disk gives to another file never leads to the open one', a
   assert.equal((await store.resolveTarget('session', there + '/a.docx')).id, doc.id)
   await rename(join(cwd, here), join(cwd, 'before'))
   await symlink(join(cwd, 'other'), join(cwd, there), linkType)
-  await assert.rejects(async () => store.resolveTarget('session', there + '/a.docx'), /当前会话/)
+  await assert.rejects(async () => store.resolveTarget('session', there + '/a.docx'), { key: 'document.none' })
 })
 
 test('A link that leaves the workspace is refused in each form of its name', async t => {
@@ -510,14 +529,14 @@ test('A link that leaves the workspace is refused in each form of its name', asy
   await mkdir(join(root, 'outside'))
   await writeFile(join(root, 'outside', composed), 'secret')
   await symlink(join(root, 'outside'), join(cwd, 'Résumé-link'.normalize('NFC')), linkType)
-  await assert.rejects(inside(cwd, 'Résumé-link'.normalize('NFC') + '/' + composed), /工作区/)
+  await assert.rejects(inside(cwd, 'Résumé-link'.normalize('NFC') + '/' + composed), { key: 'path.outside' })
   for (const folder of ['Résumé-link'.normalize('NFD'), 'RÉSUMÉ-LINK'.normalize('NFC')]) {
     for (const name of [composed, decomposed]) {
       const path = folder + '/' + name
       const known = await exists(join(cwd, path))
-      await assert.rejects(inside(cwd, path), known ? /工作区/ : /ENOENT/)
-      await assert.rejects(store.open('session', cwd, path), known ? /工作区/ : /ENOENT/)
-      await assert.rejects(async () => store.resolveTarget('session', path), /当前会话/)
+      await assert.rejects(inside(cwd, path), known ? { key: 'path.outside' } : /ENOENT/)
+      await assert.rejects(store.open('session', cwd, path), known ? { key: 'path.outside' } : /ENOENT/)
+      await assert.rejects(async () => store.resolveTarget('session', path), { key: 'document.none' })
     }
   }
   assert.deepEqual([...store.docs.values()], [])

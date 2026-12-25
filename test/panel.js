@@ -6,7 +6,7 @@ const id = 'dsh-office-live'
 const origin = 'http://127.0.0.1:4100'
 
 // Draws the full tree again after each change. A component keeps its state as long as it stays at its place.
-function react(changed) {
+function react(changed, element) {
   const Fragment = Symbol('Fragment')
   let places = new Map()
   let place, next, seen
@@ -45,8 +45,9 @@ function react(changed) {
     if (type === Fragment) return draw(props.children, path)
     if (typeof type !== 'function') {
       const children = draw(props.children, path)
-      if (props.ref) props.ref.current ??= { contentWindow: { postMessage() {} } }
-      return [{ type, props, children }]
+      const node = { type, props, children }
+      if (props.ref) Object.assign(props.ref.current ??= element(), { node })
+      return [node]
     }
     path += '<' + type.name + '>'
     place = places.get(path) || { hooks: [] }
@@ -98,6 +99,7 @@ const settle = () => new Promise(done => setImmediate(done))
 // `answer(action, body, options)` gives the answer of the host part, or throws its error.
 export async function panel({ file = '', language = 'en', answer = () => ({ path: '', rows: [] }), confirm = () => true } = {}) {
   const calls = []
+  const posts = []
   const timers = new Map()
   const listeners = new Set()
   const disposers = []
@@ -106,7 +108,7 @@ export async function panel({ file = '', language = 'en', answer = () => ({ path
   const service = locale(language)
   let plugin, tab, close, count = 0
   const page = {
-    location: new URL('http://127.0.0.1:4000/'), confirm,
+    location: new URL('http://127.0.0.1:4000/'), confirm, document: { activeElement: null },
     addEventListener: (_, fn) => listeners.add(fn), removeEventListener: (_, fn) => listeners.delete(fn),
     __ModuleLoader__: { load: ({ factory }) => { plugin = factory(() => screen.React) } }
   }
@@ -115,14 +117,20 @@ export async function panel({ file = '', language = 'en', answer = () => ({ path
     const body = upload ? { action: 'import' } : JSON.parse(options.body)
     calls.push({ ...body, headers: options.headers })
     try { return Response.json(await answer(body.action, body, options) ?? {}) }
-    catch (error) { return Response.json({ error: error.message }, { status: 400 }) }
+    catch (error) { return Response.json({ error: error.message, key: error.key }, { status: 400 }) }
   }
-  let drawn, waiting = false
+  let drawn, focused, waiting = false
+  // The parts of a real element that the panel uses.
+  const element = () => {
+    const own = { contentWindow: { postMessage: data => { posts.push(data) } }, scrollIntoView() {}, focus() { focused = own.node },
+      blur() { if (page.document.activeElement === own) { page.document.activeElement = null; calls.push({ action: 'blur' }) } } }
+    return own
+  }
   const screen = react(() => {
     if (waiting) return
     waiting = true
     queueMicrotask(() => { waiting = false; draw() })
-  })
+  }, element)
   const root = () => [
     { type: slots['conversation.session.header.actions'], props: {} },
     { type: slots['sidebar.right.pane.tab'], props: { sessionId: 's', useTabInfo: () => ({ tab: view }) } }
@@ -137,7 +145,7 @@ export async function panel({ file = '', language = 'en', answer = () => ({ path
     effect: fn => { disposers.push(fn()) },
     sidebarRight: { registerCloseHandler(id, fn) { close = fn; return () => {} }, openTab() {} },
     sidebarRightTabs: { register(value) { tab = value; return () => {} } },
-    sessions: { scope: () => ({ get: () => ({ input: { for: () => input } }) }) },
+    sessions: { scope: () => ({ get: () => ({ input: { for: () => input } }) }), list: { getSnapshot: () => ({ byId: { other: { title: 'Plan 2026' } } }) } },
     slots: { inject: (_, fn) => fn(), register({ name }, component) { slots[name] = component; return () => {} } }
   })
   draw()
@@ -147,9 +155,20 @@ export async function panel({ file = '', language = 'en', answer = () => ({ path
     : [...['title', 'placeholder', 'aria-label'].map(name => node.props[name]).filter(Boolean), ...words(node.children)])
   const shown = node => words(node.children).join(' ')
   return {
-    plugin, tab, calls, input, locale: service, settle, view, close: () => close('s', view),
+    plugin, tab, calls, posts, input, locale: service, settle, view, close: () => close('s', view),
     texts: () => words(drawn),
     find: type => all().filter(node => node.type === type),
+    shown,
+    focused: () => focused,
+    /** The user goes to the page of the editor, for example to a field with text that the page has not passed on. */
+    enter() { page.document.activeElement = all().find(node => node.type === 'iframe').props.ref.current },
+    /** A key in the list. It goes up from the element with the focus. */
+    async key(key, more) {
+      let stopped = false
+      all().find(node => node.props.onKeyDown).props.onKeyDown({ key, preventDefault() { stopped = true }, ...more })
+      await settle()
+      return stopped
+    },
     async click(text) {
       const node = all().find(node => node.type === 'button' && shown(node).includes(text))
       if (!node) throw Error('No button: ' + text)
@@ -157,9 +176,8 @@ export async function panel({ file = '', language = 'en', answer = () => ({ path
       await settle()
     },
     // A message of the editor in the frame.
-    async message(data, from = origin) {
-      const frame = all().find(node => node.type === 'iframe')
-      for (const fn of [...listeners]) await fn({ origin: from, source: frame.props.ref.current.contentWindow, data })
+    async message(data, from = origin, source = all().find(node => node.type === 'iframe').props.ref.current.contentWindow) {
+      for (const fn of [...listeners]) await fn({ origin: from, source, data })
       await settle()
     },
     async tick() {

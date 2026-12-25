@@ -24,7 +24,7 @@ export function api(ctx, store) {
           request.headers.get('sec-fetch-site') === 'cross-site') return refuse(new Fault('request.origin'), 403)
       const upload = request.headers.get('x-office-template')
       const params = upload ? { action: 'import', session: decodeURIComponent(request.headers.get('x-office-session') || '') } : await request.json()
-      const { session, action, path, id, instruction, lines, selection, version, expected } = params
+      const { session, action, path, id, instruction, lines, selection, version, expected, endReview } = params
       if (!session || typeof session !== 'string') throw new Fault('request.session')
       const current = ctx.sessions.get(session) || (await ctx.sessionController.resolveAgent(session)).agent?.session
       if (!current?.header?.cwd) throw new Fault('request.workspace')
@@ -34,21 +34,26 @@ export function api(ctx, store) {
       if (action === 'inspectTemplate') return respond(await store.templates.inspect(params.name))
       if (action === 'fromTemplate') return respond(await store.templates.create(cwd, params))
       if (action === 'files') return respond(await files(cwd, path, language))
-      if (action === 'open') return respond(await store.open(session, cwd, path, false, language))
+      if (action === 'open') return respond(await store.open(session, cwd, path, false, language, endReview))
+      if (action === 'settings') return respond(await store.reviews.settings(params))
       const doc = store.get(session, id)
       if (action === 'quick') return respond(await quickEdit(ctx, store, doc, selection, instruction))
       if (action === 'polish') {
         if (doc.kind !== 'docs' || doc.polishing || doc.editing) throw new Fault('polish.busy')
         doc.polishing = true
+        let result
         try {
           if ((await store.status(doc)).conflict) throw new Fault('polish.conflict')
-          const result = await polish(ctx, session, instruction, lines)
+          result = await polish(ctx, session, instruction, lines)
           if ((await store.status(doc)).conflict) throw new Fault('polish.changed')
-          return respond({ lines: result })
         } finally { doc.polishing = false }
+        // The same text needs no step of the review.
+        return respond({ lines: result, ...(result.some((line, i) => line !== lines[i]) && await store.rewrite(doc, params.key)) })
       }
+      if (action === 'rewritten') return respond(await store.rewritten(doc, params))
       if (action === 'history') return respond({ versions: await store.history.list(doc, language) })
-      if (['restore', 'reload', 'refresh'].includes(action)) return respond(await store.changeVersion(doc, action, { version, expected }))
+      if (['restore', 'reload', 'refresh'].includes(action)) return respond(await store.changeVersion(doc, action, { version, expected, endReview }))
+      if (['review', 'reveal', 'decide'].includes(action)) return respond(await store.alone(doc, () => store.reviews[action](doc, params)))
       if (action === 'keep') return respond(await store.save(doc, 'keep', expected))
       if (action === 'status') return respond(await store.status(doc))
       if (['save', 'sync', 'copy'].includes(action)) return respond(await store.save(doc, action, undefined, undefined, language))
@@ -79,7 +84,16 @@ export function apply(ctx, config = {}) {
   ctx.effect(() => {
     const stop = () => runtime.stop()
     process.once('exit', stop)
-    return () => { process.off('exit', stop); stop() }
+    return async () => {
+      await store.close()
+      process.off('exit', stop)
+      runtime.close()
+    }
+  })
+  ctx.effect(() => {
+    const timer = setInterval(() => store.drafts(), 2000)
+    timer.unref()
+    return () => clearInterval(timer)
   })
   const route = api(ctx, store)
   ctx.effect(() => ctx.webServer.register({

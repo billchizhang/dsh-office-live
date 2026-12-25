@@ -121,7 +121,7 @@ test('A quick edit in Excel finds the text by its address, skips numbers, formul
 })
 
 function quickStore(call) {
-  return { runtime:{call}, target:async()=>({id:'web:5'}), status:async()=>({}), edit:(_,apply)=>apply() }
+  return { runtime:{call}, target:async()=>({id:'web:5'}), status:async()=>({}), edit:(_,work)=>work(run=>run()) }
 }
 
 test('Nothing is written when the user changes the text while the model answers, or when the answer looks like a formula', async () => {
@@ -236,9 +236,11 @@ test('The author of agent changes has the same name in both languages', async t 
   for (const language of ['en', 'zh']) {
     const { store, doc, root, runtime } = await fixture(t)
     await asked(store, root)(language, 'open', { path: '样例.docx' })
+    const { call } = runtime
+    runtime.call = async (name, args) => await call(name, args) ?? { review: 1, changes: [], kinds: [], single: true }
     await definitions(store).find(tool => tool.name === 'office_edit')
       .execute({ document: doc.path, tool: 'replace_blocks' }, { agent: { session: { id: 'test' } } })
-    assert.equal(runtime.calls.find(([name]) => name === 'run_docx_tool')[1].author, 'DSH (AI)')
+    assert.equal(runtime.calls.find(([, args]) => args.tool === 'replace_blocks')[1].author, 'DSH (AI)')
   }
   assert.match(await readFile(new URL('../scripts/dsh-selection.ts', import.meta.url), 'utf8'), /^const author = 'DSH \(AI\)'$/m)
 })

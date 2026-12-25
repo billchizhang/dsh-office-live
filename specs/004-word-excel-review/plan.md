@@ -86,7 +86,7 @@ host/
 client.js                # header note, list, switch, questions, keyboard
 scripts/
 ├── dsh-review-docs.ts   # new: built into the Word editor
-├── dsh-review-sheets.ts # new: built into the Excel editor; marks, and the box at a cell (D-O18)
+├── dsh-review-sheets.tsx # new: built into the Excel editor; marks, and the box at a cell (D-O18)
 ├── desktop-engine.mjs   # puts both files in place and connects them
 ├── engine-files.mjs     # an editor with no review part is reported as old
 ├── setup.mjs            # applies own changes on a clean patched state each time
@@ -116,7 +116,10 @@ without the editor. The editor part stays small, because each line in it costs t
 
 | Violation | Why Needed | Simpler Alternative Rejected Because |
 |-----------|------------|-------------------------------------|
-| Engine change in Excel (option 3 of Principle V): `dsh-review-sheets.ts`, connected at 4 places (`mcp-agent-commands.ts`, `op-executor.ts`, and two in `App.tsx`) | The editor can mark only one range at a time and gives no exact old content (rich text, type, format). FR-007 and FR-014 need both. FR-013 needs **Keep** and **Discard** next to the cell (D-O18); the box uses a function of the editor and no further place | Reading and writing cells with the present tools loses rich text and types. A copy of the full draft for each cell cannot keep one cell and discard another |
-| Engine change in Word (option 3): `dsh-review-docs.ts`, connected at 2 places (`mcp-agent-commands.ts` and the present place in `host-bridge.ts`) | The present list of changes is a text for a model: 200 entries at most, 200 characters each, only the day, and IDs that change after each edit. It cannot separate old marks of the agent from new ones, and it does not see a change with no mark | Reading the text list breaks FR-017 and FR-018. Reading the saved file finds the marks but cannot connect them with the ones in the editor |
+| Engine change in Excel (option 3 of Principle V): `dsh-review-sheets.tsx`, connected at 3 places (`mcp-agent-commands.ts`, `op-executor.ts`, and `App.tsx`) | The editor can mark only one range at a time and gives no exact old content (rich text, type, format). FR-007 and FR-014 need both. FR-013 needs **Keep** and **Discard** next to the cell (D-O18); the box uses a function of the editor and no further place | Reading and writing cells with the present tools loses rich text and types. A copy of the full draft for each cell cannot keep one cell and discard another |
+| Engine change in Word (option 3): `dsh-review-docs.ts`, connected at 1 place (`mcp-bridge.ts`) | The present list of changes is a text for a model: 200 entries at most, 200 characters each, only the day, and IDs that change after each edit. It cannot separate old marks of the agent from new ones, it does not see a change with no mark, and it has a moved paragraph as two changes | Reading the text list breaks FR-017 and FR-018. Reading the saved file finds the marks but cannot connect them with the ones in the editor |
 
 The plan names both changes as part of the sixth patch.
+
+The review of Word also needs the repair of the marks for whole paragraphs and tables (R14 in [research.md](research.md)). The repair is
+work of its own: setup applies `scripts/word-blocks.patch` last, and `npm run check:word` checks it. Without it, a deleted or moved paragraph is a batch.

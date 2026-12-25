@@ -211,9 +211,11 @@ DSH 的数据根目录在 Windows 上默认为 `%USERPROFILE%\.dsh`，在 Mac �
 | `data/dsh-office-live/templates` | 本机导入的模板原件副本，跨工作区共享。卸载和切换版本时保留 |
 | `data/dsh-office-live/drafts` | 本地工作副本，可能包含尚未同步的更改 |
 | `data/dsh-office-live/history` | 按会话和路径区分的历史文件，最多保留 20 个不同内容版本 |
+| `data/dsh-office-live/reviews` | 未完成的审阅：工作副本、修改列表和整批修改之前的副本。会保留到每处修改都处理完为止，文件未加密 |
+| `data/dsh-office-live/settings.json` | AI 修改审阅的开关 |
 | `data/dsh-office-live/engine-*` | 编辑器进程使用的配置、缓存和临时文件 |
 
-手动清理前请先退出 DSH，确认需要保留的文档已写回或备份。删除历史目录会失去回退能力。重新启动后会从工作区原件打开文件。
+手动清理前请先退出 DSH，确认需要保留的文档已写回或备份。删除历史目录会失去回退能力。删除 `reviews` 目录会丢失 AI 待处理的修改和你在这些工作副本中的编辑，原文件不受影响。重新启动后会从工作区原件打开文件。
 
 ## 常见问题
 
@@ -228,6 +230,7 @@ DSH 的数据根目录在 Windows 上默认为 `%USERPROFILE%\.dsh`，在 Mac �
 | 下载或证书校验错误 | 检查网络、系统证书及公司代理配置。请保留 TLS 校验。安装脚本使用 Node.js 的系统证书支持 |
 | 找不到 `link.exe`、Windows SDK 或 Rust | 安装 MSVC C++ 桌面开发组件及 Rust MSVC 工具链，重新打开 PowerShell |
 | 编辑器启动失败 | 运行 `npm.cmd run check`，核对运行时路径、Electron 和原生表格组件。不要使用未经适配的上游二进制包 |
+| 提示编辑器是旧版本，没有 AI 修改的审阅功能 | 退出 DSH，在项目目录运行 `npm.cmd run setup`，再打开 DSH |
 | 文件冲突 | 可先「另存副本」。选择「保留我的版本」会归档外部版本并写回当前编辑，选择「载入磁盘版本」会保留当前内容到历史后读取磁盘文件 |
 | 快改没有执行 | 确认模型已选择、选区可编辑、段落数量未超限。包含复杂结构的请求可通过对话处理 |
 

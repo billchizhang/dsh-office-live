@@ -26,7 +26,7 @@ async function create(t) {
       if (name === 'open_documents' && args.action === 'list') return {
         documents: [...store.docs.values()].map(d => ({ id: 'web:' + d.id, path: d.draft, kind: d.kind, dirty: true }))
       }
-      return { ok: true }
+      return args.tool === 'dsh_review' ? { review: 1, changes: [{ block: 0, old: 'a', new: 'b' }], kinds: [], single: true } : { ok: true }
     }
   }
   const store = new Documents(runtime, root)
@@ -51,9 +51,10 @@ test('A tool uses the real tab of its own conversation, and Word always tracks t
   const { id, calls, exec } = await create(t)
   assert.equal(JSON.parse(await exec('office_list'))[0].document, id)
   assert.deepEqual(JSON.parse(await exec('office_list', {}, 'other')), [])
-  await assert.rejects(exec('office_read', {}, 'other'), { key: 'document.none' })
+  // The agent hears what it can do, so that it does not look for another way to the file.
+  for (const tool of ['office_read', 'office_edit', 'office_save']) await assert.rejects(exec(tool, {}, 'other'), /not open in the right sidebar.*ask the user to open it there/)
   await exec('office_edit', { tool: 'replace_blocks', input: { html: '<p>新</p>' } })
-  const [tool, args] = calls.find(([name]) => name === 'run_docx_tool')
+  const [tool, args] = calls.find(([, args]) => args.tool === 'replace_blocks')
   assert.equal(calls.at(-1)[1].action, 'save')
   assert.equal(tool, 'run_docx_tool')
   assert.equal(args.track, true)

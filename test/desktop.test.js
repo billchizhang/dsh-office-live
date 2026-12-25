@@ -6,8 +6,13 @@ import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { checkEngineFiles, requiredFiles } from '../scripts/engine-files.mjs'
 import { installDesktop } from '../scripts/desktop.mjs'
-import { prepareDesktopEngine, prepareWordEngine } from '../scripts/desktop-engine.mjs'
+import { prepareDesktopEngine, prepareExcelEngine, prepareWordEngine } from '../scripts/desktop-engine.mjs'
 import { engineRoot } from '../host/runtime.js'
+
+// A made-up editor: the files that the check asks for, with the words that it looks for.
+const main = 'apps/shell/out/main/index.js'
+const editor = { ...Object.fromEntries(requiredFiles.map(part => [part, ''])), [main]: 'SameSite=None; Secure; Partitioned',
+  'apps/docs/out/renderer/assets/index.js': 'dsh_review', 'apps/sheets/out/renderer/assets/index.js': 'dsh_review' }
 
 async function temp(t) {
   const root = await mkdtemp(join(tmpdir(), 'office-desktop-'))
@@ -27,12 +32,12 @@ test('The plugin can be installed and removed again and again, and the other plu
   try {
     await assert.rejects(installDesktop(home), { key: 'engine.file' })
     assert.equal(await readFile(path, 'utf8'), JSON.stringify(original))
-    for (const part of requiredFiles) {
+    for (const [part, text] of Object.entries(editor)) {
       await mkdir(dirname(join(home, part)), { recursive: true })
-      await writeFile(join(home, part), '')
+      await writeFile(join(home, part), part === main ? '' : text)
     }
     await assert.rejects(checkEngineFiles(home), { key: 'engine.patch' })
-    await writeFile(join(home, 'apps/shell/out/main/index.js'), 'SameSite=None; Secure; Partitioned')
+    await writeFile(join(home, main), editor[main])
     const { backup } = await installDesktop(home)
     assert.deepEqual(JSON.parse(await readFile(backup, 'utf8')), original)
     assert.equal((await installDesktop(home)).changed, false)
@@ -58,10 +63,10 @@ test('When the desktop host is missing, an installation restores it and Office, 
   await mkdir(profile, { recursive: true })
   await mkdir(target, { recursive: true })
   await writeFile(join(target, 'release.json'), '{}')
-  for (const part of requiredFiles) {
+  for (const [part, text] of Object.entries(editor)) {
     const file = join(target, 'runtime', part)
     await mkdir(dirname(file), { recursive: true })
-    await writeFile(file, part.endsWith('main/index.js') ? 'SameSite=None; Secure; Partitioned' : '')
+    await writeFile(file, text)
   }
   const initial = { name: 'dsh-profile-desktop', dependencies: { other: '1.0' }, dsh: { profile: { bundles: [base, web, desktop, 'other'] } } }
   await writeFile(path, JSON.stringify(initial))
@@ -113,10 +118,10 @@ test('An offline package uses its own editor first, and can be updated, set back
     await mkdir(dir, { recursive: true })
     await writeFile(join(dir, 'release.json'), '{}')
     assert.equal(engineRoot(dir), join(dir, 'runtime'))
-    for (const part of requiredFiles) {
+    for (const [part, text] of Object.entries(editor)) {
       const out = join(dir, 'runtime', part)
       await mkdir(dirname(out), { recursive: true })
-      await writeFile(out, part.endsWith('main/index.js') ? 'SameSite=None; Secure; Partitioned' : '')
+      await writeFile(out, text)
     }
   }
   await installDesktop(home, false, old)
@@ -139,6 +144,7 @@ test('The Word part sends keys, also in an editor source that was prepared befor
     "if (data.type === 'genoffice:reveal-block') reveal()",
     'post({ selection: selectionForHost(editor), })'
   ].join('\n'))
+  await writeFile(join(dir, 'mcp-bridge.ts'), 'if (isAgentCommand(command)) {')
   prepareWordEngine(root)
   const adapted = await readFile(file, 'utf8')
   assert.match(adapted, /catch \{ error = 'selection\.failed' \}/)
@@ -148,4 +154,73 @@ test('The Word part sends keys, also in an editor source that was prepared befor
   for (const text of [adapted, await readFile(join(dir, 'dsh-selection.ts'), 'utf8')]) assert.doesNotMatch(text, /[\u3000-\uffef]/)
   await writeFile(file, adapted.replace("catch { error = 'selection.failed' }", ''))
   assert.throws(() => prepareWordEngine(root), /host-bridge\.ts/)
+})
+
+test('The review of Word is connected at one place, or nothing changes', async t => {
+  const root = await temp(t)
+  const dir = join(root, 'apps/docs/src/renderer')
+  await mkdir(dir, { recursive: true })
+  const names = ['host-bridge.ts', 'mcp-bridge.ts']
+  const place = 'if (isAgentCommand(command)) {'
+  const read = () => Promise.all(names.map(name => readFile(join(dir, name), 'utf8')))
+  const bridge = "if (event.source !== win.parent || event.origin !== origin) return\nif (data.type === 'genoffice:reveal-block') reveal()\npost({ selection: selectionForHost(editor), })"
+  await writeFile(join(dir, names[0]), bridge)
+  for (const wrong of ['', place + '\n' + place]) {
+    await writeFile(join(dir, names[1]), wrong)
+    assert.throws(() => prepareWordEngine(root), { key: 'setup.word', values: { file: names[1] } })
+    assert.deepEqual(await read(), [bridge, wrong])
+  }
+  await writeFile(join(dir, names[1]), 'first line\n' + place + '\nlast line\n')
+  prepareWordEngine(root)
+  const done = await read()
+  assert.match(done[1], /^\/\/ Changed in 2026 by the fork .*\nimport \{ runReview \} from '\.\/dsh-review-docs'\nfirst line\n[^]*\nlast line\n$/)
+  // Before the editor looks for the tool, because it does not know this one.
+  assert.match(done[1], /if \(command === 'run_tool' && name === 'dsh_review'\) \{\n +return runReview\(.*deps\.getCtx.*\n +\}\n +if \(isAgentCommand\(command\)\) \{/)
+  assert.equal(await readFile(join(dir, 'dsh-review-docs.ts'), 'utf8'), await readFile('scripts/dsh-review-docs.ts', 'utf8'))
+  prepareWordEngine(root)
+  assert.deepEqual(await read(), done)
+})
+
+test('The Excel part is connected at one place in each of three files, or nothing changes', async t => {
+  const root = await temp(t)
+  const dir = join(root, 'apps/sheets/src/renderer')
+  await mkdir(dir, { recursive: true })
+  const places = {
+    'mcp-agent-commands.ts': 'if (!WORKBOOK_TOOLS.some((tool) => tool.name === name) || RUN_TOOL_EXCLUDED.has(name)) {',
+    'op-executor.ts': 'const run = applyQueue.then(() => applyChangePlanNow(plan, ctx, options))',
+    'App.tsx': ["      void handleSaveRef.current('recovery')", '    return () => window.clearInterval(id)',
+      '    const aiBusyRangeDisposable = installAiBusyRange(runtime)'].join('\n')
+  }
+  const write = files => Promise.all(Object.entries(files).map(([name, text]) => writeFile(join(dir, name), 'first line\n' + text + '\nlast line\n')))
+  const main = join(root, 'apps/sheets/src/main/sheets-main.ts')
+  await mkdir(dirname(main))
+  // The host reads the crash copy, so its place must be the known one.
+  const crash = ["userDataPath('sheets-autosave')", "`${createHash('sha1').update(filePath).digest('hex').slice(0, 16)}.xlsx`"]
+  await write(places)
+  for (const part of crash) {
+    await writeFile(main, part)
+    assert.throws(() => prepareExcelEngine(root), { key: 'setup.excel', values: { file: 'sheets-main.ts' } })
+  }
+  await writeFile(main, crash.join('\n'))
+  const read = () => Promise.all(Object.keys(places).map(name => readFile(join(dir, name), 'utf8')))
+  for (const [name, text] of Object.entries(places)) for (const place of text.split('\n')) {
+    for (const wrong of ['', place + '\n' + place]) {
+      await write({ ...places, [name]: text.replace(place, wrong) })
+      const before = await read()
+      assert.throws(() => prepareExcelEngine(root), { key: 'setup.excel', values: { file: name } })
+      assert.deepEqual(await read(), before)
+    }
+  }
+  await write(places)
+  prepareExcelEngine(root)
+  const [commands, plans, app] = await read()
+  for (const text of [commands, plans, app]) assert.match(text, /^\/\/ Changed in 2026 by the fork .*\nimport \{ [\w, ]+ \} from '\.\/dsh-review-sheets'\nfirst line\n[^]*\nlast line\n$/)
+  assert.match(commands, /if \(name === 'dsh_review'\) return runReview\(.*\n +if \(!WORKBOOK_TOOLS/)
+  assert.match(plans, /applyQueue\.then\(\(\) => reviewPlan\(plan, \(\) => applyChangePlanNow\(plan, ctx, options\)\)\)/)
+  assert.match(app, /const endReview = installReview\(runtime, lazyWorkbookRef\)[^]*endReview\(\); endBusy\(\)/)
+  // The host asks the timer of the crash copy for a copy, and gets its result.
+  assert.match(app, /import \{ crashCopy, installReview \}[^]*\n +return crashCopy\(\(\) => handleSaveRef\.current\('recovery'\)\)\n +crashCopy\.tick = tick\n +return \(\) => window/)
+  assert.equal(await readFile(join(dir, 'dsh-review-sheets.tsx'), 'utf8'), await readFile('scripts/dsh-review-sheets.tsx', 'utf8'))
+  prepareExcelEngine(root)
+  assert.deepEqual(await read(), [commands, plans, app])
 })

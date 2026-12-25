@@ -68,7 +68,7 @@ test('Each key in the code has a text, and each text has a use', () => {
     // A key comes after one of the functions, or it starts like another key.
     const call = /\b(?:Fault\(|say\([^,()]+, |t\()'([^']+)'/g
     const many = /\b(?:count|many)\((?:language, )?'([^']+)'/g
-    const alike = RegExp("'((?:" + (areas || '-') + ")\\.[a-z.]+)'", 'g')
+    const alike = RegExp("'((?:" + (areas || '-') + ")\\.(?!(?:json|docx|xlsx)')[a-z.]+)'", 'g')
     const used = new Set()
     for (const file of files) {
       const text = code(file).replace(/^( *)en: \{\n[^]*?^\1\},?$/gm, '')

@@ -98,7 +98,7 @@ export async function quickEdit(ctx, store, doc, selection, instruction) {
   if (!selection || typeof instruction !== 'string' || !instruction.trim() || instruction.length > 500) throw new Fault('quick.request')
   const inspect = { sheets: cells, slides }[doc.kind]
   if (!inspect) throw new Fault('quick.word')
-  return store.edit(doc, async () => {
+  return store.edit(doc, async change => {
     const tab = await store.target(doc)
     const call = (name, args = {}) => store.runtime.call(name, { ...args, document: tab.id })
     const first = await inspect(call, selection)
@@ -115,12 +115,14 @@ export async function quickEdit(ctx, store, doc, selection, instruction) {
     }
     const summary = { changed: ops.length, skipped: first.skipped }
     if (!ops.length) return { ...summary, unchanged: true }
-    if ((await store.target(doc)).id !== tab.id || (await store.status(doc)).conflict ||
-        JSON.stringify((await inspect(call, selection)).items) !== JSON.stringify(first.items)) {
-      throw new Fault('quick.changed')
-    }
-    const result = await first.apply(ops)
+    const result = await change(async () => {
+      if ((await store.target(doc)).id !== tab.id || (await store.status(doc)).conflict ||
+          JSON.stringify((await inspect(call, selection)).items) !== JSON.stringify(first.items)) {
+        throw new Fault('quick.changed')
+      }
+      return first.apply(ops)
+    })
     if (result?.ok === false || result?.applied === false) throw new Fault('quick.refused')
-    return summary
+    return result?.review ? { ...summary, held: true } : summary
   })
 }

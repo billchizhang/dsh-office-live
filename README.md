@@ -1,9 +1,9 @@
 <!-- Changed in 2026 by the fork billchizhang/dsh-office-live -->
+🌐 **[English](README.md)** | **[中文](README.zh.md)**
+
 # DSH MS Office Editor
 
 **[Based on DSH Office Live by jtliu0416](https://github.com/jtliu0416/dsh-office-live)**
-
-**English** · [Chinese (中文)](README.zh.md)
 
 *Parts of this page are a translation of the [Chinese README](README.zh.md) by jtliu0416, brought up to date by the fork.*
 
@@ -76,6 +76,8 @@ You need these tools to build the plugin. If you already have a source build of 
 **Mac:** Follow [Install from source on a Mac](docs/INSTALL.md#install-from-source-on-a-mac). The first build takes about 5 minutes.
 
 **Windows:** Start the DSH desktop app one time, save your work, and quit it completely from the application menu. Then run these commands in PowerShell. The first build downloads other packages and needs several GB of disk space.
+
+> **Version 0.5.0 has no tag yet.** Until it has one, leave out `--branch v0.5.0` in the `git clone` command.
 
 ```powershell
 git clone --branch v0.5.0 https://github.com/billchizhang/dsh-office-live.git dsh-office-live-0.5.0

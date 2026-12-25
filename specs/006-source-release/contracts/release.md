@@ -42,4 +42,5 @@ Fails when:
 - `NOTICE` does not name one of the five patches or a file that the fork adds to the editor.
 - A document links to a file or a picture that is not there, or the English README shows a picture that is not English.
 
-Before the tag, the entry of the change log says "not marked yet" in place of the date. The date comes in before the merge.
+Before the tag, the entry of the change log says "not marked yet" in place of the date, and a note at the clone commands says that
+there is no tag yet. The last pull request before the tag puts the date in and takes the notes out.

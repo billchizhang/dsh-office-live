@@ -22,7 +22,7 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 In the repository root, create the branch `006-source-release` from `main` after spec 005 is merged, and run `npm test` with Node.js 24
+- [X] T001 In the repository root, create the branch `006-source-release` from `main` after spec 005 is merged, and run `npm test` with Node.js 24. **Done** 2026-12-24, as in T001 of spec 003
 
 ---
 
@@ -71,8 +71,8 @@
 - [ ] T015 (owner) Ask the owner for permission to commit and to push the branch. Then run the checks of [the test contract](../001-credit-and-tests/contracts/ci.md) for this commit on the Mac and on the Windows x64 computer of the owner (D-O21)
 - [ ] T016 (owner) Before the pull request, do parts 1 to 5 of [quickstart.md](quickstart.md) from the pushed branch on the Windows x64 computer of the owner, from version 0.4.0 to 0.5.0 and back (SC-001, SC-002). The agent works there through a session that the owner starts (D-O22)
 - [ ] T017 (owner) Read `README.md` and answer the questions of part 6 of [quickstart.md](quickstart.md) from its text alone (SC-004, D-O17)
-- [ ] T018 Write the text of the pull request in a temporary file outside the repository, with the result of each gate of [contracts/release.md](contracts/release.md), the versions, and each gate that did not run. Set the date in both change logs
-- [ ] T019 (owner) Ask the owner for permission to open the pull request with `gh pr create --repo billchizhang/dsh-office-live`. The owner decides on the merge
+- [X] T018 Write the text of the pull request in a temporary file outside the repository, with the result of each gate of [contracts/release.md](contracts/release.md), the versions, and each gate that did not run. Set the date in both change logs. **Done** 2026-12-24. The date in the change logs comes with the tag
+- [X] T019 (owner) Ask the owner for permission to open the pull request with `gh pr create --repo billchizhang/dsh-office-live`. The owner decides on the merge. **Done** 2026-12-24: the owner told the agent to merge all branches into `main` of the fork. The checks on Windows did not run before the merge and stay open. They come before the tag (T021)
 - [ ] T020 After the merge, check that the merge commit has the same content as the commit that was tested (`git rev-parse <commit>^{tree}` gives the same value for both). If the content is different, run the gates of [contracts/release.md](contracts/release.md) again on the merge commit
 - [ ] T021 (owner) The owner sets the tag `v0.5.0` on this commit as in [contracts/release.md](contracts/release.md), or tells the agent to do it for this one version. The tag never moves (FR-001, FR-005) (depends on T020)
 

@@ -1,9 +1,9 @@
 <!-- Changed in 2026 by the fork billchizhang/dsh-office-live -->
+🌐 **[English](README.md)** | **[中文](README.zh.md)**
+
 # DSH MS Office Editor
 
 **[基于 DSH Office Live，原作者 jtliu0416](https://github.com/jtliu0416/dsh-office-live)**
-
-[English](README.md) · **中文**
 
 在 [DeepSeek Harness](https://deepseek.com/harness) 桌面端的右侧栏打开 Word、Excel 和 PowerPoint。你可以手动编辑，也可以让左侧对话中的 AI 修改同一份文件。AI 的修改会等你保留或放弃之后才写入原文件。
 
@@ -72,6 +72,8 @@
 **Mac**：请按[在 Mac 上从源码安装](docs/INSTALL.zh.md#在-mac-上从源码安装)操作，首次编译约 5 分钟。
 
 **Windows**：先启动一次 DSH 桌面应用，保存工作后从应用菜单完全退出。在 PowerShell 中执行以下命令。首次构建需要下载依赖并占用数 GB 磁盘空间。
+
+> **0.5.0 版本尚未创建标签。** 在此之前，请去掉 `git clone` 命令中的 `--branch v0.5.0`。
 
 ```powershell
 git clone --branch v0.5.0 https://github.com/billchizhang/dsh-office-live.git dsh-office-live-0.5.0

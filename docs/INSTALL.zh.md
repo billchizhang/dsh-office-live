@@ -95,6 +95,8 @@ rustc --version
 
 先进入可以长期保留此文件夹的位置，例如个人文件夹（`cd ~`）。不要使用由 iCloud 同步的文件夹。
 
+> **0.5.0 版本尚未创建标签。** 在此之前，请去掉 `git clone` 命令中的 `--branch v0.5.0`。
+
 ```sh
 git clone --branch v0.5.0 https://github.com/billchizhang/dsh-office-live.git dsh-office-live-0.5.0
 cd dsh-office-live-0.5.0
@@ -122,6 +124,8 @@ npm run desktop
 ## 从源码安装（Windows）
 
 在一个有写权限、路径简短的英文目录中执行。示例使用 `C:\Projects`，可换成自己的目录。
+
+> **0.5.0 版本尚未创建标签。** 在此之前，请去掉 `git clone` 命令中的 `--branch v0.5.0`。
 
 ```powershell
 New-Item -ItemType Directory -Force -Path C:\Projects
@@ -180,6 +184,8 @@ npm.cmd run desktop
 ### 升级到新版本
 
 **1.** 在旧文件夹旁边的新文件夹中获取并编译新版本。此时可以不退出 DSH，旧版本仍可使用。以下是 0.5.0 的命令。
+
+> **0.5.0 版本尚未创建标签。** 在此之前，请去掉 `git clone` 命令中的 `--branch v0.5.0`。
 
 Windows：
 

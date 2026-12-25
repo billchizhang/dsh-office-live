@@ -9,7 +9,7 @@ Read on 2026-12-23.
 - **Finding**: `setup` of version 0.4.0 compares only the GenOffice commit and the five patches. In a folder with the editor of
   0.5.0 it finds no difference. It puts back its own file for the selection and leaves the later changes of the fork in the
   editor source. The result is a mix of both versions that nobody tested.
-- **Decision**: One folder for each version, made with `git worktree`. To change the version: quit DeepSeek Harness, remove
+- **Decision**: One folder for each version, made with `git clone --branch <tag>` (B-006-3; first planned with `git worktree`). To change the version: quit DeepSeek Harness, remove
   the connection in the one folder, and connect the other one. The way back needs no new build.
 - **Cost**: Each folder has its own built editor and needs several GB. The guide says how to delete an old folder.
 - **Alternatives considered**: One folder and `git checkout` (needs a new build each time, and the way back has the problem

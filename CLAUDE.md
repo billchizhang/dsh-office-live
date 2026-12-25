@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A plugin for the DeepSeek Harness (DSH) desktop app that opens Word, Excel and PowerPoint files in the right sidebar, where the user and the conversation's AI edit the same file. The editor is GenOffice, an Electron app this repo pins, patches and runs as a local child process. Everything a user sees (panel, messages, commands, guides) is in English and in Chinese. Test names, comments, `CLAUDE.md` and `specs/` are in English.
+DSH MS Office Editor, a fork of DSH Office Live: a plugin for the DeepSeek Harness (DSH) desktop app that opens Word, Excel and PowerPoint files in the right sidebar, where the user and the conversation's AI edit the same file. The editor is GenOffice, an Electron app this repo pins, patches and runs as a local child process. Everything a user sees (panel, messages, commands, guides) is in English and in Chinese. Test names, comments, `CLAUDE.md` and `specs/` are in English.
 
 ## Commands
 
@@ -93,14 +93,15 @@ Templates are edited as OOXML directly, without the editor. `{{field}}` placehol
 
 - `upstream.json` pins the GenOffice commit and an ordered patch list with Git blob IDs and SHA-256 hashes. `desktop-engine.mjs` then makes string-anchored edits to GenOffice source and throws if the anchors are missing, so expect to revisit it when changing the pin. Its last step applies `word-blocks.patch`, the repair of tracked deletions and moves in Word, and copies `dsh-block-marks.ts` into the source. Run `npm run check:word` after a change of either. `setup` refuses to reuse a `.local/gen` built from different pins.
 - `engineRoot` picks the engine: `runtime/` if `release.json` exists (offline release), then `DSH_OFFICE_RUNTIME`, then `.local/gen`.
-- `desktop.mjs` edits `$DSH_HOME/profiles/desktop/package.json` (after a backup) and links the plugin into that profile's `node_modules`. It must preserve other plugins and their order, and refuses to replace a same-named plugin from another path.
+- `desktop.mjs` edits `$DSH_HOME/profiles/desktop/package.json` (after a backup) and links the plugin into that profile's `node_modules`. It must preserve other plugins and their order, and refuses to replace a same-named plugin from another path. It names the other folder and how to remove it.
 - `offline.mjs` is the installer inside the release ZIP. It runs on the bundled Electron, verifies each file against `release.json`, and installs side-by-side versions under `%LOCALAPPDATA%\DSH-Office-Live\versions`.
 
 Drafts, open reviews (`reviews/`), history, templates and `settings.json` live in `$DSH_HOME/data/dsh-office-live` (`DSH_HOME` defaults to `~/.dsh`).
 
 ## Project rules
 
-- When bumping the version, also update `clientInfo` in `host/runtime.js`, `docs/OFFLINE.txt`, `docs/INSTALL.md`, `README.md` and `CHANGELOG.md`, and the Chinese file next to each document (`README.zh.md`, `docs/OFFLINE.zh.txt` and so on), not just `package.json` and the lockfile. Never replace a published release under the same file name.
+- When bumping the version, also update `clientInfo` in `host/runtime.js`, `docs/INSTALL.md`, `README.md` and `CHANGELOG.md`, and the Chinese file next to each document, not just `package.json` and the lockfile. `test/release.test.js` names a place that is missing. `docs/OFFLINE.txt` and `docs/OFFLINE.zh.txt` are about the package of the first author and keep version 0.4.0. Never move or delete a version tag; a correction gets the next version.
+- The public name is "DSH MS Office Editor", with "based on DSH Office Live". The internal name `dsh-office-live` never changes, because settings, older versions and templates find their place through it.
 - Each document for users and contributors has an English file and a Chinese file with `.zh.` in its name. Change both, with the same facts. The Chinese text is the work of the first author; the English file says at its top that it is a translation.
 - Keep `.local/`, editor source and binaries, and real documents out of the repo. Use synthetic documents for tests and screenshots.
 - For changes to the desktop integration, state the DSH version and platform tested, and whether results came from a real model, a mock model or direct tool calls.

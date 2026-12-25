@@ -1,5 +1,6 @@
 // Changed in 2026 by the fork billchizhang/dsh-office-live
-import { readFile, writeFile, rename, unlink, symlink, realpath, lstat, mkdir } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
+import { readFile, writeFile, rename, unlink, symlink, readlink, realpath, lstat, mkdir } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -27,6 +28,20 @@ export function desktopProfile(manifest) {
   return { bundles, needsHost, enabled: bundles.includes(name) }
 }
 
+const missing = error => { if (error.code !== 'ENOENT') throw error }
+
+// The folder of a plugin with the same name that is not the one in `expected`, or nothing.
+async function otherFolder(link, stat, dependency, expected) {
+  if ((stat && !stat.isSymbolicLink()) || (dependency && !dependency.startsWith('link:'))) {
+    throw new Fault('desktop.copy', { place: stat && !stat.isSymbolicLink() ? link : dependency })
+  }
+  const real = await realpath(expected)
+  const others = []
+  if (stat && await realpath(link).catch(missing) !== real) others.push(resolve(dirname(link), await readlink(link)))
+  if (dependency && dependency !== 'link:' + expected.replaceAll('\\', '/')) others.push(resolve(dependency.slice(5)))
+  return others.find(folder => existsSync(folder)) || others[0]
+}
+
 // Keep the running Desktop's profile, plugin order and all unrelated settings.
 export async function installDesktop(home, remove = false, target = source, previous) {
   const profile = join(home, 'profiles', 'desktop')
@@ -38,13 +53,12 @@ export async function installDesktop(home, remove = false, target = source, prev
   const entry = 'link:' + target.replaceAll('\\', '/')
   const expected = previous || target
   const dependency = manifest.dependencies?.[name]
-  const stat = await lstat(link).catch(error => {
-    if (error.code !== 'ENOENT') throw error
-  })
-  if ((dependency && dependency !== 'link:' + expected.replaceAll('\\', '/')) ||
-      (stat && (!stat.isSymbolicLink() || await realpath(link) !== await realpath(expected)))) {
-    throw new Fault('desktop.same')
-  }
+  const stat = await lstat(link).catch(missing)
+  const folder = await otherFolder(link, stat, dependency, expected)
+  // The other folder removes its own connection. When it is gone, a removal from here is the only way.
+  if (folder && existsSync(folder)) throw new Fault(existsSync(join(folder, 'release.json')) ? 'desktop.package' : 'desktop.same', { folder })
+  if (folder && !remove) throw new Fault('desktop.gone', { folder })
+  const before = stat && resolve(dirname(link), await readlink(link))
   if (!remove) {
     await checkEngineFiles(engineRoot(target))
     if (stat && dependency === entry && enabled && !needsHost) return { changed: false, profile }
@@ -78,7 +92,7 @@ export async function installDesktop(home, remove = false, target = source, prev
     await rename(temp, file)
   } catch (error) {
     if (linked) await unlink(link)
-    if (detached) await symlink(expected, link, linkType)
+    if (detached) await symlink(before, link, linkType)
     throw error
   } finally {
     await unlink(temp).catch(() => {})

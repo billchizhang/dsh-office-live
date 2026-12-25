@@ -100,9 +100,18 @@ npm run check:licence
 | `scripts/language.mjs` | 确定命令行脚本的语言 |
 | `scripts/package-win.mjs`、`scripts/offline.mjs` | 构建离线发行包，并在本机校验、安装和切换版本 |
 
-## Windows x64 发布
+## 发布一个版本
 
-以下是原作者制作离线包的步骤。本分支不发布安装包。
+本分支的版本是 Git 历史中的一个标签和更新日志中的一个条目。本分支不发布安装包，也不发布已编译的编辑器。
+
+1. 在 `package.json`、`package-lock.json`、`host/runtime.js` 的 `clientInfo`、`README.md`、`docs/INSTALL.md`、`CHANGELOG.md` 以及各文档对应的中文文件中设置版本号。遗漏时 `test/release.test.js` 会指出位置。`docs/OFFLINE.zh.txt` 保留原作者离线包的版本号。
+2. 在 Apple 芯片的 Mac 和 Windows x64 电脑上，从全新的克隆运行测试、许可检查、`npm run check`、`npm run check:review` 和 `npm run check:word`。在每台电脑上按[升级和卸载](docs/INSTALL.zh.md#升级和卸载)从之前的版本升级到新版本、回退，再卸载，使用专门制作的测试文档。
+3. 在两个 README 的「已测试的版本」表格中写明系统、日期和测试内容。将两个更新日志中的「尚未标记」改为日期。
+4. 合并后，由维护者在合并提交上创建标签：`git tag -a v0.5.0 -m "DSH MS Office Editor 0.5.0"`，再运行 `git push origin v0.5.0`。标签不移动也不删除，更正使用下一个版本号。
+
+## 原作者的离线包
+
+以下是原作者制作 Windows x64 离线包的步骤。本分支不发布安装包。
 
 1. 在干净的 Windows x64 构建环境中按安装指南执行 `npm.cmd run setup`，确认上游版本和本次插件版本号。
 2. 执行 `npm.cmd test`、`npm.cmd run check` 和 `npm.cmd run package:win`。打包脚本会为原生组件重映射构建路径，收集第三方许可并生成逐文件校验清单。首次编译可能需要下载 Rust 依赖。

@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Office Co-editing",
-    "description": "Open Word, Excel, and PowerPoint files in the right sidebar of the desktop app, and let the AI change the current document directly."
+    "title": "DSH MS Office Editor",
+    "description": "Based on DSH Office Live. Open Word, Excel, and PowerPoint files in the right sidebar of the desktop app, and let the AI change the current document. You keep or discard its changes before they are saved."
   }
 }

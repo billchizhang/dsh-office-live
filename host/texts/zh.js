@@ -148,7 +148,10 @@ export default {
   'check.none': '未检测到有效的 DSH 桌面配置，请在安装插件前先打开一次桌面应用。',
 
   'desktop.none': '未找到 DeepSeek Harness 桌面配置，请先启动一次桌面客户端。',
-  'desktop.same': '桌面端存在同名插件，请核对其路径。未覆盖已有插件。',
+  'desktop.same': '桌面端已接入另一个文件夹中的 Office 插件：{folder}。未做任何更改。如需改用当前文件夹，请退出桌面客户端，在那个文件夹中运行 "npm run remove:desktop"，再重新运行此命令。',
+  'desktop.package': '桌面端已接入离线包中的 Office 插件：{folder}。未做任何更改。如需改用当前文件夹，请退出桌面客户端，运行该文件夹中的 uninstall.cmd，再重新运行此命令。',
+  'desktop.gone': '桌面端接入的 Office 插件文件夹已不存在：{folder}。未做任何更改。请先在当前文件夹中运行 "npm run remove:desktop"，再重新运行此命令。',
+  'desktop.copy': '桌面端存在同名插件，但不是链接的文件夹：{place}。未做任何更改。请按安装时的方式将其移除，再重新运行此命令。',
   'desktop.updated': '配置已由桌面端更新，请重新执行。',
   'desktop.removed': 'Office 桌面插件已移除。',
   'desktop.installed': 'Office 已接入 DeepSeek Harness 桌面客户端。',

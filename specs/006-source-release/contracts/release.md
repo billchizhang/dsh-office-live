@@ -39,3 +39,7 @@ Fails when:
 - The internal name `dsh-office-live` changed in `package.json`, the host part, or the panel.
 - A link to the first author is not one of the permitted kinds.
 - A README file does not have the sentences about source code only, support, and the open tool port.
+- `NOTICE` does not name one of the five patches or a file that the fork adds to the editor.
+- A document links to a file or a picture that is not there, or the English README shows a picture that is not English.
+
+Before the tag, the entry of the change log says "not marked yet" in place of the date. The date comes in before the merge.

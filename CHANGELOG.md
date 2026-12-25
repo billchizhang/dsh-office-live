@@ -3,7 +3,40 @@
 
 [Chinese (中文)](CHANGELOG.zh.md)
 
-*This page is a translation of the [Chinese change log](CHANGELOG.zh.md) by jtliu0416. Both versions below are releases of jtliu0416. The fork has no release of its own yet.*
+**Up to 0.4.0, this is the work of the first author, jtliu0416, under the name DSH Office Live. From 0.5.0 on, it is the work of the fork billchizhang/dsh-office-live, under the name DSH MS Office Editor.** The entries up to 0.4.0 are translations of the [Chinese change log](CHANGELOG.zh.md) by jtliu0416.
+
+## v0.5.0 · not marked yet
+
+The first version of the fork. It has source code only and no package. To install it, or to change from an older version, see the [installation guide](docs/INSTALL.md#update-and-remove).
+
+### Changes
+
+- **Review of agent changes in Word, Excel, and PowerPoint:** Changes of the AI go into a working copy first. The panel lists them, and you keep or discard each one. The original file changes only after the last decision. A switch in the panel turns this off. See [Review the changes of the AI](README.md#review-the-changes-of-the-ai).
+- **macOS on Apple silicon:** The plugin and the editor build and run on a Mac. A saved file keeps its access rights and its Finder tags.
+- **English and Chinese:** The panel, the messages, and the commands follow the language of DSH or of the system. The documents are in both languages.
+- **Repair for Word:** Deleted and moved paragraphs and tables can be accepted and rejected again. Version 0.4.0 can save a damaged file in this case. The fault is in GenOffice, and the build repairs it.
+- **New public name:** DSH MS Office Editor. The internal name `dsh-office-live` stays, so your settings, older versions, and templates still work.
+- **Connection to the desktop app:** When another folder is connected already, `npm run desktop` names it and says how to remove it.
+
+### Versions
+
+| Part | Version |
+| --- | --- |
+| GenOffice | Commit `2a1735db2d38ed5220acab51a2d4e890f4ff9d65`, the same as in 0.4.0, with the same five patches and the changes that [NOTICE](NOTICE) names |
+| DeepSeek Harness | 0.3.0-rc.4, tested on the Mac with the real model DeepSeek-V4.1-Flash |
+| macOS | 27.2.1 on Apple silicon. The saved files were opened in Microsoft Word and Excel 16.118 and PowerPoint 16.115.3 |
+| Windows x64 | Not tested yet |
+
+What ran is in [Tested versions](README.md#tested-versions).
+
+### Known limits
+
+- A version before 0.5.0 does not know reviews. Finish your open reviews before you go back.
+- The tool port of the editor has no password.
+- In PowerPoint, you keep or discard a full step of the AI, and not a single element.
+- A change that the AI makes with a command or a script is not in the review.
+
+For all limits, see the [README](README.md#known-limits).
 
 ## v0.4.0 · 2026-12-18
 

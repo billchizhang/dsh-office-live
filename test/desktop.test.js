@@ -1,13 +1,14 @@
 // Changed in 2026 by the fork billchizhang/dsh-office-live
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, mkdir, readFile, writeFile, rm, realpath } from 'node:fs/promises'
+import { mkdtemp, mkdir, readdir, readFile, writeFile, rm, realpath, rename } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { checkEngineFiles, requiredFiles } from '../scripts/engine-files.mjs'
 import { installDesktop } from '../scripts/desktop.mjs'
 import { prepareDesktopEngine, prepareExcelEngine, prepareSlidesEngine, prepareWordEngine } from '../scripts/desktop-engine.mjs'
 import { engineRoot } from '../host/runtime.js'
+import { explain } from '../host/texts.js'
 
 // A made-up editor: the files that the check asks for, with the words that it looks for.
 const main = 'apps/shell/out/main/index.js'
@@ -96,6 +97,52 @@ test('When the desktop host is missing, an installation restores it and Office, 
   assert.equal(await readFile(path, 'utf8'), wrong)
 })
 
+test('When another folder is connected, the message names it and how to remove it, and nothing changes', async t => {
+  const home = await temp(t)
+  const profile = join(home, 'profiles/desktop')
+  const file = join(profile, 'package.json')
+  const link = join(profile, 'node_modules/dsh-office-live')
+  const [first, second] = [join(home, 'first author'), join(home, 'fork')]
+  for (const dir of [first, second]) for (const [part, text] of Object.entries({ 'release.json': '{}', ...Object.fromEntries(Object.entries(editor).map(([part, text]) => ['runtime/' + part, text])) })) {
+    await mkdir(dirname(join(dir, part)), { recursive: true })
+    await writeFile(join(dir, part), text)
+  }
+  const original = JSON.stringify({ dependencies: { other: '1' }, dsh: { profile: { bundles: ['@deepseek-ai/dsh-desktop-host', 'other'] } } })
+  await mkdir(profile, { recursive: true })
+  await writeFile(file, original)
+  await installDesktop(home, false, first)
+  const state = async () => [await readFile(file, 'utf8'), (await readdir(profile)).sort()]
+  const before = await state()
+  const refused = async (key, command, remove) => {
+    const error = await installDesktop(home, remove, second).then(() => assert.fail('it was replaced'), error => error)
+    assert.equal(error.key, key)
+    for (const language of ['en', 'zh']) {
+      const text = explain(error, language)
+      assert.ok(text.includes(first) && text.includes(command), text)
+    }
+  }
+  for (const remove of [false, true]) await refused('desktop.package', 'uninstall.cmd', remove)
+  await rm(join(first, 'release.json'))
+  for (const remove of [false, true]) await refused('desktop.same', 'npm run remove:desktop', remove)
+  assert.deepEqual(await state(), before)
+  assert.equal(await realpath(link), await realpath(first))
+
+  // The folder was deleted or moved, so its own command cannot run any more.
+  await rename(first, first + ' moved')
+  await refused('desktop.gone', 'npm run remove:desktop')
+  assert.deepEqual(await state(), before)
+  assert.equal((await installDesktop(home, true, second)).changed, true)
+  assert.deepEqual(JSON.parse(await readFile(file, 'utf8')), JSON.parse(original))
+  await installDesktop(home, false, second)
+  assert.equal(await realpath(link), await realpath(second))
+
+  // A plugin that is not a link belongs to somebody else. It is never removed.
+  await installDesktop(home, true, second)
+  await mkdir(link, { recursive: true })
+  for (const remove of [false, true]) await assert.rejects(installDesktop(home, remove, second), { key: 'desktop.copy' })
+  assert.deepEqual(await readdir(join(profile, 'node_modules')), ['dsh-office-live'])
+})
+
 test('Only the desktop app gets a partitioned cookie, and a second build changes nothing again', async t => {
   const root = await temp(t)
   const dir = join(root, 'apps/shell/src/web')
@@ -131,7 +178,7 @@ test('An offline package uses its own editor first, and can be updated, set back
     }
   }
   await installDesktop(home, false, old)
-  await assert.rejects(installDesktop(home, false, next), { key: 'desktop.same' })
+  await assert.rejects(installDesktop(home, false, next), { key: 'desktop.package' })
   await installDesktop(home, false, next, old)
   assert.equal(await realpath(link), await realpath(next))
   await installDesktop(home, false, old, next)

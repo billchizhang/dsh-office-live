@@ -89,6 +89,14 @@ const excel = [
     'return () => window.clearInterval(id)', place => 'crashCopy.tick = tick\n    ' + place]
 ]
 
+// The frames of the review. The first place is the check of the window and the origin of each message.
+const slides = [
+  ['host-bridge.ts', 'takeReview', 'if (event.source !== window.parent || event.origin !== origin) return',
+    place => place + '\n      if (takeReview(event.data)) return'],
+  ['App.tsx', 'ReviewFrames', '{hostAi.busy && hostAi.busy.slide === current && (',
+    place => '<ReviewFrames slides={slides} current={current} zoom={zoom} stage={stageRelRef} show={selectThumb} />\n\n      ' + place]
+]
+
 export function prepareExcelEngine(root) {
   // `Runtime.crashCopy` looks for the crash copy at this place.
   const main = readFileSync(join(root, 'apps/sheets/src/main/sheets-main.ts'), 'utf8')
@@ -96,6 +104,10 @@ export function prepareExcelEngine(root) {
     if (!main.includes(part)) throw new Fault('setup.excel', { file: 'sheets-main.ts' })
   }
   connect(join(root, 'apps/sheets/src/renderer'), 'dsh-review-sheets.tsx', excel, 'setup.excel')
+}
+
+export function prepareSlidesEngine(root) {
+  connect(join(root, 'apps/slides/src/renderer'), 'dsh-review-slides.tsx', slides, 'setup.slides')
 }
 
 function connect(dir, part, places, key) {

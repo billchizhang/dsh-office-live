@@ -68,13 +68,14 @@ Documents belong to a session: look them up with `store.get(session, id)` or `re
 
 ### Review of agent changes (`host/review.js`)
 
-In Word and Excel, an agent change stays in the draft until the user decides. `doc.review` is the open review; `Reviews` writes it to `reviews/<key>/review.json` together with a copy of the draft. The full rules are in `specs/004-word-excel-review/`.
+An agent change stays in the draft until the user decides. `doc.review` is the open review; `Reviews` writes it to `reviews/<key>/review.json` together with a copy of the draft. The full rules are in `specs/004-word-excel-review/` and, for PowerPoint, in `specs/005-powerpoint-review/`.
 
 - While a review is open, `Documents.write` saves only the draft. After the last decision, `finish` archives the original and saves the result, or writes nothing when all is discarded and the user made no edit. Each path that can write the original has a test in `test/review.test.js`; the table at its top names them. A new path needs one too.
 - `review.change` wraps each agent call: it makes a copy, runs the call, and asks the editor for the changes. A single change has an old value (Excel) or a tracked change (Word). Everything else, and every unknown kind, is one batch that goes back with the copy.
 - The editor part is `scripts/dsh-review-docs.ts` and `scripts/dsh-review-sheets.tsx`, reached with the tool `dsh_review`. The agent cannot call it: `host/tools.js` refuses it, and also accept, reject, and save in an open review.
+- In PowerPoint, each agent call is one batch. The editor names no changes, so the host compares the file from before and after the call: `host/deck.js` finds the changed slides and elements and puts single slides back, and `host/slides.js` decides which batches belong together. `scripts/dsh-review-slides.tsx` only draws the frames, with messages from the panel and no tool.
 - `review.json` names the draft that belongs to it, and only this pair counts after a stop. Excel takes the draft from the crash copy of the editor, because a normal save loads the workbook again while the user types.
-- The switch is in `settings.json`, on by default. With the switch off, `store.edit` saves directly as in version 0.4.0. PowerPoint always does.
+- The switch is in `settings.json`, on by default. With the switch off, `store.edit` saves directly as in version 0.4.0.
 
 ### Three ways the AI edits
 

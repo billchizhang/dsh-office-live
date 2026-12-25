@@ -152,9 +152,43 @@ window.__ModuleLoader__.load({
         'batch.versions': 'The present content is kept under "Versions".',
         'batch.back': 'The change was discarded. The file has the content from before it.',
 
+        'slide.title.one': 'Slide',
+        'slide.title.other': 'Slides',
+        'slide.goto': 'Go to slide {place}',
+        'slide.elements.one': '{count} changed element',
+        'slide.elements.other': '{count} changed elements',
+        'slide.new.one': 'New slide: {list}',
+        'slide.new.other': 'New slides: {list}',
+        'slide.deleted.one': 'Deleted slide: {list}',
+        'slide.deleted.other': 'Deleted slides: {list}',
+        'slide.gone.one': 'Deleted element: {list}',
+        'slide.gone.other': 'Deleted elements: {list}',
+        'slide.notes.one': 'Notes: slide {list}',
+        'slide.notes.other': 'Notes: slides {list}',
+        'slide.settings.one': 'Background, layout, animation, or other settings: slide {list}',
+        'slide.settings.other': 'Background, layout, animation, or other settings: slides {list}',
+        'slide.order': 'New order of the slides',
+        'slide.layout': 'Layout',
+        'slide.theme': 'Theme',
+        'slide.master': 'Master',
+        'slide.used.one': '{kind} (on {count} slide)',
+        'slide.used.other': '{kind} (on {count} slides)',
+        'slide.size': 'Slide size',
+        'slide.fonts': 'Fonts in the file',
+        'slide.sections': 'Sections',
+        'slide.file': 'Full presentation, because its slides cannot be compared one by one',
+        'slide.frame': 'Agent change {number}',
+        'slide.question': 'Discard this? The slides go back to the content from before the change. This also goes away:',
+        'slide.later': '• Agent change {number}: {place}',
+        'slide.keptlater': '• Agent change {number}, which you kept: {place}',
+        'slide.edits.one': '• Your edits on slide {list}',
+        'slide.edits.other': '• Your edits on slides {list}',
+        'slide.yourorder': '• Your changes to the order or the sections of the slides',
+        'slide.alledits': '• All that you edited after it',
+        'slide.back': 'The change was discarded. The other slides are as they were.',
+
         'switch.review': 'Review agent changes before saving',
         'switch.stays': 'The open review stays until you decide. After that, changes of the agent save directly.',
-        'switch.slides': 'Agent changes in PowerPoint save directly',
 
         'conflict.text': 'The original file has changed outside the panel. Your current edits are still here.',
         'conflict.copy': 'Save a copy',
@@ -180,6 +214,8 @@ window.__ModuleLoader__.load({
         'quick.cells.other': 'Changed {count} cells and saved the file{skipped}.',
         'quick.held.one': 'Changed {count} cell{skipped}. The original file waits for the review.',
         'quick.held.other': 'Changed {count} cells{skipped}. The original file waits for the review.',
+        'quick.heldboxes.one': 'Changed {count} text box{skipped}. The original file waits for the review.',
+        'quick.heldboxes.other': 'Changed {count} text boxes{skipped}. The original file waits for the review.',
         'quick.boxes.one': 'Changed {count} text box and saved the file{skipped}.',
         'quick.boxes.other': 'Changed {count} text boxes and saved the file{skipped}.',
         'quick.skipped.one': ', {count} item was skipped',
@@ -350,9 +386,43 @@ window.__ModuleLoader__.load({
         'batch.versions': '当前内容将先存入历史版本。',
         'batch.back': '已放弃这处修改。文件内容与修改之前相同。',
 
+        'slide.title.one': '幻灯片',
+        'slide.title.other': '幻灯片',
+        'slide.goto': '转到幻灯片 {place}',
+        'slide.elements.one': '{count} 个元素有修改',
+        'slide.elements.other': '{count} 个元素有修改',
+        'slide.new.one': '新增幻灯片：{list}',
+        'slide.new.other': '新增幻灯片：{list}',
+        'slide.deleted.one': '已删除幻灯片：{list}',
+        'slide.deleted.other': '已删除幻灯片：{list}',
+        'slide.gone.one': '已删除元素：{list}',
+        'slide.gone.other': '已删除元素：{list}',
+        'slide.notes.one': '备注：幻灯片 {list}',
+        'slide.notes.other': '备注：幻灯片 {list}',
+        'slide.settings.one': '背景、版式、动画或其他设置：幻灯片 {list}',
+        'slide.settings.other': '背景、版式、动画或其他设置：幻灯片 {list}',
+        'slide.order': '幻灯片的新顺序',
+        'slide.layout': '版式',
+        'slide.theme': '主题',
+        'slide.master': '母版',
+        'slide.used.one': '{kind}（用于 {count} 张幻灯片）',
+        'slide.used.other': '{kind}（用于 {count} 张幻灯片）',
+        'slide.size': '幻灯片大小',
+        'slide.fonts': '文件中的字体',
+        'slide.sections': '节',
+        'slide.file': '整份演示文稿，无法逐页比较',
+        'slide.frame': 'AI 修改 {number}',
+        'slide.question': '放弃这处修改？这些幻灯片将恢复到修改之前的内容。以下内容也会一并移除：',
+        'slide.later': '• AI 修改 {number}：{place}',
+        'slide.keptlater': '• AI 修改 {number}（你已保留）：{place}',
+        'slide.edits.one': '• 你在幻灯片 {list} 上的编辑',
+        'slide.edits.other': '• 你在幻灯片 {list} 上的编辑',
+        'slide.yourorder': '• 你对幻灯片顺序或节的调整',
+        'slide.alledits': '• 你在这之后的全部编辑',
+        'slide.back': '已放弃这处修改。其他幻灯片保持不变。',
+
         'switch.review': '保存前审阅 AI 的修改',
         'switch.stays': '当前审阅会保留，直到你处理完毕。之后 AI 的修改会直接保存。',
-        'switch.slides': 'AI 对 PPT 的修改会直接保存',
 
         'conflict.text': '原文件已在外部更改，当前编辑内容仍保留。',
         'conflict.copy': '另存副本',
@@ -378,6 +448,8 @@ window.__ModuleLoader__.load({
         'quick.cells.other': '已修改 {count} 个单元格并保存{skipped}。',
         'quick.held.one': '已修改 {count} 个单元格{skipped}。原文件将在审阅完成后更新。',
         'quick.held.other': '已修改 {count} 个单元格{skipped}。原文件将在审阅完成后更新。',
+        'quick.heldboxes.one': '已修改 {count} 个文本框{skipped}。原文件将在审阅完成后更新。',
+        'quick.heldboxes.other': '已修改 {count} 个文本框{skipped}。原文件将在审阅完成后更新。',
         'quick.boxes.one': '已修改 {count} 个文本框并保存{skipped}。',
         'quick.boxes.other': '已修改 {count} 个文本框并保存{skipped}。',
         'quick.skipped.one': '，跳过 {count} 项',
@@ -506,6 +578,7 @@ window.__ModuleLoader__.load({
       '.dso .label{font-size:12px;opacity:.72}.dso .banner{background:var(--hover);padding:9px 14px;overflow-wrap:anywhere;display:flex;align-items:center;gap:6px;flex-wrap:wrap}',
       '.dso .review{display:flex;flex-direction:column;max-height:45%;min-height:0;flex:none;border-bottom:1px solid var(--line)}.dso .review .bar{min-height:0;border:0}.dso .review ul{list-style:none;margin:0;padding:0 6px;overflow:auto;min-height:0}',
       '.dso .review li{padding:4px 8px 7px;border-top:1px solid var(--line)}.dso .review li[aria-current]{background:var(--hover);box-shadow:inset 3px 0 #b45309}.dso .review li>div{display:flex;align-items:baseline;gap:8px}.dso .review li button{color:#4575dc}.dso .review .label:not(.cut){flex:none}.dso .review li .label:first-child{min-width:2.4em}',
+      '.dso .review .slide{display:inline;margin:0 -3px;padding:0 3px;font-weight:600;text-decoration:underline;text-underline-offset:2px}',
       '.dso .review .kind{flex:1;min-width:0;overflow-wrap:anywhere}.dso .review p{margin:0;overflow-wrap:anywhere}',
       '.dso .review .text{min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}',
       '.dso .foot{display:flex;margin-top:auto;align-items:center;gap:7px;padding:6px 10px;border-top:1px solid var(--line);font-size:12px;flex:none}.dso .foot input{margin:0;flex:none}.dso label.foot{cursor:pointer}',
@@ -653,6 +726,55 @@ window.__ModuleLoader__.load({
       texts ? many('batch.typed', texts) : t('batch.question'), edits && t('batch.edits'), changes && many('batch.changes', changes),
       decisions && many('batch.decisions', decisions), t('batch.versions')
     ].filter(Boolean).join('\n')
+    // PowerPoint: the words for each change of a line that has no frame in the editor.
+    const wholes = {
+      layout: 'slide.layout', theme: 'slide.theme', master: 'slide.master',
+      size: 'slide.size', fonts: 'slide.fonts', sections: 'slide.sections', file: 'slide.file'
+    }
+    // Four or more slides in a row are one range, because a new theme can change hundreds of them.
+    const runsOf = slides => slides.reduce((runs, slide) => {
+      const last = runs.at(-1)?.at(-1)
+      if (last?.place === slide.place - 1 && (last.index === undefined) === (slide.index === undefined)) runs.at(-1).push(slide)
+      else runs.push([slide])
+      return runs
+    }, []).flatMap(run => run.length > 3 ? [run] : run.map(slide => [slide]))
+    const nameOf = run => run[0].place + (run.length > 1 ? '–' + run.at(-1).place : '')
+    const placesOf = slides => runsOf(slides).map(nameOf).join(', ')
+    function wordsOf({ slides, order, shared, other }) {
+      const elements = slides.flatMap(slide => slide.elements).length
+      const gone = slides.flatMap(({ gone }) => gone).map(name => name || t('review.object'))
+      const used = kind => new Set(shared.filter(part => part.kind === kind).flatMap(part => part.slides)).size
+      const listed = (is, text) => { const some = slides.filter(is); return some.length > 0 && text(some.length, { list: placesOf(some) }) }
+      return [
+        elements > 0 && many('slide.elements', elements),
+        listed(({ state }) => state === 'new', (count, values) => many('slide.new', count, values)),
+        listed(({ state }) => state === 'deleted', (count, values) => many('slide.deleted', count, values)),
+        gone.length > 0 && many('slide.gone', gone.length, { list: gone.slice(0, 8).join(', ') + (gone.length > 8 ? ' +' + (gone.length - 8) : '') }),
+        listed(({ notes }) => notes, (count, values) => many('slide.notes', count, values)),
+        listed(({ slide }) => slide, (count, values) => many('slide.settings', count, values)),
+        order && t('slide.order'),
+        ...[...new Set(shared.map(({ kind }) => kind))].map(kind => used(kind) ? many('slide.used', used(kind), { kind: t(wholes[kind]) }) : t(wholes[kind])),
+        ...new Set(other.map(kind => t(wholes[kind] || 'kind.any')))
+      ].filter(Boolean)
+    }
+    const titleOf = line => line.slides.length ? many('slide.title', line.slides.length) + ' ' + placesOf(line.slides) : wordsOf(line).join(' · ')
+    const slideQuestion = ({ edits, slides, order, calls }, lines) => [
+      t('slide.question'),
+      ...(calls.length > 8 ? [many('batch.changes', calls.length)] : lines.filter(line => calls.includes(line.id))
+        .map(line => t(line.state === 'kept' ? 'slide.keptlater' : 'slide.later', { number: line.call, place: titleOf(line) }))),
+      slides.length > 0 && many('slide.edits', slides.length, { list: placesOf(slides.map(place => ({ place }))) }),
+      order && t('slide.yourorder'), edits && t('slide.alledits'), t('batch.versions')
+    ].filter(Boolean).join('\n')
+    // The number of a slide goes to it. A deleted slide has no place in the editor.
+    function Slides({ line, go }) {
+      if (!line.slides.length) return h('strong', { className: 'kind' }, line.call + '. ' + titleOf(line))
+      const number = run => button(nameOf(run), event => {
+        event.stopPropagation()
+        go(line, run[0])
+      }, { className: 'slide', title: t('slide.goto', { place: run[0].place }) })
+      return h('strong', { className: 'kind' }, line.call + '. ' + many('slide.title', line.slides.length), ' ', runsOf(line.slides).map((run, i) => (
+        h(React.Fragment, { key: i }, i > 0 && ', ', run[0].index === undefined ? nameOf(run) : number(run)))))
+    }
     function Batch({ line, word }) {
       const is = kind => line.kinds.includes(kind)
       const note = word && t(is('protected') ? 'batch.protected' : line.count ? 'batch.somemarks' : 'batch.nomark')
@@ -665,7 +787,7 @@ window.__ModuleLoader__.load({
       footnote: 'kind.footnote', endnote: 'kind.endnote', chart: 'kind.chart', table: 'kind.table', filter: 'kind.filter', protected: 'kind.protected'
     }
 
-    function Review({ lines, word, selected, here, busy, select, pick, decide }) {
+    function Review({ lines, word, selected, here, busy, select, pick, decide, go }) {
       const at = Math.max(0, lines.findIndex(line => line.id === selected))
       function keys(event) {
         if (event.ctrlKey || event.metaKey || event.altKey) return
@@ -694,19 +816,28 @@ window.__ModuleLoader__.load({
       const sides = line => word && line.old === line.new ? [value(line.moved ? 'review.now' : 'kind.format', line.new)]
         : [value('review.was', line.old), value('review.now', line.new),
             word && line.edited && line.state === 'open' && h('p', { className: 'label' }, t('review.typed'))]
+      const title = line => {
+        if (line.slides) return h(Slides, { line, go })
+        if (!line.batch) return h('strong', null, place(line))
+        return h('strong', { className: 'kind' }, line.kinds.map(kind => t(kinds[kind] || (word ? 'kind.object' : 'kind.any'))).join(t('list.semicolon')))
+      }
+      const content = line => {
+        // With no slide, the title has these words.
+        if (line.slides) return line.slides.length > 0 && h('p', { className: 'label' }, wordsOf(line).join(' · '))
+        return line.batch ? h(Batch, { line, word }) : sides(line)
+      }
       return h('section', { className: 'review', 'aria-label': many('review.title', lines.length) },
         h('div', { className: 'bar' }, h('strong', { className: 'cut' }, many('review.title', lines.length))),
         h('ul', { onKeyDown: keys }, lines.map((line, i) => h('li', {
           key: line.id, ref: line.id === selected ? here : undefined, tabIndex: i === at ? 0 : -1,
           'aria-current': line.id === selected ? 'true' : undefined, onFocus: () => select(line.id), onClick: () => pick(line)
         },
-          h('div', null, line.batch ? h('strong', { className: 'kind' }, line.kinds.map(kind => t(kinds[kind] || (word ? 'kind.object' : 'kind.any'))).join(t('list.semicolon')))
-            : h('strong', null, place(line)),
+          h('div', null, title(line),
             !line.batch && h('span', { className: 'cut label', title: line.sheet }, line.sheet || ''),
             line.state === 'open'
               ? h(React.Fragment, null, choice('review.keep', 'K', 'keep', line), choice('review.discard', 'D', 'discard', line))
               : h('span', { className: 'label' }, t(decided[line.state]))),
-          line.batch ? h(Batch, { line, word }) : sides(line)))),
+          content(line)))),
         h('div', { className: 'bar' }, h('span', { className: 'cut' }),
           button(t('review.discardall'), () => decide('discard'), { disabled: busy }),
           button(t('review.keepall'), () => decide('keep'), { disabled: busy })))
@@ -817,7 +948,24 @@ window.__ModuleLoader__.load({
         if (now.current.focus && window.document?.activeElement !== frame.current) line.focus({ preventScroll: true })
         now.current.focus = false
       }, [selected, lines])
-      useEffect(() => { boxTexts() }, [active])
+      // A list also says where the slides are now. So a new language needs a new list, and an older one is not sent again.
+      useEffect(() => {
+        boxTexts()
+        if (doc?.kind === 'slides' && now.current.reviewing === 'open') void loadReview()
+      }, [active])
+      useEffect(() => {
+        if (doc?.kind !== 'slides' || !lines) return
+        const open = inReview ? lines.changes.filter(line => line.state === 'open') : []
+        const frames = open.flatMap(line => line.slides.map(({ index, elements, state, slide }) => (
+          { index, elements, whole: state === 'new' || (slide && !elements.length), label: t('slide.frame', { number: line.call }) })))
+        send({ type: 'dsh:review-frames', slides: frames.filter(({ index, elements, whole }) => index !== undefined && (elements.length || whole)) })
+      }, [lines, inReview])
+      const send = data => frame.current?.contentWindow?.postMessage(data, doc.origin)
+      const goto = slide => { if (slide) send({ type: 'dsh:review-goto', index: slide.index }) }
+      function go(line, slide) {
+        select(line.id)
+        goto(slide)
+      }
       function boxTexts() {
         if (doc?.kind !== 'sheets') return
         frame.current?.contentWindow?.postMessage({ type: 'dsh:review-texts', was: t('review.was'), empty: t('review.empty'),
@@ -851,6 +999,7 @@ window.__ModuleLoader__.load({
       async function pick(line) {
         const { current } = now
         current.focus = true
+        if (line.slides) return go(line, line.slides.find(({ index }) => index !== undefined))
         select(line.id)
         current.wanted = line.state === 'open' && line.id
         if (current.showing) return
@@ -881,13 +1030,15 @@ window.__ModuleLoader__.load({
           let answer = await api(sessionId, 'decide', { id: doc.id, decision, ...choice })
           // The host does nothing before the user said yes to exactly this question.
           while (answer.confirm) {
-            if (!window.confirm(question(answer.confirm))) return
+            if (!window.confirm(doc.kind === 'slides' ? slideQuestion(answer.confirm, current.lines.changes) : question(answer.confirm))) return
             answer = await api(sessionId, 'decide', { id: doc.id, decision, ...choice, confirmed: answer.confirm })
           }
           const { saved, unchanged, conflict, changed, reopen, rest: next, ...review } = answer
           if (reopen) {
             again.current = next.length ? next : null
-            afterSwitch.current = () => t('batch.back')
+            // The new page starts with the first slide.
+            current.slide = line?.slides?.find(({ index }) => index !== undefined)
+            afterSwitch.current = saved ? finished : () => t(doc.kind === 'slides' ? 'slide.back' : 'batch.back')
             return refresh(x => x + 1)
           }
           if (unchanged) {
@@ -986,6 +1137,8 @@ window.__ModuleLoader__.load({
             case 'genoffice:ready':
               fail()
               boxTexts()
+              goto(now.current.slide)
+              now.current.slide = null
               if (now.current.reviewing === 'open') void loadReview()
               return
             case 'dsh:review-changed': return void loadReview()
@@ -1020,6 +1173,7 @@ window.__ModuleLoader__.load({
               finishPolish(() => {
                 if (!result.changed) return t('notice.same')
                 const skipped = result.skipped ? many('quick.skipped', result.skipped) : ''
+                if (result.held && doc.kind === 'slides') return many('quick.heldboxes', result.changed, { skipped })
                 if (result.held) return many('quick.held', result.changed, { skipped })
                 return doc.kind === 'sheets' ? many('quick.cells', result.changed, { skipped }) : many('quick.boxes', result.changed, { skipped })
               })
@@ -1108,7 +1262,7 @@ window.__ModuleLoader__.load({
           button(t('conflict.load'), () => {
             if (window.confirm(t(reviewed ? 'review.replace' : 'conflict.replace'))) void changeVersion('reload', status.external, undefined, reviewed || undefined)
           })),
-        inReview && !!lines?.changes.length && h(Review, { lines: lines.changes, word: doc?.kind === 'docs', selected, here, busy, select, pick, decide }),
+        inReview && !!lines?.changes.length && h(Review, { lines: lines.changes, word: doc?.kind === 'docs', selected, here, busy, select, pick, decide, go }),
         error && h('div', { className: 'banner alert', role: 'alert' }, h('span', null, error.text()),
           stuck.test(error.key) ? button(t('review.original'), leave) : button(t('editor.reconnect'), () => refresh(x => x + 1))),
         notice && h('div', { className: 'banner', role: 'status' }, h('span', null, notice.text()), button(t('notice.close'), () => tell())),
@@ -1116,8 +1270,7 @@ window.__ModuleLoader__.load({
           sandbox: 'allow-scripts allow-same-origin allow-forms allow-modals allow-downloads',
           allow: 'clipboard-read; clipboard-write; fullscreen; local-fonts' })
           : !error && h('div', { className: 'empty' }, t('editor.starting')),
-        ext(path) === 'pptx' ? h('div', { className: 'foot label' }, t('switch.slides'))
-          : h(Switch, { sessionId, visible, problem, changed: review => tell(!review && inReview ? () => t('switch.stays') : null) }))
+        h(Switch, { sessionId, visible, problem, changed: review => tell(!review && inReview ? () => t('switch.stays') : null) }))
     }
 
     return {

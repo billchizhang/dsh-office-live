@@ -2,8 +2,10 @@
 import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { basename, dirname, extname, join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
+import { fingerprint } from './deck.js'
 import { digest } from './history.js'
 import { privateFolder } from './platform.js'
+import { batchOf, fullCall, isDeckFault, laterEdits, look, present as presentSlides, withDependents, without } from './slides.js'
 import { Fault } from './texts.js'
 
 const format = 1
@@ -14,8 +16,8 @@ const decisions = new Map([['keep', 'kept'], ['discard', 'discarded']])
 // changes with other cells, and the shown text with the format, so they do not count.
 const content = side => side?.formula ? { formula: side.formula } : side?.value ?? side?.text ?? side
 const same = (a, b) => isDeepStrictEqual(content(a), content(b))
-const seen = ({ sheet, cell, block, old, new: now, kinds, cells }) =>
-  digest(JSON.stringify([sheet, cell, block, content(old), content(now), kinds, cells?.length])).slice(0, 16)
+const seen = ({ sheet, cell, block, old, new: now, kinds, cells, slides, order, shared, other }) => digest(JSON.stringify(slides
+  ? [slides, order, shared, other] : [sheet, cell, block, content(old), content(now), kinds, cells?.length])).slice(0, 16)
 
 // The editor names its operations, for example `insert_rows`, and the panel has words for these kinds. A name that is not here
 // is `other`, so that no change is without a line.
@@ -97,7 +99,13 @@ const marked = ({ changes }) => [...changes.filter(line => isOpen(line) && !line
     cells ? cells.map(place => ({ id, ...place, batch: true })) : [{ id, batch: true, since, until }, ...parts])]
 
 // What the agent reads about a decision: the place, and never the content.
-const told = ({ sheet, cell, block, state, batch, kinds, cells = [] }) => {
+const told = ({ sheet, cell, block, state, batch, kinds, cells = [], slides, order, shared, other }) => {
+  if (slides) {
+    const places = ['changed', 'new', 'deleted'].map(state => [state, slides.filter(slide => slide.state === state).map(({ place }) => place)])
+      .filter(([, list]) => list.length).map(([state, list]) => (state === 'changed' ? '' : state + ' ') + (list.length > 1 ? 'slides ' : 'slide ') + list.join(', '))
+    return { place: [...places, ...(order ? ['order of the slides'] : []), ...new Set(shared.map(({ kind }) => kind)), ...other.map(kind => kind === 'file' ? 'full file' : kind)]
+      .join(', '), decision: state }
+  }
   const sheets = [...new Set(cells.map(place => place.sheet))].join(', ')
   return { place: batch ? kinds.join(', ') + (sheets && ' on ' + sheets) : sheet ? sheet + '!' + cell : 'block ' + block, decision: state }
 }
@@ -123,6 +131,9 @@ export function life(review) {
   if (review.starting || review.changes.some(isOpen)) return 'open'
   return review.edited || review.changes.some(change => change.state !== 'discarded') ? 'decided' : 'none'
 }
+
+// The editor packs a presentation again with each save, so only its parts can be compared.
+export const isSame = (doc, a, b) => digest(a) === digest(b) || (doc.kind === 'slides' && fingerprint(a) === fingerprint(b))
 
 // `doc.review` is the review of an open document. Only one thing at a time works on it, see `Documents.alone`.
 export class Reviews {
@@ -184,6 +195,7 @@ export class Reviews {
     if (data) {
       review.ours = digest(data)
       review.draft = 'draft-' + review.ours.slice(0, 16) + extname(doc.file).toLowerCase()
+      if (doc.kind === 'slides') Object.assign(review, look(data))
       await this.put(folder, join(folder, review.draft), data)
     }
     await this.put(folder, join(folder, 'review.json'), JSON.stringify(review))
@@ -197,9 +209,9 @@ export class Reviews {
 
   // Before an agent call: the copy comes first, so that `starting` always has one. After the Discard of a batch, its line is there
   // and its call is not, so both have a part in the next number.
-  async begin(doc, review) {
+  async begin(doc, review, data) {
     const number = 1 + Math.max(0, ...review.calls.map(call => call.number), ...review.changes.map(line => line.call))
-    await this.put(this.dir(doc), this.copy(doc, number), await readFile(doc.draft))
+    await this.put(this.dir(doc), this.copy(doc, number), data ?? await readFile(doc.draft))
     const { changes, report, edited } = structuredClone(review)
     review.calls.push({ number, time: Date.now(), before: { changes, report, edited } })
     review.starting = number
@@ -278,7 +290,7 @@ export class Reviews {
 
   // `version` grows when the panel must load the list again.
   set(doc, review) {
-    const lines = review => JSON.stringify(review?.changes.map(change => [change.id, change.state, seen(change)]))
+    const lines = review => JSON.stringify([review?.changes.map(change => [change.id, change.state, seen(change)]), review?.deck?.map(({ id }) => id)])
     if (lines(doc.review) !== lines(review)) doc.version = (doc.version ?? 0) + 1
     doc.review = review
   }
@@ -303,6 +315,10 @@ export class Reviews {
   // An editor from an older build does not know the question.
   async ready(doc) {
     await this.store.target(doc)
+    if (doc.kind === 'slides') {
+      if (await this.store.runtime.hasSlideReview()) return
+      throw new Fault('engine.review')
+    }
     let cause
     const answer = await this.ask(doc, 'hello').catch(error => { cause = error })
     if (cause && unanswered(cause)) throw cause
@@ -364,7 +380,7 @@ export class Reviews {
       if (review.starting) answer.recovered = true
       // The stop came in the first call, or after the last step: there is nothing to save, or the original has the result.
       if (life(review) === 'none' || (review.starting && review.calls.length === 1 && digest(data) === review.base) ||
-          (life(review) === 'decided' && original && digest(data) === digest(original))) {
+          (life(review) === 'decided' && original && isSame(doc, data, original))) {
         await this.close(doc, review)
         review = null
         data = original
@@ -416,7 +432,7 @@ export class Reviews {
   // editor does this, and a text that the user types in a change is a part of it. An undo opens the line again. Only in memory: the
   // disk has the lines of the draft that is on the disk, and a new page starts from there.
   async follow(doc, list) {
-    if (life(doc.review) !== 'open') return
+    if (life(doc.review) !== 'open' || doc.kind === 'slides') return
     const word = doc.kind === 'docs'
     let now = await this.marks(doc, list)
     // A new page has no marks. The ones of Word are in the file, so there the page can also be newer than the lines.
@@ -468,6 +484,7 @@ export class Reviews {
   // saves the draft also when the editor says that nothing changed. `told` is after a save of the page: it saves nothing again, because the
   // page tells of each save, and this would go on as long as the user types. The next draft has what came later.
   async refresh(doc, always = false, told = false) {
+    if (doc.kind === 'slides') return this.refreshDeck(doc, told)
     await this.follow(doc)
     const tab = await this.store.target(doc)
     const draft = await readFile(doc.draft)
@@ -480,12 +497,30 @@ export class Reviews {
     return data
   }
 
+  // After an undo, the editor says that a presentation is not dirty, although its last save has the edit. So each step saves it and compares
+  // the parts. If they are the ones from after the last step of the host, the user edited nothing since then.
+  async refreshDeck(doc, told) {
+    const data = told ? await readFile(doc.draft) : await this.flush(doc)
+    const print = fingerprint(data)
+    if (print === doc.review.print) return data
+    const review = structuredClone(doc.review)
+    review.edited = print === review.last.print ? review.last.edited : review.calls.at(-1).number
+    await this.write(doc, review, data)
+    this.set(doc, review)
+    return data
+  }
+
+  async flush(doc) {
+    return this.store.flush(doc, await this.store.target(doc))
+  }
+
   // While the user works, their edits go to the disk. A save in Excel loads the page again, and that would lose what they type. So Excel
   // writes a copy next to its own files and answers with the places of the lines at that moment. Answers false when a cell or a composition is open.
   // It cannot write some edits together, for example a new row and a new name. Then a save comes when the user makes a pause.
   async keep(doc) {
     const { store } = this
     const tab = await store.target(doc)
+    if (doc.kind === 'slides') return this.keepDeck(doc, tab)
     if (doc.kind === 'docs' || !tab.dirty) {
       if (!tab.dirty && digest(await readFile(doc.draft)) === doc.review.ours) return true
       // The letters of an open composition of an input method are not the text that the user wants.
@@ -513,43 +548,76 @@ export class Reviews {
     return true
   }
 
+  // A save loses nothing that the user types. It also comes when the editor says that nothing is to save, because of an undo, but not
+  // so often for a large file.
+  async keepDeck(doc, tab) {
+    if (!tab.dirty && Date.now() - (doc.kept ?? 0) < 400 * (doc.slow ?? 0)) return false
+    const start = Date.now()
+    await this.refresh(doc)
+    doc.slow = Date.now() - start
+    return true
+  }
+
+  // A review starts with a draft that is the same as the original, so that it can also end with the original as it is. Else the draft is saved
+  // first. Returns the draft.
+  async start(doc) {
+    const { store } = this
+    const draft = await readFile(doc.draft)
+    if (!doc.review && !(await store.target(doc)).dirty && store.isBase(doc, draft)) {
+      if (doc.kind !== 'slides') return draft
+      // The page can be older than its file, see `refreshDeck`.
+      const original = await readFile(doc.file)
+      const data = await this.flush(doc)
+      if (digest(original) === doc.base && !batchOf(original, data)) return original
+    }
+    await store.write(doc)
+    return readFile(doc.draft)
+  }
+
   // One call of the agent. The draft from before it is on the disk until the review has the call, so that a fault and a
   // sudden stop at any step lead back to it.
   async change(doc, run, names = []) {
     const { store } = this
-    if (life(doc.review) === 'open') await this.refresh(doc)
-    // A review starts with a draft that is the same as the original, so that it can also end with the original as it is.
-    if (life(doc.review) !== 'open') {
-      const clean = !doc.review && !(await store.target(doc)).dirty && digest(await readFile(doc.draft)) === doc.base
-      if (!clean) await store.write(doc)
-    }
+    const slides = doc.kind === 'slides'
+    const copy = life(doc.review) === 'open' ? (await this.refresh(doc), await readFile(doc.draft)) : await this.start(doc)
     const review = structuredClone(doc.review ?? this.create(doc))
-    await this.begin(doc, review)
+    await this.begin(doc, review, copy)
     let typed, result, fault, changed, batch
     try {
-      await this.ask(doc, 'begin')
+      if (!slides) await this.ask(doc, 'begin')
       typed = (await store.target(doc)).dirty
       try { result = await run() }
       catch (error) {
         if (unanswered(error)) throw error
         fault = error
       }
-      // Only the comparison of the editor counts. `mutated` of the call is wrong for some tools (B-004-6).
-      const answer = await this.ask(doc, 'end')
-      const { changes } = answer
-      batch = !answer.single
-      changed = batch || changes.length > 0
+      // Only a comparison counts. `mutated` of the call is wrong for some tools (B-004-6). In PowerPoint, the host compares the files.
+      const data = slides && await this.flush(doc)
+      const answer = slides ? batchOf(copy, data) : await this.ask(doc, 'end')
+      batch = slides || !answer.single
+      changed = slides ? !!answer : batch || answer.changes.length > 0
       // The editor writes a sort of a small range cell by cell and names no kind. One of these cells alone would mix the rows.
       const sorts = names.filter(name => kindOf(name) === 'sort')
       if (sorts.length) {
         batch = true
         answer.kinds.push(...sorts)
       }
-      if (!changed) await this.end(doc, review)
-      else if (fault) throw fault
+      if (!changed) {
+        await this.end(doc, review)
+        if (slides && !doc.review) doc.packed = digest(data)
+      } else if (fault) throw fault
       else if (result?.ok === false || result?.applied === false) throw new Fault('quick.refused')
       else {
         if (typed) review.edited = review.starting
+        if (slides) {
+          const call = review.starting
+          review.changes.push({ id: call + '.0', call, state: 'open', batch: true, ...answer, ...(typed && { typed }) })
+          review.last = { print: fingerprint(data), edited: review.edited }
+          await this.end(doc, review, data)
+          this.set(doc, review)
+          return { ...(typeof result === 'object' && result), mutated: true, applied: true, saved: false, review: { open: this.state(doc).open, batch } }
+        }
+        const { changes } = answer
         const word = doc.kind === 'docs'
         const back = batch ? [] : add(review, changes)
         if (batch) addBatch(review, answer, await this.marks(doc), word)
@@ -576,16 +644,21 @@ export class Reviews {
     return { ...(typeof result === 'object' && result), mutated: true, applied: true, saved: false, review: { open, batch } }
   }
 
-  // The three actions of the panel, see contracts/host-api.md.
+  // The three actions of the panel, see contracts/host-api.md. The slides of a list must have their present places.
   async review(doc) {
+    if (doc.kind === 'slides' && life(doc.review) === 'open') await this.refresh(doc)
     await this.follow(doc)
-    const { changes = [], edited = false } = doc.review ?? {}
-    return { ...this.state(doc), edited: !!edited, changes: changes.map(({ data, mark, cells, since, until, parts, agent, ...line }) => ({
-      ...line, ...(agent && { edited: true }), ...(line.batch && { count: cells?.length ?? line.count, earlier: line.earlier.length }), seen: seen({ ...line, cells })
+    const { changes = [], edited = false, deck } = doc.review ?? {}
+    return { ...this.state(doc), edited: !!edited, changes: changes.map(({ data, mark, cells, since, until, parts, agent, from, to, typed, ...line }) => ({
+      ...line, ...(doc.kind !== 'slides' && from !== undefined && { from }), ...(agent && { edited: true }),
+      ...(line.slides ? { slides: presentSlides(line.slides, deck) } : line.batch && { count: cells?.length ?? line.count, earlier: line.earlier.length }),
+      seen: seen({ ...line, cells })
     })) }
   }
 
+  // In PowerPoint, the panel tells the page itself which slide to show.
   async reveal(doc, { change: id }) {
+    if (doc.kind === 'slides') throw new Fault('request.action')
     const show = async () => {
       const line = doc.review?.changes.find(line => line.id === id && isOpen(line))
       return !!line && !(await this.ask(doc, 'reveal', { id })).gone
@@ -608,6 +681,8 @@ export class Reviews {
         (all ? version === doc.version : asked.some(change => change?.id === line.id && change.seen === seen(line))))
       const changed = () => ({ ...this.state(doc), changed: true })
       if (!lines.length || (!all && lines.length !== asked.length)) return changed()
+      const slides = doc.kind === 'slides'
+      if (state === 'discarded' && slides) return this.takeBack(doc, lines, confirmed)
       if (state === 'discarded' && lines.some(line => line.batch)) return this.back(doc, lines, !!all, confirmed)
       const texts = state === 'discarded' ? lines.filter(line => line.agent).length : 0
       if (texts) {
@@ -616,7 +691,7 @@ export class Reviews {
       }
       const review = structuredClone(doc.review)
       // A batch in Excel can have no cell, for example a new page setup. Then there is no mark to remove.
-      const places = lines.filter(line => !line.cells || line.cells.length)
+      const places = lines.filter(line => !slides && (!line.cells || line.cells.length))
         .flatMap(line => line.batch ? [{ id: line.id, batch: true, since: line.since, until: line.until }, ...line.parts ?? []] : [line])
       try {
         if (places.length && !(await this.ask(doc, decision, { changes: places })).done) return changed()
@@ -681,6 +756,77 @@ export class Reviews {
     return { reopen: true, rest: rest.map(line => ({ id: line.id, seen: seen(line) })) }
   }
 
+  // Discard in PowerPoint: the slides of the batches, and of each later batch that needs them, go back in the draft, and all other slides stay.
+  // When that is not possible, or when nothing else came later, the copy from before the first of these batches goes back. The user hears
+  // first what else goes away, and the present draft goes to the versions first. The file opens again from the new draft.
+  async takeBack(doc, lines, confirmed) {
+    const { store } = this
+    const { review } = doc
+    const now = await readFile(doc.draft)
+    const copy = number => this.before(doc, number).catch(cause => { throw new Fault('review.copy', {}, { cause }) })
+    const alive = review.changes.filter(line => ['open', 'kept'].includes(line.state))
+    const asked = lines.map(line => line.id)
+    const some = withDependents(alive, asked)
+    const first = some[0].call
+    const later = alive.filter(line => line.call >= first)
+    let list = some, data, lost
+    if (some.length < later.length || review.edited >= first) {
+      lost = { edits: review.edited >= fullCall(some), ...laterEdits(some, review.deck) }
+      data = await without(now, some, copy).catch(error => { if (!isDeckFault(error)) throw error })
+    }
+    const whole = !data
+    if (whole) {
+      // This copy still has the earlier batches that the user discarded after it was made.
+      const { before } = review.calls.find(call => call.number === first)
+      const gone = before.changes.filter(line => line.state !== 'discarded' && review.changes.find(({ id }) => id === line.id).state === 'discarded')
+      list = later
+      lost = { edits: review.edited >= first, slides: [], order: false }
+      data = await without(await copy(first), gone, copy)
+    }
+    const confirm = { ...lost, calls: list.filter(line => !asked.includes(line.id)).map(line => line.id) }
+    // The consent counts only for what the question said.
+    if ((confirm.edits || confirm.order || confirm.slides.length || confirm.calls.length) && !isDeepStrictEqual(confirmed, confirm)) {
+      return { ...this.state(doc), confirm }
+    }
+    await store.history.record(doc, now, 'review')
+    if (fingerprint(await this.flush(doc)) !== review.print) return { ...this.state(doc), changed: true }
+    doc.reopen = true
+    const ids = new Set(list.map(line => line.id))
+    const call = whole ? first : fullCall(list)
+    const edited = review.calls.find(({ number }) => number === call)?.before.edited ?? review.edited
+    const next = {
+      ...review, edited, last: { print: fingerprint(data), edited }, calls: review.calls.filter(({ number }) => !whole || number < first),
+      changes: review.changes.map(line => ids.has(line.id) ? { ...line, state: 'discarded' } : line),
+      report: [...review.report.filter(entry => !list.some(line => line.state === 'kept' && isDeepStrictEqual(entry, told(line)))),
+        ...list.map(line => told({ ...line, state: 'discarded' }))]
+    }
+    // With all edits of the user on slides that went back, the draft is the original again.
+    if (edited && next.changes.every(line => line.state === 'discarded')) {
+      const original = await readFile(doc.file).catch(() => '')
+      if (digest(original) === review.base && !batchOf(original, data)) next.edited = false
+    }
+    if (life(next) === 'none') {
+      await this.close(doc, next)
+      this.set(doc, null)
+      return { ...this.state(doc), unchanged: true }
+    }
+    await this.write(doc, next, data)
+    this.set(doc, next)
+    if (whole) for (const { number } of review.calls) if (number >= first) await rm(this.copy(doc, number), { force: true }).catch(() => {})
+    // After the last decision, the page still has the old draft, so the save does not ask it.
+    const end = life(next) === 'open' ? {} : await this.save(() => store.replace(doc, data, 'save', undefined, 'agent'))
+    return { ...this.state(doc), ...end, reopen: true, rest: [] }
+  }
+
+  async save(run) {
+    try { await run() }
+    catch (error) {
+      if (error.key !== 'save.conflict') throw error
+      return { conflict: true }
+    }
+    return { saved: true }
+  }
+
   // After the last decision. The state "decided" stays when the save fails.
   async finish(doc) {
     const { store } = this
@@ -695,11 +841,6 @@ export class Reviews {
       this.set(doc, null)
       return { unchanged: true }
     }
-    try { await store.write(doc, 'save', undefined, 'agent') }
-    catch (error) {
-      if (error.key !== 'save.conflict') throw error
-      return { conflict: true }
-    }
-    return { saved: true }
+    return this.save(() => store.write(doc, 'save', undefined, 'agent'))
   }
 }

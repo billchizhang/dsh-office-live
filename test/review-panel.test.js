@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { opened, panel } from './panel.js'
 
-const files = ['a.docx', 'a.xlsx']
+const files = ['a.docx', 'a.xlsx', 'a.pptx']
 const open = { state: 'open', open: 2, version: 3 }
 const none = { state: 'none', open: 0, version: 0 }
 const decided = { state: 'decided', open: 0, version: 4 }
@@ -14,6 +14,9 @@ const excel = [
   line('1.1', { sheet: 'Sheet1', cell: 'C3', old: { text: '1', formula: '=A1' }, new: { text: '0', formula: '=SUM(A1:B1)' } }),
   line('1.2', { sheet: 'Second sheet', cell: 'C4', old: { text: '' }, new: { text: 'new' } })
 ]
+const slide = (place, more) => ({ id: 255 + place, place, index: place - 1, state: 'changed', elements: [], gone: [], notes: false, slide: false, ...more })
+const slideLine = (id, slides, more) => line(id, { call: Number.parseInt(id), batch: true, slides, order: false, shared: [], other: [], ...more })
+const deck = [slideLine('1.0', [slide(2, { elements: ['e_a', 'e_b'] }), slide(5, { elements: ['e_c'] })]), slideLine('2.0', [slide(3, { elements: ['e_d'] })])]
 const word = [line('1.0', { block: 0, old: 'First', new: 'Changed' }), line('1.1', { block: 4, old: '', new: 'Added' })]
 
 // The panel with a file that is open. `answers` are the answers of the host part, as values or functions, and `it.asked` has the
@@ -168,10 +171,14 @@ test('A quick edit that waits for the review does not say that the file is saved
   for (const [language, result, text] of [
     ['en', { changed: 1, skipped: 0 }, 'Changed 1 cell. The original file waits for the review.'],
     ['en', { changed: 2, skipped: 1 }, 'Changed 2 cells, 1 item was skipped. The original file waits for the review.'],
-    ['zh', { changed: 2, skipped: 1 }, '已修改 2 个单元格，跳过 1 项。原文件将在审阅完成后更新。']
+    ['zh', { changed: 2, skipped: 1 }, '已修改 2 个单元格，跳过 1 项。原文件将在审阅完成后更新。'],
+    ['en', { changed: 1, skipped: 0 }, 'Changed 1 text box. The original file waits for the review.'],
+    ['en', { changed: 2, skipped: 1 }, 'Changed 2 text boxes, 1 item was skipped. The original file waits for the review.'],
+    ['zh', { changed: 2, skipped: 1 }, '已修改 2 个文本框，跳过 1 项。原文件将在审阅完成后更新。']
   ]) {
-    const it = await show('a.xlsx', open, { language, quick: { ...result, held: true } })
-    await it.message(cells)
+    const boxes = /text box|文本框/.test(text)
+    const it = await show(boxes ? 'a.pptx' : 'a.xlsx', open, { language, quick: { ...result, held: true } })
+    await it.message(boxes ? { ...cells, selection: { slide: 0, elements: [{ id: 'e_2' }] } } : cells)
     assert.ok(it.sees(text), it.texts().join('\n'))
     it.stop()
   }
@@ -250,18 +257,10 @@ test('A rewrite in Word goes through the review, and the panel tells the host if
   it.stop()
 })
 
-test('A PowerPoint file looks as before', async () => {
-  const it = await show('a.pptx', none, { status: { saved: 1 } })
-  await it.tick()
-  assert.ok(it.sees(/^Saved$/) && !it.sees(/review/i))
-  assert.equal(it.sent('settings').length, 0)
-  it.stop()
-})
-
 // The list with the decisions (T019).
 
 // The panel with a list of open changes that is there.
-async function list(file = 'a.xlsx', { lines = file.endsWith('docx') ? word : excel, ...more } = {}) {
+async function list(file = 'a.xlsx', { lines = { docx: word, xlsx: excel, pptx: deck }[file.split('.').pop()], ...more } = {}) {
   const it = await show(file, { state: 'open', open: lines.filter(x => x.state === 'open').length, version: 3 }, { lines, ...more })
   await it.tick()
   return it
@@ -308,6 +307,7 @@ test('The list of a Word file has the place, the deleted, and the inserted text'
 test('A decision goes to the host with what the user sees, from the buttons and from the keys', async () => {
   for (const file of files) {
     const it = await list(file, { decide: { state: 'open', open: 1, version: 3 } })
+    const [first, second] = it.answers.review.changes.map(({ id, seen }) => [{ id, seen }])
     await press(it, 1, 'Keep')
     await press(it, 0, 'Discard')
     await it.key('ArrowDown')
@@ -316,8 +316,7 @@ test('A decision goes to the host with what the user sees, from the buttons and 
     await it.key('ArrowUp')
     await it.key('D')
     assert.deepEqual(it.sent('decide').map(({ decision, changes }) => [decision, changes]), [
-      ['keep', [{ id: '1.1', seen: 'seen-1.1' }]], ['discard', [{ id: '1.0', seen: 'seen-1.0' }]],
-      ['keep', [{ id: '1.1', seen: 'seen-1.1' }]], ['discard', [{ id: '1.0', seen: 'seen-1.0' }]]
+      ['keep', second], ['discard', first], ['keep', second], ['discard', first]
     ])
     // A key that stays down, and a shortcut of the system, decide nothing.
     assert.equal(await it.key('k', { repeat: true }), true)
@@ -510,6 +509,13 @@ test('A message about an earlier state of the file goes away when the next revie
     await discarded.click('Discard all')
     await next(discarded, 'All changes were discarded')
 
+    // After a Discard that loads the file again, and that ends the review.
+    const ended = await list(file, { decide: { state: 'none', open: 0, version: 4, reopen: true, rest: [], saved: true } })
+    ended.answers.open = { ...opened(file), id: 'e', review: none }
+    ended.answers.review = { ...none, changes: [], edited: false }
+    await ended.click('Discard')
+    await next(ended, 'The review is finished, and the file is saved')
+
     const restored = await show(file, none, { restore: { reopen: true } })
     await restored.click('Versions')
     await restored.click('Restore')
@@ -602,7 +608,7 @@ test('A batch is one line with its kind in words, and the panel says what Word d
     filter: ['Filter', '筛选'], protected: ['Change in a protected document', '受保护文档中的修改'], glow: ['Other change', '其他修改']
   }
   const marked = { protected: ['Keep leaves the marks of Word in the file', '保留后，Word 的修订标记仍留在文件中'] }
-  for (const file of files) for (const [i, language] of ['en', 'zh'].entries()) {
+  for (const file of ['a.docx', 'a.xlsx']) for (const [i, language] of ['en', 'zh'].entries()) {
     const it = await list(file, { language, lines: Object.keys(kinds).map((kind, n) => batch('b' + n, [kind])) })
     const items = it.items().map(it.shown)
     for (const [n, [kind, words]] of Object.entries(kinds).entries()) {
@@ -791,14 +797,165 @@ test('When the switch goes off in an open review, the panel says that the review
   }
 })
 
-test('A PowerPoint file has a notice in place of the switch', async () => {
-  for (const [language, text] of [['en', 'Agent changes in PowerPoint save directly'], ['zh', 'AI 对 PPT 的修改会直接保存']]) {
-    const it = await show('a.pptx', none, { language, settings: { review: true } })
-    assert.ok(it.sees(text))
-    assert.equal(box(it), undefined)
-    it.stop()
-    const word = await show('a.docx', none, { language, settings: { review: true } })
-    assert.ok(!word.sees(text))
-    word.stop()
+// PowerPoint (spec 005). Each line is one change of the agent, with the slides that it has.
+
+const messages = (it, type) => it.posts.filter(post => post.type === type)
+
+test('A change in PowerPoint has its slides, the count of its elements, and words for all that has no frame', async () => {
+  const lines = [
+    slideLine('1.0', [slide(2, { elements: ['e_a', 'e_b'] }), slide(5, { elements: ['e_c'] })]),
+    slideLine('2.0', [slide(3, { state: 'new' }), slide(4, { state: 'new' })]),
+    slideLine('3.0', [slide(6, { state: 'deleted', index: undefined })]),
+    slideLine('4.0', [slide(2, { gone: ['Photo', ''] }), slide(3, { notes: true }), slide(7, { slide: true })]),
+    slideLine('5.0', [], { order: true }),
+    slideLine('6.0', [], { shared: [{ kind: 'layout', part: 'a', slides: [257] }, { kind: 'layout', part: 'b', slides: [257, 258] }, { kind: 'theme', part: 'c', slides: [256] }, { kind: 'master', part: 'd', slides: [] }] }),
+    slideLine('7.0', [], { other: ['size', 'fonts', 'sections', 'other', 'file', 'later'] }),
+    slideLine('9.0', [slide(2, { elements: ['e_a'] })], { state: 'kept' })
+  ]
+  const words = {
+    en: [[/^1\. Slides 2 ?, 5 .*3 changed elements/], [/^2\. Slides 3 ?, 4 .*New slides: 3, 4/], [/^3\. Slide 6 .*Deleted slide: 6/],
+      [/^4\. Slides 2 ?, 3 ?, 7 .*Deleted elements: Photo, \[picture or object\] · Notes: slide 3 · Background, layout, animation, or other settings: slide 7/],
+      [/^5\. New order of the slides/], [/^6\. Layout \(on 2 slides\) · Theme \(on 1 slide\) · Master/],
+      [/^7\. Slide size · Fonts in the file · Sections · Other change · Full presentation, because its slides cannot be compared one by one/], [/^9\. Slide 2 .*Kept .*1 changed element$/]],
+    zh: [[/^1\. 幻灯片 2 ?, 5 .*3 个元素有修改/], [/^2\. .*新增幻灯片：3, 4/], [/^3\. .*已删除幻灯片：6/], [/已删除元素：Photo, \[图片或对象\] · 备注：幻灯片 3 · 背景、版式、动画或其他设置：幻灯片 7/],
+      [/幻灯片的新顺序/], [/版式（用于 2 张幻灯片） · 主题（用于 1 张幻灯片） · 母版/], [/幻灯片大小 · 文件中的字体 · 节 · 其他修改 · 整份演示文稿，无法逐页比较/], [/已保留/]]
   }
+  for (const [language, all] of Object.entries(words)) {
+    const it = await list('a.pptx', { lines, language })
+    // Without the text that comes when the pointer is on a number.
+    const items = it.items().map(node => it.shown(node).replace(/(Go to slide|转到幻灯片) \d+ /g, '').replace(/ +/g, ' '))
+    for (const [i, list] of all.entries()) for (const text of list) assert.match(items[i], text)
+    for (const text of items) assert.doesNotMatch(text, /undefined|NaN|slide\.|0 changed|（用于 0|Was|cells?\b/)
+    assert.deepEqual(items.map(text => /Discard|放弃/.test(text)), [true, true, true, true, true, true, true, false])
+    it.stop()
+  }
+})
+
+test('The editor gets the frames when it is ready, and again only with a new list', async () => {
+  const label = { en: 'Agent change ', zh: 'AI 修改 ' }
+  for (const language of ['en', 'zh']) {
+    const lines = [...deck, slideLine('3.0', [slide(4, { state: 'new' }), slide(6, { state: 'deleted', index: undefined }), slide(7, { slide: true }), slide(8, { slide: true, elements: ['e_x'] }), slide(1, { notes: true }), slide(9, { elements: ['e_y'], index: undefined })]),
+      slideLine('4.0', [slide(2, { elements: ['e_z'] })], { state: 'kept' })]
+    const it = await list('a.pptx', { language, lines })
+    it.posts.length = 0
+    await it.message({ type: 'genoffice:ready' })
+    const [{ slides }, ...more] = messages(it, 'dsh:review-frames')
+    assert.equal(more.length, 0)
+    const entry = (index, elements, whole, number) => ({ index, elements, whole, label: label[language] + number })
+    assert.deepEqual(slides, [entry(1, ['e_a', 'e_b'], false, 1), entry(4, ['e_c'], false, 1), entry(2, ['e_d'], false, 2), entry(3, [], true, 3), entry(6, [], true, 3), entry(7, ['e_x'], false, 3)])
+    assert.deepEqual([...it.goals], ['http://127.0.0.1:4100'])
+    await it.tick()
+    assert.equal(messages(it, 'dsh:review-frames').length, 1, 'an older list would give a moved slide the wrong frame')
+    Object.assign(it.answers.review, { version: 4, changes: [deck[1]] })
+    it.answers.status.review = { state: 'open', open: 1, version: 4 }
+    await it.tick()
+    await it.settle()
+    assert.deepEqual(messages(it, 'dsh:review-frames').at(-1).slides, [entry(2, ['e_d'], false, 2)])
+    // The language of the labels follows the panel, with a list from this moment.
+    const asked = it.sent('review').length
+    it.locale.set(language === 'en' ? 'zh' : 'en')
+    await it.settle()
+    await it.settle()
+    assert.equal(it.sent('review').length, asked + 1)
+    assert.deepEqual(messages(it, 'dsh:review-frames').at(-1).slides[0].label, label[language === 'en' ? 'zh' : 'en'] + 2)
+    it.stop()
+  }
+  const other = await list('a.docx')
+  await other.message({ type: 'genoffice:ready' })
+  assert.equal(messages(other, 'dsh:review-frames').length, 0)
+  other.stop()
+})
+
+test('After the last decision, and with no review, there is no frame', async () => {
+  for (const answer of [{ state: 'none', open: 0, version: 4, saved: true }, { state: 'decided', open: 0, version: 4, conflict: true }]) {
+    const it = await list('a.pptx', { decide: answer })
+    assert.equal(messages(it, 'dsh:review-frames').at(-1).slides.length, 3)
+    await it.click('Keep all')
+    assert.deepEqual(messages(it, 'dsh:review-frames').at(-1).slides, [])
+    it.stop()
+  }
+})
+
+test('A click on a slide number, on a line, and the keys go to the slide', async () => {
+  const lines = [...deck, slideLine('3.0', [slide(6, { state: 'deleted', index: undefined })]), slideLine('4.0', [], { order: true })]
+  const it = await list('a.pptx', { lines })
+  const goes = () => messages(it, 'dsh:review-goto').map(({ index }) => index)
+  const number = it.find('button').filter(node => /^Go to slide/.test(node.props.title))
+  assert.deepEqual(number.map(node => node.props.title), ['Go to slide 2', 'Go to slide 5', 'Go to slide 3'], 'a deleted slide has no way')
+  let up = true
+  number[1].props.onClick({ stopPropagation() { up = false } })
+  await it.settle()
+  assert.deepEqual([goes(), it.selected(), up], [[4], 0, false])
+  await it.key('ArrowDown')
+  it.items()[0].props.onClick()
+  await it.settle()
+  assert.deepEqual([goes(), it.selected()], [[4, 2, 1], 0])
+  for (let i = 0; i < 3; i++) await it.key('ArrowDown')
+  assert.deepEqual([goes(), it.selected()], [[4, 2, 1, 2], 3], 'nothing to go to')
+  assert.equal(it.sent('reveal').length, 0)
+  it.stop()
+})
+
+test('After a Discard, the panel shows the slide again in the new page', async () => {
+  const it = await list('a.pptx', { decide: { state: 'open', open: 1, version: 5, reopen: true, rest: [] } })
+  await press(it, 1, 'Discard')
+  assert.equal(it.sent('open').length, 2)
+  assert.ok(it.sees('The change was discarded. The other slides are as they were.'))
+  assert.equal(messages(it, 'dsh:review-goto').length, 0, 'the page is not ready')
+  for (let i = 0; i < 2; i++) await it.message({ type: 'genoffice:ready' })
+  assert.deepEqual(messages(it, 'dsh:review-goto').map(({ index }) => index), [2])
+  it.stop()
+  const last = await list('a.pptx', { decide: { state: 'none', open: 0, version: 5, reopen: true, rest: [], saved: true } })
+  last.answers.open = { ...last.answers.open, review: none }
+  last.answers.status = { ...last.answers.status, review: none }
+  await press(last, 1, 'Discard')
+  assert.ok(last.sees('The review is finished, and the file is saved'))
+  last.stop()
+})
+
+test('Before a Discard in PowerPoint that removes more, the panel names the changes and the slides', async () => {
+  const lines = [...deck, slideLine('3.0', [slide(2, { elements: ['e_a'] })], { state: 'kept' }), slideLine('5.0', [], { shared: [{ kind: 'theme', part: 'c', slides: [256] }] })]
+  const nothing = { edits: false, slides: [], order: false, calls: [] }
+  for (const [language, confirm, texts, not] of [
+    ['en', { calls: ['3.0', '5.0'] }, ['• Agent change 3, which you kept: Slide 2', '• Agent change 5: Theme (on 1 slide)'], /edit/],
+    ['en', { slides: [2] }, ['• Your edits on slide 2'], /Agent change|order|all that/i],
+    ['en', { slides: [2, 5], order: true }, ['• Your edits on slides 2, 5', '• Your changes to the order or the sections of the slides'], /Agent change/],
+    ['en', { edits: true }, ['• All that you edited after it'], /Agent change|order/],
+    ['zh', { calls: ['2.0', '3.0'], slides: [2, 5], order: true, edits: true }, ['• AI 修改 2：幻灯片 3', '• AI 修改 3（你已保留）：幻灯片 2', '• 你在幻灯片 2, 5 上的编辑', '• 你对幻灯片顺序或节的调整', '• 你在这之后的全部编辑'], /undefined/]
+  ]) for (const yes of [true, false]) {
+    const full = { ...nothing, ...confirm }
+    const it = await list('a.pptx', { language, yes, lines, decide: body => body.confirmed ? { ...open, reopen: true, rest: [] } : { ...open, confirm: full } })
+    await press(it, 0, language === 'en' ? 'Discard' : '放弃')
+    assert.equal(it.asked.length, 1)
+    for (const text of texts) assert.ok(it.asked[0].split('\n').includes(text), it.asked[0])
+    assert.doesNotMatch(it.asked[0], not)
+    assert.match(it.asked[0], /under "Versions"|历史版本/)
+    assert.deepEqual(it.sent('decide').map(call => call.confirmed), yes ? [undefined, full] : [undefined])
+    assert.equal(it.sent('open').length, yes ? 2 : 1)
+    it.stop()
+  }
+  // A question with more lines than a screen has cannot be answered.
+  const many = Array.from({ length: 30 }, (_, i) => slideLine(i + 1 + '.0', [slide(2, { elements: ['e_a'] })]))
+  const it = await list('a.pptx', { yes: false, lines: many, decide: { ...open, confirm: { ...nothing, calls: many.slice(1).map(({ id }) => id) } } })
+  await press(it, 0, 'Discard')
+  assert.ok(it.asked[0].includes('• 29 later agent changes') && it.asked[0].split('\n').length < 6, it.asked[0])
+  it.stop()
+})
+
+test('Many slides or deleted elements stay short, in the list and in the question', async () => {
+  const all = Array.from({ length: 300 }, (_, i) => slide(i + 1, { elements: ['e_' + i] }))
+  const some = [1, 2, 3, 5, 6, 7, 8].map(place => slide(place, { state: 'deleted', index: undefined }))
+  const names = Array.from({ length: 12 }, (_, i) => 'Box ' + (i + 1))
+  const lines = [slideLine('1.0', all, { other: ['size'] }), slideLine('2.0', some), slideLine('3.0', [slide(4, { gone: names })]), slideLine('4.0', [...some.slice(3), slide(9, { state: 'new' }), slide(9, { elements: ['e_a'] })])]
+  const confirm = { edits: false, slides: [2, 3, 4, 5, 6, 9], order: false, calls: ['1.0', '4.0'] }
+  const it = await list('a.pptx', { lines, yes: false, decide: { ...open, confirm } })
+  const items = it.items().map(node => it.shown(node).replace(/Go to slide \d+ /g, '').replace(/ +/g, ' ').replace(/ ,/g, ','))
+  assert.match(items[0], /^1\. Slides 1–300 Keep/)
+  assert.match(items[1], /^2\. Slides 1, 2, 3, 5–8 Keep.*Deleted slides: 1, 2, 3, 5–8$/)
+  assert.match(items[2], /Deleted elements: Box 1, Box 2, Box 3, Box 4, Box 5, Box 6, Box 7, Box 8 \+4$/)
+  assert.match(items[3], /^4\. Slides 5–8, 9, 9 Keep/)
+  assert.deepEqual(it.find('button').map(node => node.props.title).filter(title => /^Go to slide/.test(title)), ['Go to slide 1', 'Go to slide 4', 'Go to slide 9', 'Go to slide 9'])
+  await press(it, 2, 'Discard')
+  for (const text of ['• Agent change 1: Slides 1–300', '• Your edits on slides 2–6, 9']) assert.ok(it.asked[0].split('\n').includes(text), it.asked[0])
+  it.stop()
 })

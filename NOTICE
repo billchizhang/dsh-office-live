@@ -42,13 +42,15 @@ to names with ".zh.", and wrote English translations under the old names.
 The build of this fork also applies scripts/word-blocks.patch to GenOffice. The
 patch contains lines of GenOffice (Copyright 2026 Mainfunc, Inc., Apache
 License, Version 2.0) and marks each file that it changes.
-For the review of agent changes, the build adds scripts/dsh-review-docs.ts and
-scripts/dsh-review-sheets.tsx to GenOffice, and it changes and marks these
-files of GenOffice:
+For the review of agent changes, the build adds scripts/dsh-review-docs.ts,
+scripts/dsh-review-sheets.tsx, and scripts/dsh-review-slides.tsx to GenOffice,
+and it changes and marks these files of GenOffice:
   apps/docs/src/renderer/mcp-bridge.ts
   apps/sheets/src/renderer/mcp-agent-commands.ts
   apps/sheets/src/renderer/op-executor.ts
   apps/sheets/src/renderer/App.tsx
+  apps/slides/src/renderer/App.tsx
+  apps/slides/src/renderer/host-bridge.ts
 
 Parts that only a build on macOS downloads (this repository contains none of
 them, and this fork distributes no compiled editor):

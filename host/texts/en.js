@@ -106,6 +106,11 @@ export default {
   'template.extension': 'The extension of the new file must be .{kind}',
   'template.folder': 'Select a folder in the workspace that is outside the template library.',
 
+  'deck.size': 'The presentation is too large for the review.',
+  'deck.invalid': 'The presentation is damaged or has a form that is not supported, so its slides cannot be compared.',
+  'deck.shared': 'This change also affects more than single slides, so the slides cannot go back one by one.',
+  'deck.linked': 'The slides cannot go back one by one, because a link between them and another part of the presentation does not fit any more.',
+
   // The commands in scripts/
   'system.intel': 'Apple silicon and the Node.js for it are needed. This Node.js is for Intel processors.',
   'system.unknown': 'Windows x64 or a Mac with Apple silicon is needed. This system is {id}.',
@@ -131,6 +136,7 @@ export default {
   'setup.desktop': 'This version of GenOffice does not fit the changes for the DSH desktop app.',
   'setup.word': 'The Word part of GenOffice does not fit the changes for DSH. Check {file}.',
   'setup.excel': 'The Excel part of GenOffice does not fit the changes for DSH. Check {file}.',
+  'setup.slides': 'The PowerPoint part of GenOffice does not fit the changes for DSH. Check {file}.',
   'setup.blocks': 'The repair for Word does not fit this version of GenOffice.\n{reason}',
   'setup.ready': 'The source code of GenOffice and the patches for the desktop app are ready.',
   'check.source': 'This check needs the source code of the editor. Run npm run setup first.',

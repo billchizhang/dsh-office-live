@@ -7,7 +7,7 @@ import { createServer } from 'node:net'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { setTimeout as delay } from 'node:timers/promises'
-import { engineEnv, enginePaths } from './platform.js'
+import { engineEnv, enginePaths, pageHas } from './platform.js'
 import { Fault, say } from './texts.js'
 
 const plugin = fileURLToPath(new URL('..', import.meta.url))
@@ -89,6 +89,12 @@ export class Runtime {
       clearTimeout(timer)
       socket.close()
     }
+  }
+
+  // The tools for PowerPoint run in the main part of the editor, so its page cannot answer if it has the frames of the review. The files
+  // of the build can.
+  async hasSlideReview() {
+    return this.frames ||= await pageHas(this.root, 'slides', 'dsh:review-frames')
   }
 
   // Excel writes a copy of an open workbook here, for a stop of the editor. The name is in `recoveryPathFor` of its main part.

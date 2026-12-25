@@ -100,6 +100,7 @@ const settle = () => new Promise(done => setImmediate(done))
 export async function panel({ file = '', language = 'en', answer = () => ({ path: '', rows: [] }), confirm = () => true } = {}) {
   const calls = []
   const posts = []
+  const goals = new Set()
   const timers = new Map()
   const listeners = new Set()
   const disposers = []
@@ -122,7 +123,7 @@ export async function panel({ file = '', language = 'en', answer = () => ({ path
   let drawn, focused, waiting = false
   // The parts of a real element that the panel uses.
   const element = () => {
-    const own = { contentWindow: { postMessage: data => { posts.push(data) } }, scrollIntoView() {}, focus() { focused = own.node },
+    const own = { contentWindow: { postMessage: (data, to) => { posts.push(data); goals.add(to) } }, scrollIntoView() {}, focus() { focused = own.node },
       blur() { if (page.document.activeElement === own) { page.document.activeElement = null; calls.push({ action: 'blur' }) } } }
     return own
   }
@@ -155,7 +156,8 @@ export async function panel({ file = '', language = 'en', answer = () => ({ path
     : [...['title', 'placeholder', 'aria-label'].map(name => node.props[name]).filter(Boolean), ...words(node.children)])
   const shown = node => words(node.children).join(' ')
   return {
-    plugin, tab, calls, posts, input, locale: service, settle, view, close: () => close('s', view),
+    /** `goals` are the origins that got a message. */
+    plugin, tab, calls, posts, goals, input, locale: service, settle, view, close: () => close('s', view),
     texts: () => words(drawn),
     find: type => all().filter(node => node.type === type),
     shown,

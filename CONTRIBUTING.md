@@ -88,14 +88,15 @@ Each text that a user can see is in English and in Chinese. A text for the model
 | `host/strategy.js`, `host/tools.js` | Register the Office skill, save open files before the AI starts, and give the model its tools |
 | `host/polish.js`, `host/quick.js` | Send text to the current model, and change selections in Excel and PowerPoint |
 | `host/files.js`, `host/history.js` | Check paths in the workspace, drafts, saving, and older versions |
-| `host/review.js` | The review of the changes of the AI in Word and Excel: the open changes, the decisions, the copies from before a batch, and the switch |
+| `host/review.js` | The review of the changes of the AI: the open changes, the decisions, the copies from before a batch, and the switch |
+| `host/slides.js`, `host/deck.js` | The review in PowerPoint: compare two presentations, put single slides back, and find what else a **Discard** takes with it |
 | `host/templates.js` | Import Word and PowerPoint templates on the computer, fill placeholders, and create new files |
 | `host/texts.js`, `host/texts/` | Find the texts of the host part and of the commands in each language |
 | `host/platform.js` | All differences between Windows and macOS |
 | `host/runtime.js` | Starts the editor on the computer and connects to its open tabs through MCP |
 | `scripts/setup.mjs`, `scripts/upstream.json` | Download the fixed commit, check the patches, and build |
 | `scripts/desktop-engine.mjs`, `scripts/dsh-selection.ts` | Fit the editor to the desktop app, and handle Word selections and tracked changes |
-| `scripts/dsh-review-docs.ts`, `scripts/dsh-review-sheets.tsx` | The editor part of the review: list the changes, keep or discard them, and mark cells in Excel. After a change, build again and run `npm run check:review` |
+| `scripts/dsh-review-docs.ts`, `scripts/dsh-review-sheets.tsx`, `scripts/dsh-review-slides.tsx` | The editor part of the review: list the changes, keep or discard them, mark cells in Excel, and draw frames in PowerPoint. After a change, build again and run `npm run check:review` |
 | `scripts/word-blocks.patch`, `scripts/dsh-block-marks.ts` | Repair the tracked changes for deleted and moved paragraphs and tables in Word |
 | `scripts/desktop.mjs` | Makes a backup of the DSH desktop profile, changes it, and manages the folder link of the project |
 | `scripts/language.mjs` | Finds the language of a command |

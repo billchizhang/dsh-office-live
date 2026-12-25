@@ -1,8 +1,8 @@
 // Changed in 2026 by the fork billchizhang/dsh-office-live
 import { execFileSync } from 'node:child_process'
-import { access, readdir, readFile } from 'node:fs/promises'
+import { access, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { assertSupported, engineFiles as requiredFiles, platform } from '../host/platform.js'
+import { assertSupported, engineFiles as requiredFiles, pageHas, platform } from '../host/platform.js'
 import { Fault } from '../host/texts.js'
 
 export { requiredFiles }
@@ -15,16 +15,9 @@ export async function checkEngineFiles(root) {
   }
   const main = await readFile(join(root, 'apps/shell/out/main/index.js'), 'utf8')
   if (!main.includes('SameSite=None; Secure; Partitioned')) throw new Fault('engine.patch')
-  for (const app of ['docs', 'sheets']) {
-    if (!await hasReview(join(root, 'apps', app, 'out/renderer/assets'))) throw new Fault('engine.review')
+  for (const [app, word] of [['docs', 'dsh_review'], ['sheets', 'dsh_review'], ['slides', 'dsh:review-frames']]) {
+    if (!await pageHas(root, app, word)) throw new Fault('engine.review')
   }
-}
-
-async function hasReview(folder) {
-  for (const name of await readdir(folder).catch(() => [])) {
-    if (name.endsWith('.js') && (await readFile(join(folder, name))).includes('dsh_review')) return true
-  }
-  return false
 }
 
 // The pinned source with its patches is a commit of its own. Each setup starts from it, so that no change

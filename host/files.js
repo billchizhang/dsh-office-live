@@ -4,7 +4,7 @@ import { digest, History } from './history.js'
 import { access, constants, readFile, writeFile, rename, mkdir, realpath, readdir, stat } from 'node:fs/promises'
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { discard, sameName, sibling } from './platform.js'
-import { life, Reviews } from './review.js'
+import { isSame, life, Reviews } from './review.js'
 import { Fault, say } from './texts.js'
 
 const kinds = { '.docx': 'docs', '.xlsx': 'sheets', '.pptx': 'slides' }
@@ -109,7 +109,7 @@ export class Documents {
       const engine = await this.runtime.start(language)
       let doc = [...this.docs.values()].find(d => d.session === session && d.file === src.file)
       let more = {}
-      if (doc?.review && !doc.reopen && digest(await readFile(doc.draft)) !== doc.review.ours) await this.reviews.aside(doc)
+      if (doc?.review && doc.kind !== 'slides' && !doc.reopen && digest(await readFile(doc.draft)) !== doc.review.ours) await this.reviews.aside(doc)
       if (!doc || reload || doc.reopen) {
         const data = await original(src).catch(error => { if (error.key !== 'file.missing') throw error })
         const id = randomUUID()
@@ -195,7 +195,7 @@ export class Documents {
       doc.signature = signature
     }
     const conflict = doc.external !== doc.base
-    const dirty = tab.dirty || (conflict && digest(await readFile(doc.draft)) !== doc.base)
+    const dirty = tab.dirty || (conflict && !this.isBase(doc, await readFile(doc.draft)))
     return { dirty, conflict, saved: doc.saved, editing: !!(doc.editing || doc.polishing), external: conflict ? doc.external : undefined,
       review: this.reviews.state(doc) }
   }
@@ -210,8 +210,13 @@ export class Documents {
     return readFile(doc.draft)
   }
 
-  // `work` gets a function for its one step that changes the document, with the names of its operations. In Word and Excel, this step
-  // goes through the review and saves nothing to the original.
+  // If a draft has the content of the original as last read or written. `packed` is a draft with other bytes that the review compared.
+  isBase(doc, data) {
+    return [doc.base, doc.packed].includes(digest(data))
+  }
+
+  // `work` gets a function for its one step that changes the document, with the names of its operations. This step goes through the review
+  // and saves nothing to the original.
   async edit(doc, work) {
     if (doc.editing || doc.polishing || doc.reopen) throw new Fault('document.busy')
     doc.editing = true
@@ -237,7 +242,7 @@ export class Documents {
 
   // With the switch off, an open review goes on, because the file has only one draft.
   async reviewed(doc) {
-    return doc.kind !== 'slides' && (life(doc.review) === 'open' || (await this.reviews.settings()).review)
+    return life(doc.review) === 'open' || (await this.reviews.settings()).review
   }
 
   // The page of Word applies a rewrite itself, and not a call of the host. So this step of the review stays open until the panel says
@@ -292,7 +297,7 @@ export class Documents {
     clearTimeout(timer)
   }
 
-  // The only place that writes the original after an edit. With an open review, it saves the draft and nothing else.
+  // With an open review, it saves the draft and nothing else.
   async write(doc, mode = 'save', expected, reason = 'save', language = 'en') {
     if (mode !== 'copy' && life(doc.review) === 'open') {
       if (mode === 'keep') throw new Fault('review.unfinished')
@@ -316,14 +321,22 @@ export class Documents {
       else await writeFile(target, data, { flag: 'wx', mode: 0o600 })
       return { copy }
     }
+    return this.replace(doc, data, mode, expected, reason)
+  }
+
+  // The only place that writes the original after an edit. `data` is the new content.
+  async replace(doc, data, mode, expected, reason) {
     const next = digest(data)
     const disk = await original(doc)
-    if (next !== doc.base || mode === 'keep') {
+    // A review can end with the content of the original in other bytes.
+    if (doc.review && mode !== 'keep' && digest(disk) === doc.base && isSame(doc, disk, data)) doc.packed = next
+    if (!this.isBase(doc, data) || mode === 'keep') {
       const compare = mode === 'keep' ? expected : doc.base
       if (digest(disk) !== compare) throw new Fault('save.conflict')
       await this.history.record(doc, disk, mode === 'keep' ? 'external' : reason)
       await atomicWrite(doc.file, data, compare)
       doc.base = next
+      doc.packed = undefined
       doc.signature = undefined
     }
     if (doc.review) {
@@ -349,7 +362,7 @@ export class Documents {
       const tab = await this.target(doc)
       if (action === 'refresh' && tab.dirty) return { skipped: true }
       const local = tab.dirty ? await this.flush(doc, tab) : await readFile(doc.draft)
-      if (action === 'refresh' && digest(local) !== doc.base) return { skipped: true }
+      if (action === 'refresh' && !this.isBase(doc, local)) return { skipped: true }
       if (action === 'refresh') {
         await this.history.record(doc, local, 'reload')
       } else {

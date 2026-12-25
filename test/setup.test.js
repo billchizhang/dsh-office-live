@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { platform, platformOf } from '../host/platform.js'
+import { Runtime } from '../host/runtime.js'
 import { checkEngineFiles, markSource, requiredFiles } from '../scripts/engine-files.mjs'
 import { say } from '../host/texts.js'
 
@@ -132,6 +133,7 @@ export function prepareDesktopEngine(root) {
 }
 export const prepareWordEngine = root => writeFileSync(root + '/apps/docs/${added}', '${version}')
 export const prepareExcelEngine = root => appendFileSync(root + '/apps/docs/a.ts', ' and Excel')
+export const prepareSlidesEngine = root => appendFileSync(root + '/apps/docs/a.ts', ' and PowerPoint')
 export const repairWordBlocks = root => appendFileSync(root + '/apps/docs/a.ts', ' and the repair')
 `
 const setup = target => spawnSync(process.execPath, [join(target, 'scripts/setup.mjs'), '--prepare-only'], { cwd: target, encoding: 'utf8', windowsHide: true })
@@ -145,7 +147,7 @@ test('An update starts from the patched source, and what was built or downloaded
     await writeFile(join(target, 'scripts/desktop-engine.mjs'), changes(version, added))
     const { status, stderr } = setup(target)
     assert.equal(status, 0, stderr)
-    assert.equal(await read('apps/docs/a.ts'), 'patched ' + version + ' and Excel and the repair')
+    assert.equal(await read('apps/docs/a.ts'), 'patched ' + version + ' and Excel and PowerPoint and the repair')
     assert.deepEqual(await list(), ['a.ts', 'b.ts', added, 'out'].sort())
   }
   assert.equal(await read('apps/docs/b.ts'), 'from a patch')
@@ -190,5 +192,11 @@ test('An editor with no review part is reported as old', async t => {
   await put(built('sheets'), 'something else')
   await assert.rejects(checkEngineFiles(root), /older build/)
   await put(built('sheets'), 'before "dsh_review" after')
+  await put(built('slides'), 'before "dsh_review" after')
+  await assert.rejects(checkEngineFiles(root), /older build/)
+  // The host asks the same before a change of the agent, because the page of PowerPoint cannot answer.
+  assert.equal(await new Runtime(root).hasSlideReview(), false)
+  await put(built('slides'), 'before "dsh:review-frames" after')
   await checkEngineFiles(root)
+  assert.equal(await new Runtime(root).hasSlideReview(), true)
 })

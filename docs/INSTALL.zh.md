@@ -1,9 +1,11 @@
 <!-- Changed in 2026 by the fork billchizhang/dsh-office-live -->
 # DSH Office Live 安装指南
 
-[返回 README](../README.md)
+[返回 README](../README.zh.md) · [English](INSTALL.md)
 
 ## 离线安装
+
+以下离线包由原作者 jtliu0416 发布，只有中文界面。本分支不发布安装包。需要英文界面时，请在 [Windows](#从源码安装windows) 或 [Mac](#在-mac-上从源码安装) 上从源码安装。
 
 适用于 Windows x64。v0.4.0 在 [DeepSeek Harness Desktop 0.3.0-rc.4](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.4) 上验证了启动修复和打开文档。离线包内置配套编辑器，不会跟随 GenOffice 自动更新。使用云端模型仍需要联网。
 
@@ -58,32 +60,27 @@ rustc -vV
 cargo --version
 ```
 
-## 在 Mac 上从源码安装 / Install from source on a Mac
-
-*English version below each part.*
+## 在 Mac 上从源码安装
 
 适用于 Apple 芯片的 Mac（M1 或更新）。不支持 Intel Mac。没有 Mac 安装包，只能在本机编译一次。
-*English:* For a Mac with Apple silicon (M1 or later). Intel Macs are not supported. There is no package for the Mac: you build the editor one time on your own computer.
 
-**1. 准备工具 / Get the tools**
+**1. 准备工具**
 
-| 工具 / Tool | 实测版本 / Tested | 获取方式 / How to get it |
+| 工具 | 实测版本 | 获取方式 |
 | --- | --- | --- |
 | macOS | 27.2.1 | |
-| [DeepSeek Harness](https://deepseek.com/harness) | 0.3.0-rc.4 | 先启动一次，生成第 3 步要修改的配置，并设置好可用的模型 / Start it one time first, because this makes the profile that step 3 changes, and set up a model |
-| [Node.js](https://nodejs.org/) | 24.22.3 | 24 或更新 / 24 or later |
-| Git 和编译工具 / Git and the compiler | Command Line Tools 27.2 | `xcode-select --install`，在窗口中点「安装」并等待完成 / Select Install in the window and wait until it finishes |
-| [Rust](https://rustup.rs/) | 1.100.1 | 运行下面的命令，然后打开新的「终端」窗口 / Run the command below, then open a new Terminal window |
+| [DeepSeek Harness](https://deepseek.com/harness) | 0.3.0-rc.4 | 先启动一次，生成第 3 步要修改的配置，并设置好可用的模型 |
+| [Node.js](https://nodejs.org/) | 24.22.3 | 24 或更新 |
+| Git 和编译工具 | Command Line Tools 27.2 | `xcode-select --install`，在窗口中点「安装」并等待完成 |
+| [Rust](https://rustup.rs/) | 1.100.1 | 运行下面的命令，然后打开新的「终端」窗口 |
 
 Rust 只用于编译编辑器的 Excel 部分。以下是官方安装命令的精简选项，约 0.6 GB；标准安装约 1.5 GB。
-*English:* Rust is only needed to build the Excel part of the editor. This is the official command with its small option, about 0.6 GB. The standard installation takes about 1.5 GB.
 
 ```sh
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- --profile minimal
 ```
 
 请预留至少 7 GB 磁盘空间：编辑器约 2.1 GB，Command Line Tools 约 1.6 GB，Rust 0.6 至 1.5 GB，下载缓存约 0.3 GB。在「终端」中逐行运行以下命令，每个都应有输出。
-*English:* Keep at least 7 GB of disk space free: about 2.1 GB for the editor, 1.6 GB for the Command Line Tools, 0.6 to 1.5 GB for Rust, and 0.3 GB for downloads. In Terminal, run these commands. Each one must give an answer.
 
 ```sh
 node --version
@@ -92,10 +89,9 @@ xcode-select -p
 rustc --version
 ```
 
-**2. 下载并编译 / Download and build**
+**2. 下载并编译**
 
 先进入可以长期保留此文件夹的位置，例如个人文件夹（`cd ~`）。不要使用由 iCloud 同步的文件夹。
-*English:* First go to a place where the folder can stay, for example your home folder (`cd ~`). Do not use a folder that iCloud synchronizes.
 
 ```sh
 git clone https://github.com/billchizhang/dsh-office-live.git
@@ -105,35 +101,29 @@ npm run setup
 npm run check
 ```
 
-`npm run setup` 首次实测约 5 分钟，再次运行约 80 秒。缺少工具时，它会在下载之前说明缺什么、如何安装。npm 的警告属于正常情况。最后一行以 `web preloads written to` 开头即表示编译完成。`npm run check` 的最后一行应显示检测到 28 个编辑工具；第 3 步之前显示「Office 尚未启用」是正常的。
-*English:* On the test computer, the first `npm run setup` took about 5 minutes, and a later one about 80 seconds. When a tool is missing, it says which one and how to get it before it downloads anything. Warnings of npm are normal. The build is complete when the last line starts with `web preloads written to`. The last line of `npm run check` must have the number 28: `GenOffice 已就绪，检测到 28 个编辑工具。` Before step 3 it also says `Office 尚未启用` (Office is not enabled yet). That is normal.
+`npm run setup` 首次实测约 5 分钟，再次运行约 80 秒。缺少工具时，它会在下载之前说明缺什么、如何安装。npm 的警告属于正常情况。最后一行以 `web preloads written to` 开头即表示编译完成。`npm run check` 的最后一行应为 `GenOffice 已就绪，检测到 28 个编辑工具。`。第 3 步之前显示 `Office 尚未启用。` 是正常的。
 
-**3. 接入 DeepSeek Harness / Connect it**
+**3. 接入 DeepSeek Harness**
 
 保存工作，用 Command-Q 完全退出 DeepSeek Harness，在「终端」中进入该文件夹（例如 `cd ~/dsh-office-live`）并运行以下命令，再打开 DeepSeek Harness。新建一个本地会话并选择存放文件的文件夹，点击 **Office**，或点击右侧栏的 **＋ → Office**。如果没有 Office，请在插件页启用「Office 协作编辑」。建议先用副本测试。
-*English:* Save your work, quit DeepSeek Harness with Command-Q, go to the folder in Terminal (for example `cd ~/dsh-office-live`), run this command, and open DeepSeek Harness again. Start a local conversation, choose the folder with your files, and select **Office**, or **＋ → Office** in the right sidebar. If there is no Office, enable "Office 协作编辑" on the page of the plugins. Try it with a copy of a file first.
 
 ```sh
 npm run desktop
 ```
 
 它会先备份桌面配置，只增加本插件。DeepSeek Harness 直接使用这个文件夹，请不要移动或删除它。
-*English:* The command makes a backup of the desktop profile first and adds only this plugin. DeepSeek Harness uses this folder directly, so do not move or delete it.
 
-**更新 / Update**：退出 DeepSeek Harness，在此文件夹中运行 / Quit DeepSeek Harness, then run this in the folder:
+**更新**：退出 DeepSeek Harness，在此文件夹中运行：
 
 ```sh
 git pull --ff-only && npm ci --ignore-scripts && npm run setup && npm run check && npm run desktop
 ```
 
 如果提示 `.local/gen` 与锁定版本不匹配，请删除此文件夹中的 `.local/gen`，再运行一次。
-*English:* If it says that `.local/gen` does not match (`不匹配`), delete `.local/gen` in this folder and run the line again.
 
-**移除 / Remove**：退出 DeepSeek Harness，在此文件夹中运行 `npm run remove:desktop`。文档、历史版本和模板都会保留。之后可以删除此文件夹。若 Rust 只为本插件安装，可用 `rustup self uninstall` 移除。
-*English:* Quit DeepSeek Harness and run `npm run remove:desktop` in the folder. Your documents, the older versions, and the templates stay. After that you can delete the folder. If you installed Rust only for this plugin, `rustup self uninstall` removes it.
+**移除**：退出 DeepSeek Harness，在此文件夹中运行 `npm run remove:desktop`。文档、历史版本和模板都会保留。之后可以删除此文件夹。若 Rust 只为本插件安装，可用 `rustup self uninstall` 移除。
 
-**数据位置 / Where the data is**：`~/.dsh/data/dsh-office-live`（草稿、历史版本、模板），只有当前用户可以读取。如需一并删除，请先移除插件，再删除此目录；其中的历史版本也会随之删除。各目录的用途见[存储位置和清理](#存储位置和清理)。
-*English:* `~/.dsh/data/dsh-office-live` has the drafts, the older versions, and the templates. Only your user can read it. To delete it too, remove the plugin first and then delete this folder. This also deletes the older versions of your documents.
+**数据位置**：`~/.dsh/data/dsh-office-live`（草稿、历史版本、模板），只有当前用户可以读取。如需一并删除，请先移除插件，再删除此目录；其中的历史版本也会随之删除。各目录的用途见[存储位置和清理](#存储位置和清理)。
 
 ## 从源码安装（Windows）
 
@@ -162,7 +152,7 @@ npm.cmd run desktop
 - `check` 会检查运行文件，在临时目录中启动本地编辑器并确认 Word、Excel、PPT 的关键工具可用。此步骤无需发送模型请求。
 - `desktop` 备份桌面配置的 `package.json`，增加插件依赖和加载项，并在 `node_modules` 下创建指向项目的 Windows 目录联接。重复执行不会重复注册，也不会覆盖同名的其他插件。
 
-像往常一样启动 DSH，进入本地会话并打开右侧栏的 **Office** 页。也可在默认安装路径下双击项目中的 `启动 DSH Office.cmd`，它会检查插件注册并调用桌面程序。若 DSH 已经在运行，首次安装后仍需完全退出再启动。
+像往常一样启动 DSH，进入本地会话并打开右侧栏的 **Office** 页。也可在默认安装路径下双击项目中的 `Start DSH Office.cmd`，它会检查插件注册并调用桌面程序。若 DSH 已经在运行，首次安装后仍需完全退出再启动。
 
 ## 复用运行时
 
@@ -187,7 +177,7 @@ npm.cmd run desktop
 
 ## 升级和卸载
 
-本节适用于源码安装。使用发布包的用户请参阅[离线安装](#离线安装)。
+本节适用于 Windows 上的源码安装。使用发布包的用户请参阅[离线安装](#离线安装)，Mac 用户请参阅[在 Mac 上从源码安装](#在-mac-上从源码安装)。
 
 升级前请保存文件、关闭 DSH，并在原项目目录运行以下命令。
 
@@ -211,7 +201,7 @@ npm.cmd run remove:desktop
 
 ## 存储位置和清理
 
-DSH 的数据根目录默认为 `%USERPROFILE%\.dsh`，也可由 `DSH_HOME` 指定。
+DSH 的数据根目录在 Windows 上默认为 `%USERPROFILE%\.dsh`，在 Mac 上默认为 `~/.dsh`，也可由 `DSH_HOME` 指定。
 
 | 相对路径 | 用途 |
 | --- | --- |
@@ -241,4 +231,6 @@ DSH 的数据根目录默认为 `%USERPROFILE%\.dsh`，也可由 `DSH_HOME` 指�
 | 文件冲突 | 可先「另存副本」。选择「保留我的版本」会归档外部版本并写回当前编辑，选择「载入磁盘版本」会保留当前内容到历史后读取磁盘文件 |
 | 快改没有执行 | 确认模型已选择、选区可编辑、段落数量未超限。包含复杂结构的请求可通过对话处理 |
 
-反馈问题时请附 Windows、DSH、插件和 Node.js 版本、失败步骤与脱敏后的错误信息。请勿上传真实文档、会话日志、配置文件、编辑器 URL 或密钥。
+在 Mac 上，请将 `npm.cmd` 换成 `npm`。
+
+反馈问题时请附 Windows 或 macOS、DSH、插件和 Node.js 版本、失败步骤与脱敏后的错误信息。请勿上传真实文档、会话日志、配置文件、编辑器 URL 或密钥。

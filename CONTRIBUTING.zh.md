@@ -1,6 +1,8 @@
 <!-- Changed in 2026 by the fork billchizhang/dsh-office-live -->
 # 参与开发
 
+[English](CONTRIBUTING.md)
+
 ## 本地测试
 
 插件使用宿主提供的 React 和两项模板处理依赖。单元测试不需要下载编辑器，也不需要模型密钥。
@@ -12,47 +14,68 @@ npm.cmd ci --ignore-scripts
 npm.cmd test
 ```
 
-macOS（终端 / Terminal）：
+macOS（终端）：
 
 ```sh
 npm ci --ignore-scripts
 npm test
 ```
 
-GitHub 不运行任何测试。合并前，维护者在自己的 Windows x64 电脑和 Apple 芯片 Mac 上，用 Node.js 22.19.0 和 24.x 运行测试，结果写在拉取请求中。
-*English:* The tests need no model key and no editor. No test runs on GitHub. Before the merge, the maintainer runs the tests on their own Windows x64 computer and on their own Mac with Apple silicon, with Node.js 22.19.0 and 24.x, and the pull request has the results.
+测试不需要模型密钥或编辑器。GitHub 不运行任何测试。合并前，维护者在自己的 Windows x64 电脑和 Apple 芯片 Mac 上，用 Node.js 22.19.0 和 24.x 运行测试，结果写在拉取请求中。
 
-测试覆盖安装卸载、目录边界、会话隔离、选区快改、版本恢复与冲突处理。需测试真实编辑器时先按[安装指南](docs/INSTALL.md)准备运行时，再运行 `npm.cmd run check`。
+测试覆盖安装卸载、目录边界、会话隔离、选区快改、版本恢复与冲突处理。需测试真实编辑器时先按[安装指南](docs/INSTALL.zh.md)准备运行时，再运行 `npm.cmd run check`（Mac 上为 `npm run check`）。
 
-## 许可与署名 / Licence and credit
+## 许可与署名
 
 本分支基于 jtliu0416 的 DSH Office Live，采用 Apache License 2.0。提交改动时请遵守：
-*English:* This fork is based on DSH Office Live by jtliu0416, under the Apache License 2.0. For each change:
 
-1. 不要修改 `LICENSE`。 / Do not change `LICENSE`.
-2. 保留 `NOTICE` 中的每一行原有声明及其顺序。本分支的内容只写在最后的本分支部分。 / Keep each present line of `NOTICE` and its order. Text of the fork goes only into its own section at the end.
-3. 修改原作者的文件时，在文件前 5 行（通常是第一行）用该文件的注释格式加一行。 / When you change a file of the first author, add one line in the comment form of the file. It must be in the first 5 lines, normally in line 1:
+1. 不要修改 `LICENSE`。
+2. 保留 `NOTICE` 中的每一行原有声明及其顺序。本分支的内容只写在最后的本分支部分。
+3. 修改原作者的文件时，在文件前 5 行（通常是第一行）用该文件的注释格式加一行：
 
    ```js
    // Changed in 2026 by the fork billchizhang/dsh-office-live
    ```
 
-4. 若文件不能写注释（如 JSON 或图片），请在 `NOTICE` 的本分支部分单独一行写上它的路径。 / If the file cannot hold a comment, such as JSON or a picture, add its path as a line of its own to the section of the fork in `NOTICE`.
-5. 分支新增的文件不需要这行说明。 / A new file of the fork needs no such line.
-6. 本分支的版权行只涉及本分支的改动。不要改写原作者的提交历史。 / The copyright line of the fork is only for the changes of the fork. Do not rewrite the Git history of the first author.
+4. 若文件不能写注释（如 JSON 或图片），请在 `NOTICE` 的本分支部分单独一行写上它的路径。
+5. 分支新增的文件不需要这行说明。翻译原作者的文本时，请在译文开头注明它是译文。
+6. 本分支的版权行只涉及本分支的改动。不要改写原作者的提交历史。
 
-提交前运行检查。 / Run the check before a pull request:
+提交前运行检查：
 
 ```sh
 npm run check:licence
 ```
 
-该检查需要带有完整历史的 Git 克隆。 / It needs Git and a clone with its history.
+该检查需要带有完整历史的 Git 克隆。
 
-## 项目规则与规格 / Project rules and specs
+## 项目规则与规格
 
 项目规则在 [constitution.md](.specify/memory/constitution.md)，各步骤的规格、计划和任务在 [specs](specs/)，均为英文。阅读规则和运行测试不需要其他工具。`/speckit-…` 命令来自 [Spec Kit](https://github.com/github/spec-kit) 1.2.5，它的文件不在本仓库中，需要时请自行安装。
-*English:* The rules of the project are in [constitution.md](.specify/memory/constitution.md). The specs, plans, and tasks of each step are in [specs](specs/). Both are in English. You need no other tool to read them or to run the tests. The commands `/speckit-…` come from [Spec Kit](https://github.com/github/spec-kit) 1.2.5. Its files are not in this repository, so install it yourself if you want to use them.
+
+## 文本与语言
+
+用户能看到的每条文本都有英文和中文。提供给模型的文本只需要英文一种。测试名称和代码注释使用英文，测试中的示例内容可以是中文。`host/tools.js` 和 `host/strategy.js` 中的文本目前仍是中文，将在用真实模型测试后改为英文。
+
+| 文本 | 位置 |
+| --- | --- |
+| 右侧栏 | `client.js` 中的 `texts`，每种语言一块 |
+| 宿主端消息和命令行脚本 | `host/texts/en.js`、`host/texts/zh.js` |
+| 插件列表中的名称和说明 | `locale/en.json`、`locale/zh.json` |
+
+**添加一条文本**：在每种语言中用同一个键名添加，再在代码中使用这个键。`{file}` 这样的占位值在每种语言中必须相同。单数和复数用 `.one` 和 `.other` 结尾的两个键，中文两者写法相同。
+
+- 右侧栏用 `t('键名')`，数量用 `many('键名', 数量)`。
+- 宿主端用 `throw new Fault('键名')`，消息会以发出请求的右侧栏的语言显示。
+- 命令行脚本用 `say(language, '键名')`，`language` 来自 `scripts/language.mjs`。设置 `DSH_OFFICE_LANG=en` 或 `zh` 可以指定脚本的语言。
+
+**添加一种语言**：只需添加文本，无需修改函数。
+
+1. 添加 `host/texts/<语言>.js` 和 `locale/<语言>.json`。
+2. 在 `client.js` 的 `texts` 中添加一块。
+3. 若要用这种语言触发选区快改，在 `client.js` 的 `words` 和 `host/quick.js` 中添加相应的词。
+
+`npm test` 会找到新文件。缺少文本、占位值不同、键名没有使用，或在其他位置出现中文时，`test/texts.test.js` 会失败并指出位置。
 
 ## 代码导航
 
@@ -64,14 +87,19 @@ npm run check:licence
 | `host/polish.js`、`host/quick.js` | 当前模型的文本处理和 Excel、PPT 选区更新 |
 | `host/files.js`、`host/history.js` | 工作区校验、工作副本、写回和历史版本 |
 | `host/templates.js` | 本机 Word、PPT 模板导入、占位符和新文件生成 |
+| `host/texts.js`、`host/texts/` | 按语言查找宿主端和脚本的文本 |
+| `host/platform.js` | Windows 与 macOS 的全部差异 |
 | `host/runtime.js` | 启动本机编辑器并通过 MCP 连接运行中的标签页 |
 | `scripts/setup.mjs`、`scripts/upstream.json` | 下载固定提交、校验补丁和构建 |
 | `scripts/desktop-engine.mjs`、`scripts/dsh-selection.ts` | 适配桌面来源、处理 Word 选区和修订 |
 | `scripts/word-blocks.patch`、`scripts/dsh-block-marks.ts` | 修复 Word 段落、表格删除和移动的修订标记 |
 | `scripts/desktop.mjs` | 备份并更新 DSH 桌面配置，管理项目目录联接 |
+| `scripts/language.mjs` | 确定命令行脚本的语言 |
 | `scripts/package-win.mjs`、`scripts/offline.mjs` | 构建离线发行包，并在本机校验、安装和切换版本 |
 
 ## Windows x64 发布
+
+以下是原作者制作离线包的步骤。本分支不发布安装包。
 
 1. 在干净的 Windows x64 构建环境中按安装指南执行 `npm.cmd run setup`，确认上游版本和本次插件版本号。
 2. 执行 `npm.cmd test`、`npm.cmd run check` 和 `npm.cmd run package:win`。打包脚本会为原生组件重映射构建路径，收集第三方许可并生成逐文件校验清单。首次编译可能需要下载 Rust 依赖。

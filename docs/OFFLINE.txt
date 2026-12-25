@@ -1,0 +1,40 @@
+DSH Office Live v0.4.0  |  Offline package for Windows x64
+
+Translation of the Chinese guide by jtliu0416 (docs/OFFLINE.zh.txt, in the package README.zh.txt).
+Changed in 2026 by the fork billchizhang/dsh-office-live. The fork publishes no package of its own.
+
+This package contains the plugin and its GenOffice editor. The installation downloads nothing and needs no Node.js, Git, Rust, or Visual Studio.
+Install the DeepSeek Harness desktop app first. For this version, the repair of the start and the opening of documents were checked in 0.3.0-rc.4.
+
+New in this version
+The installation finds and adds a missing start entry of the desktop app or of Office. Before it changes the profile, it makes a backup.
+Under Office, select "New from template" to import Word or PowerPoint templates and to create a copy with your values in the fields.
+The templates stay in the data folder on your computer. The package contains no private templates. When you use the AI to look at a template, its text can go to the current model.
+
+Installation
+1. Download the ZIP from the release page, and check its source and its SHA-256 checksum. Unpack the whole folder into a local folder with a short path.
+2. Start the DSH desktop app one time, save your work, and quit DSH completely from the menu.
+3. Double-click install.cmd. The program checks the files, copies them into the local application folder of your user, and starts the editor for a test. Then it makes a backup of the desktop profile and changes the profile.
+4. Open DSH again. In a conversation with a local workspace, select Office, and open a copy of a Word, Excel, or PowerPoint file as a test.
+
+check.cmd     Checks that the package is complete and that the editor answers.
+install.cmd   Installs this version. After that, you can delete the download and the unpacked folder.
+uninstall.cmd Removes this offline version from the desktop app. It does not delete files of your workspace, older versions of your files, or the installed program folders.
+
+To update from the v0.3.1 offline version, you do not need to remove it first. Quit DSH completely and run install.cmd of this package.
+If the plugin is installed but still not enabled, quit DSH, run install.cmd of this package again, and open DSH again.
+If you installed from source, update the packages and register the plugin in your project folder. Or run npm.cmd run remove:desktop first, and then install the offline package.
+
+Update and go back
+The editor does not update itself. To update, quit DSH and run install.cmd of the new version.
+To go back, quit DSH and run install.cmd in the program folder of the earlier version.
+The offline versions are in %LOCALAPPDATA%\DSH-Office-Live\versions\v<version>
+
+Important
+Edits go into the original file, so use a copy when you try the plugin for the first time. Older versions and drafts are files in data\dsh-office-live in the data folder of DSH. The plugin does not encrypt them.
+You need no model to edit on your computer. For work with the AI, DSH uses the model service that you selected, which can need the internet. Make sure that your files meet the data rules for this model.
+This package is for a computer that you trust and that only you use. Do not open the editor service or its ports to the network.
+This package has no Windows code signature of its own. Follow the software rules of your organization.
+For the licences and copyright notices, see LICENSE, NOTICE, the notices in the runtime folder, and the licences in the Electron folder.
+
+https://github.com/jtliu0416/dsh-office-live/releases

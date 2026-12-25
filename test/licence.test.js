@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { findings } from '../scripts/licence.mjs'
+import { findings, origin } from '../scripts/licence.mjs'
 
 const record = { fork: 'owner/fork', upstream: 'first/work', base: '0'.repeat(40), copyright: 'Copyright 2026 owner' }
 const line = 'Changed in 2026 by the fork owner/fork'
@@ -9,11 +9,11 @@ const notice = 'First Work\nCopyright 2026 First\n\nPart One\nApache License, Ve
 const section = `\nModifications in the fork owner/fork\n${record.copyright}\nApache License, Version 2.0\n`
 
 // Each case names only the files that differ from a good state.
-function check({ base = {}, now = {}, moved = {}, drop = [] }) {
+function check({ base = {}, now = {}, moved = {}, drop = [], language }) {
   const before = new Map(Object.entries({ LICENSE: licence, NOTICE: notice, ...base }))
   const after = new Map(Object.entries({ LICENSE: licence, NOTICE: notice + section, ...now }))
   for (const file of drop) after.delete(file)
-  return findings({ base: before, now: after, moved: new Map(Object.entries(moved)), record })
+  return findings({ base: before, now: after, moved: new Map(Object.entries(moved)), record, language })
 }
 const brief = list => list.map(item => `${item.rule} ${item.file}`)
 
@@ -57,10 +57,11 @@ test('licence check: the copyright line of the fork must be there, below all oth
 })
 
 test('licence check: a changed file with no statement is a finding in both languages', () => {
-  const list = check({ base: { 'host/a.js': 'one\n' }, now: { 'host/a.js': 'two\n' } })
-  assert.deepEqual(brief(list), ['statement host/a.js'])
-  assert.match(list[0].text, /Changed in/)
-  assert.match(list[0].text, /[\u4e00-\u9fff]/)
+  for (const [language, words] of [['en', /^Add "Changed in/], ['zh', /[\u4e00-\u9fff].*Changed in/]]) {
+    const list = check({ base: { 'host/a.js': 'one\n' }, now: { 'host/a.js': 'two\n' }, language })
+    assert.deepEqual(brief(list), ['statement host/a.js'])
+    assert.match(list[0].text, words)
+  }
 })
 
 test('licence check: the statement counts only in the first 5 lines and for this fork', () => {
@@ -106,4 +107,11 @@ test('licence check: a changed copy needs a statement when a new file took the o
   const now = { 'README.md': `<!-- ${line} -->\nnew\n`, 'README.zh.md': 'text two\n' }
   assert.deepEqual(brief(check({ base, now, moved })), ['statement README.zh.md'])
   assert.deepEqual(check({ base, now: { ...now, 'README.zh.md': `<!-- ${line} -->\ntext two\n` }, moved }), [])
+})
+
+test('licence check: a Chinese document that moved to a name with ".zh." belongs to the old name, also when Git sees a new file', () => {
+  assert.equal(origin({ state: 'A', old: 'docs/INSTALL.zh.md', file: 'docs/INSTALL.zh.md' }), 'docs/INSTALL.md')
+  assert.equal(origin({ state: 'A', old: 'host/new.js', file: 'host/new.js' }), 'host/new.js')
+  assert.equal(origin({ state: 'C', old: 'README.md', file: 'README.zh.md' }), 'README.md')
+  assert.equal(origin({ state: 'R', old: 'a.md', file: 'b.zh.md' }), 'a.md')
 })

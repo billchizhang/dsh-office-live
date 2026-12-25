@@ -35,11 +35,11 @@ assumption until it runs.
 
 - **Read**: `GENOFFICE_LANG` sets the language at the start and wins over the settings. The editor has 23 languages.
 - **Read**: The editor has the channel `home:set-language`, which its own home page uses. It changes the language of a
-  running editor and tells all open pages. The web mode offers this channel to each connection that has the secret.
+  running editor. The web mode offers this channel to each connection that has the secret.
 - **Decision**: Start with `GENOFFICE_LANG`. If a file opens later in a different language, the host part connects to the
   editor on the same computer with the present secret, sends `home:set-language`, and disconnects.
-- **Effect**: Other open pages of the editor change at once too, and not only when they open again. This is more than the
-  spec asks for. It must not lose an edit, which is proof point L1.
+- **Measured** (2026-12-23, real editor on macOS): A file that is open keeps its menus in the old language until it opens again. A file
+  that opens after the change has the new language. The first text of this section said that open pages change at once; that was wrong.
 - **If it fails**: Start the editor again when no file is open, and otherwise change with the next start.
 - **Alternatives considered**: A new engine change that reads the language from the page address (option 3; not needed).
 
@@ -89,10 +89,10 @@ assumption until it runs.
 
 | ID | Must be true | If it fails |
 | --- | --- | --- |
-| L1 | A change of the language with an edited open file loses no edit | Change the editor only when no file is open |
-| L2 | The menus of all three editors are in English | Name the gap in the README |
-| L3 | A long English text wraps in a panel of 320 pixels, and no button is cut off | Shorten the text |
-| L4 | A real model does the 6 tasks for both languages | Correct the tool texts |
+| L1 | A change of the language with an edited open file loses no edit | Change the editor only when no file is open. **Passed** 2026-12-23: the edit stays, is still "not saved", and can be saved |
+| L2 | The menus of all three editors are in English | Name the gap in the README. **Passed** 2026-12-23: no Chinese text in the main view of the three editors |
+| L3 | A long English text wraps in a panel of 320 pixels, and no button is cut off | Shorten the text. **Passed** 2026-12-23: 8 views in each language with the real panel, React, host part, and editor in Chrome; DeepSeek Harness itself is still to do |
+| L4 | A real model does the 6 tasks for both languages | Correct the tool texts. **Passed** 2026-12-24: 12 of 12 with DeepSeek-V4.1-Flash in DeepSeek Harness 0.3.0-rc.4 on macOS |
 
 ## Unknowns
 

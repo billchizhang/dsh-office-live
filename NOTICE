@@ -33,7 +33,12 @@ https://github.com/jtliu0416/dsh-office-live
 Each changed file states the change at its top. The fork also changed this
 NOTICE file, by adding this section. All notices above remain in effect.
 These changed files cannot hold a comment, so they are named here:
+  locale/en.json
   package.json
+The files "Start DSH Office.cmd" and "docs/OFFLINE.zh.txt" have a new name and
+the same content. The fork also moved the other documents of the first author
+to names with ".zh.", and wrote English translations under the old names.
+
 The build of this fork also applies scripts/word-blocks.patch to GenOffice. The
 patch contains lines of GenOffice (Copyright 2026 Mainfunc, Inc., Apache
 License, Version 2.0) and marks each file that it changes.

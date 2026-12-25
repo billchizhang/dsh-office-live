@@ -11,6 +11,10 @@
 | `Fault` | An error with `key` and `values`; its `message` is English |
 | `explain(error, language)` | The text of an error for a user |
 | `languageOf(value)` | `zh` for each form of Chinese, a language that has a dictionary, or `en` |
+| `languages` | The names of all dictionaries |
+
+`scripts/language.mjs` has `language`, the language of a command (R8 in [research.md](../research.md)), and `explainFaults()`,
+which prints a `Fault` as one sentence in this language and every other error with its stack.
 
 ## Panel
 

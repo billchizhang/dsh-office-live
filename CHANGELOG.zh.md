@@ -1,4 +1,9 @@
+<!-- Changed in 2026 by the fork billchizhang/dsh-office-live -->
 # 更新日志
+
+[English](CHANGELOG.md)
+
+以下两个版本均由原作者 jtliu0416 发布。本分支尚未发布自己的版本。
 
 ## v0.4.0 · 2026-12-18
 
@@ -19,7 +24,7 @@
 ### 升级提示
 
 - **离线版**　从 v0.3.1 升级无需卸载。保存文件，完全退出 DSH，解压新版 ZIP 并双击 `install.cmd`。若需回退，在旧版本目录重新运行 `install.cmd`。
-- **源码版**　更新代码后运行 `npm.cmd ci --ignore-scripts` 安装新增模板依赖，再按[安装指南](docs/INSTALL.md#升级和卸载)检查和注册。
+- **源码版**　更新代码后运行 `npm.cmd ci --ignore-scripts` 安装新增模板依赖，再按[安装指南](docs/INSTALL.zh.md#升级和卸载)检查和注册。
 - 编辑器仍使用原先锁定的 GenOffice 提交和 Electron 43.8.10，无需单独升级编辑器。程序版本切换不会恢复或覆盖工作区文件。
 
 ## v0.3.1 · 2026-12-15

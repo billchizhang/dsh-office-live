@@ -43,8 +43,6 @@
   open a file in Microsoft Office. No check at all would leave Windows untested.
 - **Changed by D-O22**: The agent does this check through a session on that computer. The owner starts the session and does only
   what needs a person.
-- **Changed by D-O22**: The agent does this check through a session on that computer. The owner starts the session and does only
-  what needs a person.
 
 ## D-O16: One pull request for each spec, with separate commits
 

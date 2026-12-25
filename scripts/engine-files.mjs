@@ -1,19 +1,12 @@
+// Changed in 2026 by the fork billchizhang/dsh-office-live
 import { access, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { assertSupported, engineFiles as requiredFiles } from '../host/platform.js'
 
-export const requiredFiles = [
-  'node_modules/electron/dist/electron.exe',
-  'apps/shell/out/main/index.js',
-  'apps/shell/web-preloads/client.js',
-  'apps/sheets/native/xlsx-engine/target/release/xlsx-sidecar.exe',
-  'apps/sheets/native/win-clipboard-helper/target/release/win-clipboard-helper.exe',
-  ...['docs', 'sheets', 'slides'].flatMap(app => [
-    'apps/' + app + '/out/renderer/index.html',
-    'apps/shell/web-preloads/preload-' + app + '.js'
-  ])
-]
+export { requiredFiles }
 
 export async function checkEngineFiles(root) {
+  assertSupported()
   for (const file of requiredFiles) {
     try { await access(join(root, file)) }
     catch { throw Error('缺少运行文件 ' + file + '。请检查 DSH_OFFICE_RUNTIME 或运行 npm run setup。') }

@@ -29,8 +29,8 @@ points on the Mac of the owner
 
 **Project Type**: Desktop plugin that starts a local program
 
-**Performance Goals**: A save is not slower than before in a way that a person sees. The copy of the rights took 4 ms on
-this Mac
+**Performance Goals**: A save is not slower than before in a way that a person sees. The copy and the
+comparison of the rights take 25 to 40 ms on this Mac
 
 **Constraints**: Same GenOffice commit and the same five patches; no window, Dock icon, or keychain question; no Apple
 certificate

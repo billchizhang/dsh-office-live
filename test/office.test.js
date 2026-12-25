@@ -1,11 +1,14 @@
+// Changed in 2026 by the fork billchizhang/dsh-office-live
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, writeFile, readFile, mkdir, rm, symlink } from 'node:fs/promises'
+import { once } from 'node:events'
+import { copyFile, link, mkdtemp, writeFile, readFile, mkdir, rm, stat, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { Documents, files, inside } from '../host/files.js'
 import { definitions } from '../host/tools.js'
-import { unpack } from '../host/runtime.js'
+import { Runtime, unpack } from '../host/runtime.js'
+import { engineEnv, enginePaths } from '../host/platform.js'
 import { api } from '../host/index.js'
 
 async function create(t) {
@@ -96,4 +99,67 @@ test('MCP 跳过进度事件并保留编辑失败信息', () => {
   const result = { id: 5, result: { content: [{ type: 'text', text: '{"ok":true}' }] } }
   assert.deepEqual(unpack('data: {}\n\ndata: ' + JSON.stringify(result), 5), { ok: true })
   assert.throws(() => unpack('{"id":2,"error":{"message":"failed"}}', 2), /failed/)
+})
+
+// Node.js stands at the place of the editor program and answers like the two servers of the editor.
+const standIn = `
+const { createServer } = require('node:http')
+const { readFileSync, writeFileSync } = require('node:fs')
+const { join } = require('node:path')
+const { TEMP, TMP, TMPDIR, GENOFFICE_USER_DATA: data, GENOFFICE_WEB_HOST: host, GENOFFICE_WEB_PORT: port } = process.env
+const { mcpPort } = JSON.parse(readFileSync(join(data, 'app-settings.json'), 'utf8'))
+writeFileSync(join(data, 'seen.json'), JSON.stringify({ args: process.argv.slice(2), TEMP, TMP, TMPDIR }))
+createServer((_, res) => res.writeHead(302).end()).listen(port, host)
+createServer((_, res) => res.writeHead(202, { 'mcp-session-id': 'test' }).end()).listen(mcpPort, host)
+`
+
+async function engine(t, more = '') {
+  const root = await mkdtemp(join(tmpdir(), 'office-engine-'))
+  t.after(() => rm(root, { recursive: true, force: true, maxRetries: 6, retryDelay: 300 }))
+  const { program, shell } = enginePaths(root)
+  await mkdir(dirname(program), { recursive: true })
+  await symlink(process.execPath, program)
+    .catch(() => link(process.execPath, program))
+    .catch(() => copyFile(process.execPath, program))
+  await mkdir(join(shell, 'out/main'), { recursive: true })
+  await writeFile(join(shell, 'package.json'), '{"main":"out/main/index.js"}')
+  await writeFile(join(shell, 'out/main/index.js'), standIn + more)
+  const runtime = new Runtime(root, join(root, 'data'))
+  await runtime.start()
+  const { child } = runtime
+  const kill = child.kill.bind(child)
+  t.after(() => kill('SIGKILL'))
+  const signals = []
+  child.kill = signal => { signals.push(signal || 'normal'); return kill(signal) }
+  // The fake clock cannot stop a real timer. The connection of `fetch` has one, and in Node.js 22 it fails when it ends after the connection.
+  const { clearTimeout: stop } = globalThis
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const { clearTimeout: stopFake } = globalThis
+  globalThis.clearTimeout = timer => { stop(timer); stopFake(timer) }
+  return { runtime, child, signals, tick: ms => t.mock.timers.tick(ms), profile: join(root, 'data', 'engine-' + process.pid) }
+}
+
+test('The editor starts with the program and the temporary folder of the system, and a normal stop sends one signal', async t => {
+  const { runtime, child, signals, tick, profile } = await engine(t)
+  const { args, ...seen } = JSON.parse(await readFile(join(profile, 'seen.json'), 'utf8'))
+  assert.deepEqual(args, ['--web-only', '--lang=zh-CN'])
+  const { TEMP, TMP, TMPDIR } = process.env
+  assert.deepEqual(seen, JSON.parse(JSON.stringify({ TEMP, TMP, TMPDIR, ...engineEnv(profile) })))
+  for (const folder of Object.values(engineEnv(profile))) assert.ok((await stat(folder)).isDirectory())
+  runtime.stop()
+  await once(child, 'exit', { signal: AbortSignal.timeout(5000) })
+  tick(10000)
+  assert.deepEqual(signals, ['normal'])
+})
+
+test('An editor that ignores the stop signal is stopped by force after 3 seconds', async t => {
+  const { runtime, child, signals, tick } = await engine(t, "process.on('SIGTERM', () => {})")
+  runtime.stop()
+  runtime.stop()
+  tick(2999)
+  assert.deepEqual(signals, ['normal'])
+  tick(1)
+  assert.deepEqual(signals, ['normal', 'SIGKILL'])
+  await once(child, 'exit', { signal: AbortSignal.timeout(5000) })
+  assert.throws(() => process.kill(child.pid, 0), { code: 'ESRCH' })
 })

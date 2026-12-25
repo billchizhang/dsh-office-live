@@ -19,15 +19,15 @@ npm run check:licence                                     # licence, NOTICE, and
 
 There is no build step for the plugin itself: `host/` and `client.js` ship as written. Unit tests use a fake runtime and model, so they need no editor or API key and also run on macOS. No check runs on GitHub, and this repository has no workflow. Run the last three commands above on the maintainer's own computers, a Mac with Apple silicon and a Windows x64 PC, with Node 22.19.0 and 24.x (`engines` requires `^22.19.0 || >=24.0.0`), from a clean clone of the commit, and put the results in the pull request.
 
-Everything touching the real editor is Windows x64 only (use `npm.cmd` in PowerShell):
+The real editor runs on Windows x64 (use `npm.cmd` in PowerShell) and on Macs with Apple silicon, not on Intel Macs. The commands are the same, except `package:win`:
 
 ```sh
-npm run setup                      # fetch pinned GenOffice into .local/gen, patch, build (Git, Rust MSVC, VS 2022 C++ tools)
+npm run setup                      # fetch pinned GenOffice into .local/gen, patch, build (Git and Rust; also VS 2022 C++ tools on Windows, Xcode Command Line Tools on macOS)
 npm run setup -- --prepare-only    # fetch and patch only
 npm run check                      # report DSH profile state, start the editor and probe its MCP tools
 npm run desktop                    # register this checkout in the DSH desktop profile (quit DSH first)
 npm run remove:desktop
-npm run package:win                # build the offline ZIP and .sha256 into dist/
+npm run package:win                # Windows only: build the offline ZIP and .sha256 into dist/
 ```
 
 ## Architecture
@@ -39,6 +39,10 @@ npm run package:win                # build the offline ZIP and .sha256 into dist
 3. **GenOffice** is spawned by `host/runtime.js` on random loopback ports: one serves the editor UI, the other an MCP endpoint that `Runtime.call` uses for every read, edit and save.
 
 The client reaches the host through a single endpoint, `POST /dsh-office-live/api`, dispatched on `action`. It accepts only loopback, same-site requests with `X-Office-Client: dsh`. Bodies are capped at 32 KB, except template uploads, which send raw bytes with an `x-office-template` header. `api(ctx, store)` is exported so tests can call it with a `Request`.
+
+### Differences between systems (`host/platform.js`)
+
+Every difference between Windows and macOS is in this one file: program paths, build tools, link type, access rights after a save, private data folder, file names in both Unicode forms. `test/platform.test.js` fails when another file in `host/` or `scripts/` asks for the platform, except the Windows package scripts.
 
 ### Documents, drafts and saving (`host/files.js`, `host/history.js`)
 

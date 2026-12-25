@@ -1,3 +1,4 @@
+// Changed in 2026 by the fork billchizhang/dsh-office-live
 import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { existsSync } from 'node:fs'
@@ -6,6 +7,7 @@ import { createServer } from 'node:net'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { setTimeout as delay } from 'node:timers/promises'
+import { engineEnv, enginePaths } from './platform.js'
 
 const plugin = fileURLToPath(new URL('..', import.meta.url))
 export const defaultRoot = join(plugin, '.local/gen')
@@ -58,15 +60,14 @@ export class Runtime {
   }
 
   async launch() {
-    const exe = join(this.root, 'node_modules/electron/dist/electron.exe')
-    const shell = join(this.root, 'apps/shell')
-    for (const file of [exe, join(shell, 'out/main/index.js')]) {
+    const { program, shell } = enginePaths(this.root)
+    for (const file of [program, join(shell, 'out/main/index.js')]) {
       if (!existsSync(file)) throw Error('缺少 GenOffice 运行文件，请运行 npm run setup。' + file)
     }
     const [http, mcp] = await Promise.all([port(), port()])
     const profile = join(this.data, 'engine-' + process.pid)
-    const tmp = join(profile, 'tmp')
-    await mkdir(tmp, { recursive: true })
+    const temp = engineEnv(profile)
+    for (const dir of [profile, ...Object.values(temp)]) await mkdir(dir, { recursive: true })
     await writeFile(join(profile, 'app-settings.json'), JSON.stringify({
       aiPanelShowSidebar: false, mcpEnabled: true, mcpPort: mcp, mcpBackground: false,
       mcpLogging: false, authorName: '我'
@@ -74,10 +75,10 @@ export class Runtime {
     const token = randomBytes(32).toString('hex')
     const env = { ...process.env, GENOFFICE_WEB: '1', GENOFFICE_WEB_ONLY: '1',
       GENOFFICE_WEB_HOST: loop, GENOFFICE_WEB_PORT: String(http), GENOFFICE_WEB_TOKEN: token,
-      GENOFFICE_USER_DATA: profile, TEMP: tmp, TMP: tmp }
+      GENOFFICE_USER_DATA: profile, ...temp }
     delete env.ELECTRON_RUN_AS_NODE
     delete env.NODE_OPTIONS
-    const child = this.child = spawn(exe, [shell, '--web-only', '--lang=zh-CN'], {
+    const child = this.child = spawn(program, [shell, '--web-only', '--lang=zh-CN'], {
       cwd: this.root, env, stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true
     })
     let reason = ''
@@ -138,6 +139,9 @@ export class Runtime {
   stop() {
     const child = this.child
     this.child = this.running = null
-    if (child && child.exitCode === null) child.kill()
+    if (!child?.pid || child.exitCode !== null || child.signalCode !== null) return
+    child.kill()
+    const force = setTimeout(() => child.kill('SIGKILL'), 3000)
+    child.once('exit', () => clearTimeout(force))
   }
 }

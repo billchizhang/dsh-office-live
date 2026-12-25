@@ -1,14 +1,32 @@
+// Changed in 2026 by the fork billchizhang/dsh-office-live
 // Prepare a private, pinned GenOffice checkout. Never patch the user's DSH installation.
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { defaultRoot as root } from '../host/runtime.js'
+import { assertSupported, hideProgram, missingTools, platform } from '../host/platform.js'
 import { prepareDesktopEngine, prepareWordEngine } from './desktop-engine.mjs'
 
 const pins = JSON.parse(readFileSync(new URL('./upstream.json', import.meta.url), 'utf8'))
 const prepareOnly = process.argv.includes('--prepare-only')
-if (process.platform !== 'win32' || process.arch !== 'x64') throw Error('当前安装脚本支持 Windows x64。')
+// All checks come before the first download.
+try {
+  assertSupported()
+  const missing = missingTools({ prepareOnly })
+  if (missing.length) {
+    throw Error(['Some tools are missing. Nothing was downloaded.', '缺少以下工具，没有下载任何内容。',
+      ...missing.flatMap(tool => ['- ' + tool.name, ...tool.help.split('\n').map(line => '  ' + line)])].join('\n'))
+  }
+} catch (error) {
+  console.error(error.message)
+  process.exit(1)
+}
+// An old Node.js refuses this option before the script can say what is needed. So it comes after the check.
+if (!process.execArgv.includes('--use-system-ca')) {
+  const { status } = spawnSync(process.execPath, [...process.execArgv, '--use-system-ca', ...process.argv.slice(1)], { stdio: 'inherit', windowsHide: true })
+  process.exit(status ?? 1)
+}
 const run = (cwd, command, args) => execFileSync(command, args, { cwd, stdio: 'inherit', windowsHide: true })
 const npm = args => run(root, process.execPath, [process.env.npm_execpath, ...args])
 
@@ -35,7 +53,7 @@ if (!existsSync(root)) {
     patches.push(file)
   }
   const staging = mkdtempSync(join(cache, 'gen-prepare-'))
-  const git = (...args) => run(staging, 'git', ['-c', 'core.autocrlf=false', '-c', 'core.longpaths=true', ...args])
+  const git = (...args) => run(staging, 'git', [...platform.git, ...args])
   git('init', '-q')
   git('fetch', '--depth=1', 'https://github.com/genspark-ai/genoffice.git', pins.genOffice)
   git('checkout', '-q', '--detach', pins.genOffice)
@@ -62,9 +80,9 @@ if (!prepareOnly) {
   }
   process.env.PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD = '1'
   process.env.NODE_USE_SYSTEM_CA = '1'
-  if (!existsSync(join(root, 'node_modules/electron/dist/electron.exe')) ||
-      !existsSync(join(root, 'node_modules/.bin/electron-vite.cmd'))) {
+  if (!platform.installFiles.every(file => existsSync(join(root, file)))) {
     npm(['ci', '--prefer-offline', '--no-audit', '--no-fund'])
   }
+  hideProgram(root)
   npm(['run', 'build:all'])
 }

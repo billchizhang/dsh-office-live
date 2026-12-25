@@ -15,7 +15,7 @@ One object for the present system, from `host/platform.js`.
 | Clipboard helper | Needed | Not needed |
 | Folder link | `junction` | normal link |
 | Temporary folder of the editor | In its profile folder, as now | The private one of the user |
-| Keep the rights in a save | `icacls` | `/bin/cp -p` |
+| Keep the rights in a save | `icacls`, then a comparison | `chmod` and `/bin/cp -p`, then a comparison |
 | Data folder of the plugin | The rights of the profile folder of the user | Mode `700` |
 
 Each other system, such as an Intel Mac or Linux, has `supported: false` and a text that says why.
@@ -50,6 +50,7 @@ original.
 | Case | Result |
 | --- | --- |
 | The names are the same, character by character | Match |
-| Only the Unicode form is different, and one open file fits | Match |
+| The disk finds an open file with this name | Match |
+| The disk has no file of this name, only the Unicode form is different, and one open file fits | Match |
 | More than one open file fits | No match, with a clear message |
 | Only the letter case is different | The disk decides, through `realpath` |

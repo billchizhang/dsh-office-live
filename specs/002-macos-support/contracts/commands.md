@@ -15,4 +15,6 @@ Rules:
 - A second run gives the same result and no second entry.
 - No command deletes a draft, a history entry, a template, or a file of the workspace.
 - No command changes the installed files of DeepSeek Harness.
-- An Intel Mac gets: "Apple silicon is needed. This Mac has an Intel processor."
+- An Intel Mac, and a Node.js for Intel on Apple silicon, gets: "Apple silicon and the Node.js for it are needed. This Node.js is
+  for Intel processors."
+- An old Node.js gets the message with the version that is needed, also from `npm run setup`.

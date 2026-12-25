@@ -3,13 +3,13 @@
 
 **[Based on DSH Office Live by jtliu0416](https://github.com/jtliu0416/dsh-office-live)** · **[本项目基于 jtliu0416 的 DSH Office Live](https://github.com/jtliu0416/dsh-office-live)**
 
-> **This is a fork.** Today it has the same functions as DSH Office Live 0.4.0, and it runs only on Windows x64, not on macOS. Planned and not available yet: macOS, an English interface, and a review of the changes of the AI before they reach your file. The fork has source code only and publishes no installation package.
+> **This is a fork.** Today it has the same functions as DSH Office Live 0.4.0, and it also runs on Macs with Apple silicon. Planned and not available yet: an English interface and a review of the changes of the AI before they reach your file. The fork has source code only and publishes no installation package.
 >
-> **这是一个分支（fork）。** 目前功能与 DSH Office Live 0.4.0 相同，只能在 Windows x64 上运行，还不支持 macOS。计划中、尚未提供：macOS 支持、英文界面，以及在 AI 的修改写入原文件之前逐条审阅。本分支只提供源代码，不发布安装包。
+> **这是一个分支（fork）。** 目前功能与 DSH Office Live 0.4.0 相同，并支持 Apple 芯片的 Mac。计划中、尚未提供：英文界面，以及在 AI 的修改写入原文件之前逐条审阅。本分支只提供源代码，不发布安装包。
 
 在 [DeepSeek Harness](https://deepseek.com/harness) 桌面端的右侧栏打开 Word、Excel 和 PowerPoint。你可以手动编辑，也可以让左侧对话中的 AI 修改同一份文件。Word 的 AI 修改会标记为 `DSH (AI)`，方便在「审阅」中逐条接受或拒绝。
 
-**Windows x64** · **DSH Desktop 0.3.0-rc.4** · **插件 v0.4.0** · [Apache-2.0](LICENSE)
+**Windows x64** · **macOS（Apple 芯片，仅源码 / Apple silicon, from source）** · **DSH Desktop 0.3.0-rc.4** · **插件 v0.4.0** · [Apache-2.0](LICENSE)
 
 **[下载 v0.4.0 Windows x64 离线包](https://github.com/jtliu0416/dsh-office-live/releases/download/v0.4.0/DSH-Office-Live-v0.4.0-win-x64.zip)** · [校验文件](https://github.com/jtliu0416/dsh-office-live/releases/download/v0.4.0/DSH-Office-Live-v0.4.0-win-x64.zip.sha256)
 
@@ -68,15 +68,18 @@ GitHub 自动生成的 **Source code** 压缩包仅包含源码。使用离线�
 
 | 环境 | 要求 |
 | --- | --- |
-| 系统 | Windows x64，使用可写、较短的英文目录 |
+| 系统 | Windows x64，使用可写、较短的英文目录。或 Apple 芯片的 Mac（实测 macOS 27.2.1），不支持 Intel Mac |
 | DeepSeek Harness | 本版在 [Desktop 0.3.0-rc.4](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.4) 上验证了启动和打开文档。v0.3.1 曾在 rc.2 上验证，尚未确定最低兼容版本 |
 | Node.js 与 npm | 推荐 Node.js 24 LTS、npm 11。插件声明支持 Node.js 22.19+ 的 22.x 或 24+，构建需要 npm 10+ |
 | 编译环境 | Git、Rust stable MSVC、Visual Studio 2022 Build Tools 的「使用 C++ 的桌面开发」及 Windows SDK |
 
-先启动一次 DSH 桌面应用，保存工作后从应用菜单完全退出。在 PowerShell 中执行以下命令。首次构建需要下载依赖并占用数 GB 磁盘空间。
+**Mac**：没有安装包，请按[在 Mac 上从源码安装](docs/INSTALL.md#在-mac-上从源码安装--install-from-source-on-a-mac)操作。需要 Node.js 24、Xcode 命令行工具和 Rust，首次编译约 5 分钟。
+*English:* On a Mac there is no package. Follow [Install from source on a Mac](docs/INSTALL.md#在-mac-上从源码安装--install-from-source-on-a-mac). You need Node.js 24, the Command Line Tools of Xcode, and Rust. The first build takes about 5 minutes.
+
+**Windows**：先启动一次 DSH 桌面应用，保存工作后从应用菜单完全退出。在 PowerShell 中执行以下命令。首次构建需要下载依赖并占用数 GB 磁盘空间。
 
 ```powershell
-git clone https://github.com/jtliu0416/dsh-office-live.git
+git clone https://github.com/billchizhang/dsh-office-live.git
 Set-Location dsh-office-live
 npm.cmd ci --ignore-scripts
 npm.cmd run setup
@@ -118,6 +121,16 @@ npm.cmd run desktop
 - 可编辑本地工作区中的 `.docx`、`.xlsx`、`.pptx`。模板新建支持 Word 和 PPT，输出为 `.docx` 或 `.pptx`。不提供旧版二进制格式、宏、跨设备协同或多人权限隔离的兼容保证。
 - 编辑器的工具端口只接受本机连接，会拒绝来自网页的请求，但没有设置密码。同一台电脑上的其他程序理论上可以通过它读取或修改已打开的文档。这类改动看起来与手动编辑相同，不会触发冲突提示。请在自己信任的单用户电脑上使用。
   *English:* The tool port of the editor accepts only connections from this computer and refuses requests from web pages, but it has no password. In theory, another program on the same computer can use it to read or change an open document. Such a change looks like a manual edit and shows no conflict notice. Use the plugin on a single-user computer that you trust.
+- AI 在 Word 中删除或移动整个段落时，保存的文件可能损坏：拒绝修订后段落顺序错误、段落未被删除，或文件无法打开。0.4.0 版本也有此问题，原因在 GenOffice 编辑器，修复正在进行。在此之前，请不要让 AI 删除或移动重要文件中的段落；修改前的版本保留在「历史版本」中。在我们的测试中，改写和插入文字没有出现此问题。
+  *English:* When the AI deletes or moves whole paragraphs in Word, the saved file can be damaged: the wrong order after you reject the change, a paragraph that is still there, or a file that does not open. Version 0.4.0 has this fault too. It is in the GenOffice editor, and a repair is in progress. Until then, do not let the AI delete or move paragraphs in an important file. The version from before the change is under 「历史版本」. In our tests, rewriting and inserting text did not have this fault.
+- AI 修改 Excel 后会立即保存，这时公式还没有重新计算。文件中暂存的公式结果可能是上一次的值，直到下一次保存。Excel 打开文件时会重新计算，显示正确的结果；预览或直接读取文件的程序可能看到旧值。
+  *English:* After a change by the AI in Excel, the file is saved before the formulas are calculated again. The stored result of a formula can be the previous one until the next save. Excel calculates when it opens the file and shows the right result. A preview, or a program that reads the file directly, can show the old one.
+- 打开 Excel 文件后的最初几秒，公式单元格可能显示为空白。
+  *English:* Formula cells can be blank for the first seconds after an Excel file opens.
+- 在 Mac 上，如果文件属于其他用户或用户组，插件无法原样保留其权限，因此不会保存，并会说明原因。可使用「另存副本」。
+  *English:* On a Mac, the plugin does not save a file of another user or group when it cannot keep its access rights, and it says so. You can save a copy.
+- 如果 DeepSeek Harness 意外崩溃，编辑器进程可能会继续运行。它不会写入原文件，重新启动电脑即可结束。
+  *English:* If DeepSeek Harness crashes, the editor process can keep running. It writes no original file, and a restart of the computer ends it.
 - 文本快改每次最多 40 行、4000 字。Excel 限一个不超过 100 个单元格的矩形区域。PPT 限单页最多 40 个文本框，读取结果被截断时会停止写入。
 - 不同模型在工具调用、结构化输出和速度方面存在差异。自动化测试使用模拟模型，实际效果取决于你在 DSH 中的选择。
 

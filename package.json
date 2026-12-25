@@ -45,7 +45,7 @@
   },
   "scripts": {
     "test": "node --test test/*.test.js",
-    "setup": "node --use-system-ca scripts/setup.mjs",
+    "setup": "node scripts/setup.mjs",
     "package:win": "node scripts/package-win.mjs",
     "desktop": "node scripts/desktop.mjs",
     "remove:desktop": "node scripts/desktop.mjs --remove",

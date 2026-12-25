@@ -4,13 +4,14 @@ import { spawnSync } from 'node:child_process'
 import { copyFileSync, existsSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { engineRoot } from '../host/runtime.js'
+import { Fault } from '../host/texts.js'
+import { explainFaults } from './language.mjs'
+
+explainFaults()
 
 const root = engineRoot()
 const docs = join(root, 'apps/docs'), runner = join(root, 'node_modules/vitest/vitest.mjs')
-if (![join(docs, 'tests'), runner].every(existsSync)) {
-  console.error('This check needs the source of the editor. Run npm run setup first.\n此项检查需要编辑器源码，请先运行 npm run setup。')
-  process.exit(1)
-}
+if (![join(docs, 'tests'), runner].every(existsSync)) throw new Fault('check.source')
 const file = join(docs, 'tests/dsh-word-blocks.test.ts')
 copyFileSync(new URL('./word-blocks.check.ts', import.meta.url), file)
 try {

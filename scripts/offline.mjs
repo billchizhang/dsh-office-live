@@ -1,3 +1,4 @@
+// Changed in 2026 by the fork billchizhang/dsh-office-live
 // Runs through the bundled Electron Node runtime, without a system Node installation.
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, statSync, mkdirSync, copyFileSync, renameSync, mkdtempSync, realpathSync } from 'node:fs'
@@ -6,6 +7,8 @@ import { dirname, join, resolve, basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { desktopProfile, installDesktop } from './desktop.mjs'
 import { checkEngineFiles } from './engine-files.mjs'
+import { Fault, say } from '../host/texts.js'
+import { failed, language } from './language.mjs'
 
 // The installer hashes and copies default_app.asar as a single opaque file.
 // Electron's virtual directory view is only needed in the launched editor.
@@ -19,10 +22,10 @@ const versions = join(process.env.LOCALAPPDATA || join(homedir(), 'AppData', 'Lo
 
 function checkFiles(folder, files, destination) {
   for (const [path, hash] of Object.entries(files)) {
-    if (!path || /[:\\]/.test(path) || path.split('/').some(s => !s || s === '..' || s === '.')) throw Error('无效清单路径')
+    if (!path || /[:\\]/.test(path) || path.split('/').some(s => !s || s === '..' || s === '.')) throw new Fault('offline.path')
     const source = join(folder, path)
     if (!statSync(source).isFile() || createHash('sha256').update(readFileSync(source)).digest('hex') !== hash) {
-      throw Error('文件校验失败，请重新下载并完整解压。' + path)
+      throw new Fault('offline.file', { file: path })
     }
     if (destination) {
       const out = join(destination, path)
@@ -38,42 +41,42 @@ function activeTarget(manifest) {
   const previous = dependency.startsWith('link:') ? resolve(dependency.slice(5)) : ''
   if (!previous || dirname(previous) !== resolve(versions) || !/^v\d+\.\d+\.\d+$/.test(basename(previous)) ||
       !existsSync(join(previous, 'release.json')) || json(join(previous, 'package.json')).name !== name) {
-    throw Error('检测到其他来源的同名插件。请先在旧源码目录中执行 npm.cmd run remove:desktop，再安装离线版。')
+    throw new Fault('offline.foreign')
   }
   return previous
 }
 
 async function run() {
   const command = process.argv[2]
-  if (!['install', 'uninstall', 'check'].includes(command)) throw Error('请使用安装包中的 .cmd 文件。')
+  if (!['install', 'uninstall', 'check'].includes(command)) throw new Fault('offline.command')
   const release = json(join(root, 'release.json'))
   if (release.name !== name || !/^\d+\.\d+\.\d+$/.test(release.version) ||
-      release.version !== json(join(root, 'package.json')).version) throw Error('版本清单无效。')
+      release.version !== json(join(root, 'package.json')).version) throw new Fault('offline.list')
   const file = join(home, 'profiles', 'desktop', 'package.json')
   if (command === 'check') {
-    console.log('正在校验离线包文件…')
+    console.log(say(language, 'offline.checking'))
     checkFiles(root, release.files)
     await import('./check.mjs')
     return
   }
-  if (!existsSync(file)) throw Error('请先安装并启动一次 DSH 桌面端，完全退出后重试。')
+  if (!existsSync(file)) throw new Fault('offline.first')
   const profile = json(file)
   desktopProfile(profile)
   const active = activeTarget(profile)
   if (command === 'uninstall') {
-    if (!active) return console.log('未检测到该插件的离线安装。')
+    if (!active) return console.log(say(language, 'offline.none'))
     await installDesktop(home, true, active)
-    console.log('已取消桌面插件注册。保留了工作区文件、历史记录和版本目录。')
+    console.log(say(language, 'offline.removed'))
     return
   }
   const version = 'v' + release.version
   const target = join(versions, version)
-  console.log('正在校验并安装 DSH Office Live ' + version + '…')
+  console.log(say(language, 'offline.installing', { version }))
   mkdirSync(versions, { recursive: true })
   if (existsSync(target)) {
-    if (dirname(realpathSync(target)) !== realpathSync(versions)) throw Error('版本目录指向了其他位置。')
+    if (dirname(realpathSync(target)) !== realpathSync(versions)) throw new Fault('offline.folder')
     if (!readFileSync(join(target, 'release.json')).equals(readFileSync(join(root, 'release.json')))) {
-      throw Error('已存在同版本的其他安装。请先备份并移走该版本目录。')
+      throw new Fault('offline.same')
     }
     checkFiles(target, release.files)
   } else {
@@ -89,12 +92,12 @@ async function run() {
   const { probe } = await import('./probe.mjs')
   await probe(new Runtime(join(target, 'runtime')))
   const result = await installDesktop(home, false, target, active !== target ? active : undefined)
-  if (result.backup) console.log('已备份原桌面配置', result.backup)
-  console.log('安装完成。请重新打开 DSH，在对话右侧栏选择 Office。')
-  console.log('安装位置', target)
+  if (result.backup) console.log(say(language, 'offline.backup', { file: result.backup }))
+  console.log(say(language, 'offline.done'))
+  console.log(say(language, 'offline.place', { folder: target }))
 }
 
 run().catch(error => {
-  console.error('操作失败。' + error.message)
+  console.error(failed(error))
   process.exitCode = 1
 })

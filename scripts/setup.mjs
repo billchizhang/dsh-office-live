@@ -6,7 +6,9 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, writeFile
 import { dirname, join } from 'node:path'
 import { defaultRoot as root } from '../host/runtime.js'
 import { assertSupported, hideProgram, missingTools, platform } from '../host/platform.js'
+import { explain, Fault, say } from '../host/texts.js'
 import { prepareDesktopEngine, prepareWordEngine, repairWordBlocks } from './desktop-engine.mjs'
+import { explainFaults, language } from './language.mjs'
 
 const pins = JSON.parse(readFileSync(new URL('./upstream.json', import.meta.url), 'utf8'))
 const prepareOnly = process.argv.includes('--prepare-only')
@@ -15,11 +17,10 @@ try {
   assertSupported()
   const missing = missingTools({ prepareOnly })
   if (missing.length) {
-    throw Error(['Some tools are missing. Nothing was downloaded.', '缺少以下工具，没有下载任何内容。',
-      ...missing.flatMap(tool => ['- ' + tool.name, ...tool.help.split('\n').map(line => '  ' + line)])].join('\n'))
+    throw new Fault('setup.tools', { tools: missing.map(tool => '- ' + tool.name + '\n  ' + say(language, tool.help)).join('\n') })
   }
 } catch (error) {
-  console.error(error.message)
+  console.error(explain(error, language))
   process.exit(1)
 }
 // An old Node.js refuses this option before the script can say what is needed. So it comes after the check.
@@ -27,6 +28,7 @@ if (!process.execArgv.includes('--use-system-ca')) {
   const { status } = spawnSync(process.execPath, [...process.execArgv, '--use-system-ca', ...process.argv.slice(1)], { stdio: 'inherit', windowsHide: true })
   process.exit(status ?? 1)
 }
+explainFaults()
 const run = (cwd, command, args) => execFileSync(command, args, { cwd, stdio: 'inherit', windowsHide: true })
 const npm = args => run(root, process.execPath, [process.env.npm_execpath, ...args])
 
@@ -34,10 +36,10 @@ async function download(patch) {
   const response = await fetch('https://api.github.com/repos/knowflow-ai/KnowWork/git/blobs/' + patch.blob, {
     headers: { 'User-Agent': 'dsh-office-live' }, signal: AbortSignal.timeout(60000)
   })
-  if (!response.ok) throw Error(patch.name + ' 下载失败，GitHub HTTP ' + response.status)
+  if (!response.ok) throw new Fault('setup.download', { file: patch.name, status: response.status })
   const bytes = Buffer.from((await response.json()).content, 'base64')
   if (createHash('sha256').update(bytes).digest('hex') !== patch.sha256) {
-    throw Error(patch.name + ' 校验失败，未应用补丁。')
+    throw new Fault('setup.checksum', { file: patch.name })
   }
   return bytes
 }
@@ -67,12 +69,12 @@ const installed = existsSync(state) ? JSON.parse(readFileSync(state, 'utf8')) : 
 if ((installed && (installed.genOffice !== pins.genOffice ||
     JSON.stringify(installed.patches) !== JSON.stringify(pins.patches))) ||
     !existsSync(join(root, 'apps/shell/src/web/open-documents.ts'))) {
-  throw Error('现有 .local/gen 与上游版本不匹配。请先退出 DSH，备份并移走该目录，再重新运行 npm run setup。')
+  throw new Fault('setup.pins')
 }
 prepareDesktopEngine(root)
 prepareWordEngine(root)
 repairWordBlocks(root)
-console.log('GenOffice 源码和桌面补丁已准备好。')
+console.log(say(language, 'setup.ready'))
 if (!prepareOnly) {
   const source = dirname(cache)
   if (!existsSync(join(source, 'node_modules/fflate/package.json')) ||

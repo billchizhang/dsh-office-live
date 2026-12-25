@@ -1,30 +1,35 @@
-# 更新日志
+<!-- Changed in 2026 by the fork billchizhang/dsh-office-live -->
+# Change log
+
+[Chinese (中文)](CHANGELOG.zh.md)
+
+*This page is a translation of the [Chinese change log](CHANGELOG.zh.md) by jtliu0416. Both versions below are releases of jtliu0416. The fork has no release of its own yet.*
 
 ## v0.4.0 · 2026-12-18
 
-[下载 Windows x64 离线包](https://github.com/jtliu0416/dsh-office-live/releases/download/v0.4.0/DSH-Office-Live-v0.4.0-win-x64.zip) · [比较 v0.3.1 与 v0.4.0](https://github.com/jtliu0416/dsh-office-live/compare/v0.3.1...v0.4.0)
+[Download the offline package for Windows x64](https://github.com/jtliu0416/dsh-office-live/releases/download/v0.4.0/DSH-Office-Live-v0.4.0-win-x64.zip) · [Compare v0.3.1 and v0.4.0](https://github.com/jtliu0416/dsh-office-live/compare/v0.3.1...v0.4.0)
 
-### 修复桌面插件启动
+### The start of the plugin in the desktop app is repaired
 
-- 解决了桌面宿主启动项缺失时，安装器误报「未找到桌面配置」的问题。在 DSH Desktop 0.3.0-rc.4 上验证了重新启用和打开演示文稿。
-- 对仍保留桌面标识和基础组件的配置，安装或重新安装时会先备份，再补齐缺失的桌面宿主和 Office 启动项。保留其他插件及加载顺序，不重复注册。
-- 自检会区分「桌面配置不存在」「桌面宿主启动项缺失」和「Office 尚未启用」。需要修复时，请完全退出 DSH 后重新运行新版安装器。
+- When the start entry of the desktop app was missing, the installer said by mistake that it found no desktop profile. This is corrected. In DSH Desktop 0.3.0-rc.4, enabling the plugin again and opening a presentation were checked.
+- If a profile still has the name of the desktop app and its basic parts, an installation makes a backup first, and then adds the missing entries of the desktop app and of Office. The other plugins and their order stay, and nothing is registered two times.
+- The check now has a different message for each of these: there is no desktop profile, the start entry of the desktop app is missing, and Office is not enabled yet. For a repair, quit DSH completely and run the new installer again.
 
-### 新增 Word 和 PPT 本机模板库
+### New: Word and PowerPoint templates on your computer
 
-- 在右栏 **Office → 从模板新建** 批量导入 `.docx`、`.dotx`、`.pptx` 或 `.potx`，每份最多 32 MB。填写 `{{项目名称}}` 等字段后可创建并打开副本。
-- 新增 `office_template` 对话工具，可列出模板、查看字段和可替换段落、按要求生成新文档。没有占位符的范文也能按段落编号替换普通文字。
-- 生成文件只写入当前工作区，保留模板原件，遇到同名文件会提示改名。模板跨工作区共享，离线包不包含用户模板。使用模型查看模板时，相关文字可能发送给当前模型服务。
+- In the right sidebar, import one or more `.docx`, `.dotx`, `.pptx`, or `.potx` files under **Office → New from template**, with at most 32 MB for each file. Fill in fields such as `{{Project name}}` to create and open a copy.
+- The new conversation tool `office_template` lists the templates, looks at the fields and the paragraphs that can be replaced, and creates a new document from your request. In an example document with no fields, it can replace normal text by the number of the paragraph.
+- New files go only to the current workspace, and the template stays as it is. If a file with the same name exists already, a message asks for another name. You can use the templates in all workspaces. The offline package contains no templates of users. When a model looks at a template, its text can go to the current model service.
 
-### 升级提示
+### Notes for the update
 
-- **离线版**　从 v0.3.1 升级无需卸载。保存文件，完全退出 DSH，解压新版 ZIP 并双击 `install.cmd`。若需回退，在旧版本目录重新运行 `install.cmd`。
-- **源码版**　更新代码后运行 `npm.cmd ci --ignore-scripts` 安装新增模板依赖，再按[安装指南](docs/INSTALL.md#升级和卸载)检查和注册。
-- 编辑器仍使用原先锁定的 GenOffice 提交和 Electron 43.8.10，无需单独升级编辑器。程序版本切换不会恢复或覆盖工作区文件。
+- **Offline version:** You do not need to remove v0.3.1 first. Save your files, quit DSH completely, unpack the new ZIP, and double-click `install.cmd`. To go back, run `install.cmd` in the folder of the old version again.
+- **Source version:** After you update the code, run `npm.cmd ci --ignore-scripts` to install the new packages for templates. Then check and register the plugin as in the [installation guide](docs/INSTALL.md#update-and-remove).
+- The editor is still the same fixed GenOffice commit with Electron 43.8.10, so you do not need to update it. A change of the program version does not restore or replace any file of your workspace.
 
 ## v0.3.1 · 2026-12-15
 
-[查看发布记录](https://github.com/jtliu0416/dsh-office-live/releases/tag/v0.3.1)
+[See the release](https://github.com/jtliu0416/dsh-office-live/releases/tag/v0.3.1)
 
-- 首次提供包含编译好编辑器的 Windows x64 离线包，安装时无需本地编译。
-- 增加逐文件校验、编辑器自检及版本目录切换，支持卸载与回退。
+- The first offline package for Windows x64 with a finished editor. The installation needs no build on your computer.
+- The installer checks each file, tests the editor, and changes between version folders. You can remove a version or go back to an older one.

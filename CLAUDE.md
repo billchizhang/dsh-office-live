@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A plugin for the DeepSeek Harness (DSH) desktop app that opens Word, Excel and PowerPoint files in the right sidebar, where the user and the conversation's AI edit the same file. The editor is GenOffice, an Electron app this repo pins, patches and runs as a local child process. Docs, UI strings, error messages, tool descriptions and test names are in Chinese.
+A plugin for the DeepSeek Harness (DSH) desktop app that opens Word, Excel and PowerPoint files in the right sidebar, where the user and the conversation's AI edit the same file. The editor is GenOffice, an Electron app this repo pins, patches and runs as a local child process. Everything a user sees (panel, messages, commands, guides) is in English and in Chinese. Test names, comments, `CLAUDE.md` and `specs/` are in English.
 
 ## Commands
 
@@ -12,7 +12,7 @@ A plugin for the DeepSeek Harness (DSH) desktop app that opens Word, Excel and P
 npm ci --ignore-scripts                                   # the only deps are fflate and @xmldom/xmldom
 npm test                                                  # node --test test/*.test.js
 node --test test/polish.test.js                           # one file
-node --test --test-name-pattern='空选区' test/polish.test.js  # one test, by name
+node --test --test-name-pattern='An empty selection' test/polish.test.js  # one test, by name
 node --check client.js                                    # syntax only; there is no linter
 npm run check:licence                                     # licence, NOTICE, and the line in each changed file; needs the Git history
 ```
@@ -45,6 +45,15 @@ The client reaches the host through a single endpoint, `POST /dsh-office-live/ap
 
 Every difference between Windows and macOS is in this one file: program paths, build tools, link type, access rights after a save, private data folder, file names in both Unicode forms. `test/platform.test.js` fails when another file in `host/` or `scripts/` asks for the platform, except the Windows package scripts.
 
+### Texts and languages (`host/texts.js`)
+
+- Panel texts are in `client.js` in the block `texts`, one part for each language, registered with the DSH service `locale`. Texts of the host part and of the commands are in `host/texts/<language>.js`, and the title and description for the plugin list in `locale/<language>.json`. A new language needs only new texts.
+- The host part throws `new Fault(key, values)`. Its `message` is English, for the agent and for logs. `api` turns it into the language of the request with `explain` (header `X-Office-Language`, English when it is missing or unknown).
+- Commands use `language` from `scripts/language.mjs`: the first of `DSH_OFFICE_LANG`, `LC_ALL`, `LC_MESSAGES`, `LANG` and the language that Node.js reports; Chinese for Chinese, English for everything else. `explainFaults()` prints a `Fault` as one sentence and every other error with its stack.
+- The editor starts with `GENOFFICE_LANG`. For a file that opens later in another language, `Runtime` sends `home:set-language`; a file that is already open keeps its menus until it opens again.
+- Texts for the model have one English version. `host/tools.js` and `host/strategy.js` are still in Chinese: they change after a run with a real model (T021 to T023 of spec 003).
+- `test/texts.test.js` fails when a key or a value is missing in one language, when a key has no text or no use, and when Chinese text is outside its places. Example content in a test can be Chinese, a test name or a comment cannot.
+
 ### Documents, drafts and saving (`host/files.js`, `host/history.js`)
 
 GenOffice never opens the workspace file. `Documents.open` copies it to a draft under the data directory, and the editor, including its own Ctrl+S and autosave, writes only the draft. The original changes only through `Documents.save` or a `restore`:
@@ -62,7 +71,7 @@ Documents belong to a session: look them up with `store.get(session, id)` or `re
 - **Excel and PPT quick edit** (`host/quick.js`): reads the selection, skips numbers and formulas, calls the model, then re-reads and aborts if the selection or file changed meanwhile.
 - **Word quick edit**: the iframe captures the selection, the host only rewrites the text (`host/polish.js`), and the client posts the result back as `dsh:polish` for the iframe to apply as tracked changes. The iframe side is `scripts/dsh-selection.ts`, which is compiled into GenOffice, so changing it requires `npm run setup`.
 
-`canPolish` and `quickText` in `client.js` are keyword regexes that decide whether a toolbar request is a quick edit; anything else becomes a conversation prompt. Quick edits make one direct call to the session's current model with only the instruction and selected text, and reject a reply whose line count differs.
+`canPolish` and `quickText` in `client.js` decide with the word lists in `words`, one block for each language, whether a toolbar request is a quick edit; anything else becomes a conversation prompt. A request is checked against all languages, and a stop word in any of them wins. Quick edits make one direct call to the session's current model with only the instruction and selected text, and reject a reply whose line count differs.
 
 ### Templates (`host/templates.js`)
 
@@ -79,7 +88,8 @@ Drafts, history and templates live in `$DSH_HOME/data/dsh-office-live` (`DSH_HOM
 
 ## Project rules
 
-- When bumping the version, also update `clientInfo` in `host/runtime.js`, `docs/OFFLINE.txt`, `docs/INSTALL.md`, `README.md` and `CHANGELOG.md`, not just `package.json` and the lockfile. Never replace a published release under the same file name.
+- When bumping the version, also update `clientInfo` in `host/runtime.js`, `docs/OFFLINE.txt`, `docs/INSTALL.md`, `README.md` and `CHANGELOG.md`, and the Chinese file next to each document (`README.zh.md`, `docs/OFFLINE.zh.txt` and so on), not just `package.json` and the lockfile. Never replace a published release under the same file name.
+- Each document for users and contributors has an English file and a Chinese file with `.zh.` in its name. Change both, with the same facts. The Chinese text is the work of the first author; the English file says at its top that it is a translation.
 - Keep `.local/`, editor source and binaries, and real documents out of the repo. Use synthetic documents for tests and screenshots.
 - For changes to the desktop integration, state the DSH version and platform tested, and whether results came from a real model, a mock model or direct tool calls.
 - `CONTRIBUTING.md` has the full release checklist and the steps for changing the upstream version.

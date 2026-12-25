@@ -5,9 +5,12 @@ import { copyFileSync, createReadStream, existsSync, mkdirSync, mkdtempSync, rea
 import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { defaultRoot as gen } from '../host/runtime.js'
+import { Fault, languages, say } from '../host/texts.js'
 import { checkEngineFiles } from './engine-files.mjs'
+import { explainFaults, language } from './language.mjs'
 
-if (process.platform !== 'win32' || process.arch !== 'x64') throw Error('Windows x64 build required')
+explainFaults()
+if (process.platform !== 'win32' || process.arch !== 'x64') throw new Fault('build.system')
 const project = resolve(fileURLToPath(new URL('..', import.meta.url)))
 const read = file => readFileSync(file, 'utf8')
 const json = file => JSON.parse(read(file))
@@ -24,7 +27,7 @@ for (const crate of crates) {
 }
 run(process.execPath, ['tools/gen-third-party-notices.mjs'])
 const thirdParty = read(join(gen, 'apps/shell/build/THIRD-PARTY-NOTICES.txt'))
-if (!thirdParty.includes('PDFium') || thirdParty.includes('cargo metadata unavailable')) throw Error('Incomplete third-party notices')
+if (!thirdParty.includes('PDFium') || thirdParty.includes('cargo metadata unavailable')) throw new Fault('build.notices')
 
 const dist = join(project, 'dist')
 mkdirSync(dist, { recursive: true })
@@ -46,7 +49,7 @@ function tree(from, to, allow) {
   for (const file of readdirSync(from, { withFileTypes: true })) {
     const source = join(from, file.name)
     const dest = join(to, file.name)
-    if (file.isSymbolicLink()) throw Error('Unexpected symlink: ' + source)
+    if (file.isSymbolicLink()) throw new Fault('build.link', { file: source })
     if (file.isDirectory()) tree(source, dest, allow)
     else if (file.isFile() && allow(file.name, source)) copy(source, dest)
   }
@@ -55,7 +58,7 @@ function tree(from, to, allow) {
 // Do not copy the checkout, a working profile, the build environment or any logs.
 for (const path of ['client.js', 'package.json', 'cordis.patch.yml', 'LICENSE', 'NOTICE', 'icon.svg',
   'locale/zh.json', 'locale/en.json', 'scripts/desktop.mjs', 'scripts/engine-files.mjs',
-  'scripts/check.mjs', 'scripts/probe.mjs', 'scripts/offline.mjs', 'scripts/upstream.json']) {
+  'scripts/check.mjs', 'scripts/probe.mjs', 'scripts/offline.mjs', 'scripts/language.mjs', 'scripts/upstream.json']) {
   copy(join(project, path), join(dir, path))
 }
 const hosts = run('git', ['ls-files', 'host/*.js'], { cwd: project, stdio: 'pipe', encoding: 'utf8' })
@@ -69,12 +72,14 @@ for (const mode of ['install', 'uninstall', 'check']) {
     '@echo off', 'setlocal', 'chcp 65001 >nul', 'cd /d "%~dp0"',
     'set "ELECTRON_RUN_AS_NODE=1"', 'set "NODE_OPTIONS="', 'set "NODE_PATH="',
     '"%~dp0runtime\\node_modules\\electron\\dist\\electron.exe" "%~dp0scripts\\offline.mjs" ' + mode,
-    'set "result=%errorlevel%"', 'if not "%result%"=="0" echo Operation failed. Check the messages above.',
+    'set "result=%errorlevel%"', 'if not "%result%"=="0" echo ' + languages.map(each => say(each, 'build.failed')).join(' / '),
     'if not defined DSH_OFFICE_NO_PAUSE pause', 'exit /b %result%', ''
   ]
   put(mode + '.cmd', lines.join('\r\n'))
 }
-put('README.txt', '\uFEFF' + read(join(project, 'docs/OFFLINE.txt')).replace(/\r?\n/g, '\r\n'))
+for (const [guide, source] of [['README.txt', 'docs/OFFLINE.txt'], ['README.zh.txt', 'docs/OFFLINE.zh.txt']]) {
+  put(guide, '\uFEFF' + read(join(project, source)).replace(/\r?\n/g, '\r\n'))
+}
 
 const el = 'node_modules/electron/dist'
 tree(join(gen, el), join(engine, el), f => /^(?:electron\.exe|default_app\.asar|version|LICENSE|LICENSES\.chromium\.html|vk_swiftshader_icd\.json)$|\.(?:dll|pak|bin|dat)$/i.test(f))
@@ -125,21 +130,21 @@ for (const entry of readdirSync(dir, { recursive: true, withFileTypes: true })) 
   if (!entry.isFile()) continue
   const path = join(entry.parentPath, entry.name)
   const rel = unix(relative(dir, path))
-  if (/(?:^|\/)(?:\.env|\.git|\.npmrc|app-settings\.json|app-update\.yml|templates\/)|\.(?:log|dmp|pdb|map|docx|dotx|docm|dotm|xlsx|pptx|potx|pptm|potm|key|pem|sqlite|jsonl)$/i.test(rel)) throw Error('Unexpected file: ' + rel)
+  if (/(?:^|\/)(?:\.env|\.git|\.npmrc|app-settings\.json|app-update\.yml|templates\/)|\.(?:log|dmp|pdb|map|docx|dotx|docm|dotm|xlsx|pptx|potx|pptm|potm|key|pem|sqlite|jsonl)$/i.test(rel)) throw new Fault('build.file', { file: rel })
   const data = readFileSync(path)
-  if (forbidden.some(s => data.includes(s))) throw Error('Local path in ' + rel)
+  if (forbidden.some(s => data.includes(s))) throw new Fault('build.local', { file: rel })
   bytes += data.length
   files[rel] = createHash('sha256').update(data).digest('hex')
 }
 for (const required of ['host/index.js', 'host/templates.js', 'node_modules/fflate/esm/index.mjs',
   'node_modules/@xmldom/xmldom/lib/index.js', 'runtime/' + el + '/resources/default_app.asar']) {
-  if (!files[required]) throw Error('Incomplete package: ' + required)
+  if (!files[required]) throw new Fault('build.missing', { file: required })
 }
 await import(pathToFileURL(join(dir, 'host/index.js')))
 put('release.json', JSON.stringify({ name, version, platform: 'win32-x64', genOffice: pins.genOffice, electron: read(join(engine,el,'version')).trim(), bytes, files }, null, 2))
 const zip = join(dist, 'DSH-Office-Live-v' + version + '-win-x64.zip')
-if (existsSync(zip)) throw Error('Release already built. Move the previous archive before rebuilding.')
-console.log('Staged', dir, Object.keys(files).length, 'files', bytes, 'bytes')
+if (existsSync(zip)) throw new Fault('build.exists')
+console.log(say(language, 'build.staged', { folder: dir, count: Object.keys(files).length, bytes }))
 run('tar.exe', ['-a', '-cf', zip, '-C', stage, basename(dir)])
 const hash = createHash('sha256')
 for await (const chunk of createReadStream(zip)) hash.update(chunk)

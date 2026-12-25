@@ -5,6 +5,7 @@ import { mkdtemp, open, readFile, rm, stat, unlink, writeFile } from 'node:fs/pr
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, parse, toNamespacedPath } from 'node:path'
 import { promisify } from 'node:util'
+import { Fault } from './texts.js'
 
 const build = (program, sidecar, helpers = []) => [
   program,
@@ -18,11 +19,10 @@ const build = (program, sidecar, helpers = []) => [
   ])
 ]
 
-// A tool is there when each of its commands ends with 0 and prints something.
+// A tool is there when each of its commands ends with 0 and prints something. `help` is the key of a text.
 const rust = help => ({ name: 'Rust', test: [['rustc', ['--version']], ['cargo', ['--version']]], help })
 // Without the tools of Xcode, /usr/bin/git opens a window of macOS. This question comes first and opens none.
 const xcode = ['xcode-select', ['-p']]
-const xcodeHelp = 'Run: xcode-select --install\n请运行：xcode-select --install'
 
 const electron = {
   windows: 'node_modules/electron/dist/electron.exe',
@@ -107,15 +107,14 @@ const systems = {
     release: file => [[icacls, [file, '/reset']]],
     git: ['-c', 'core.autocrlf=false', '-c', 'core.longpaths=true'],
     tools: [
-      { name: 'Git', test: [['git', ['--version']]], help: 'Install Git for Windows: https://git-scm.com/download/win\n请安装 Git for Windows：https://git-scm.com/download/win' },
+      { name: 'Git', test: [['git', ['--version']]], help: 'tool.git' },
       {
         name: 'Visual Studio C++ Build Tools', build: true,
         test: [[(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)') + '\\Microsoft Visual Studio\\Installer\\vswhere.exe',
           ['-latest', '-prerelease', '-products', '*', '-requires', 'Microsoft.VisualStudio.Component.VC.Tools.x86.x64', '-property', 'installationPath']]],
-        help: 'Install the workload "Desktop development with C++": https://visualstudio.microsoft.com/visual-cpp-build-tools/\n' +
-          '请安装「使用 C++ 的桌面开发」：https://visualstudio.microsoft.com/visual-cpp-build-tools/'
+        help: 'tool.visual'
       },
-      { ...rust('Install Rust with the MSVC toolchain and open a new terminal: https://rustup.rs/\n请安装 Rust 的 MSVC 工具链，并重新打开终端：https://rustup.rs/'), build: true }
+      { ...rust('tool.msvc'), build: true }
     ]
   },
   'darwin-arm64': {
@@ -131,10 +130,9 @@ const systems = {
     privateMode: 0o700,
     git: ['-c', 'core.autocrlf=false'],
     tools: [
-      { name: 'Git', test: [xcode, ['git', ['--version']]], help: xcodeHelp },
-      { name: 'Command Line Tools for Xcode', build: true, test: [xcode, ['clang', ['--version']]], help: xcodeHelp },
-      { ...rust("Run this command and open a new terminal: curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh\n" +
-        "请运行以下命令，并重新打开终端：curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh"), build: true }
+      { name: 'Git', test: [xcode, ['git', ['--version']]], help: 'tool.xcode' },
+      { name: 'Command Line Tools for Xcode', build: true, test: [xcode, ['clang', ['--version']]], help: 'tool.xcode' },
+      { ...rust('tool.rust'), build: true }
     ]
   }
 }
@@ -142,16 +140,14 @@ const systems = {
 export function platformOf(id) {
   if (Object.hasOwn(systems, id)) return { id, supported: true, ...systems[id] }
   return { id, supported: false, engineFiles: [], linkType: 'dir',
-    reason: id === 'darwin-x64'
-      ? 'Apple silicon and the Node.js for it are needed. This Node.js is for Intel processors.\n需要 Apple 芯片及其对应的 Node.js。当前的 Node.js 适用于 Intel 处理器。'
-      : 'Windows x64 or a Mac with Apple silicon is needed. This system is ' + id + '.\n需要 Windows x64 或 Apple 芯片的 Mac。当前系统是 ' + id + '。' }
+    reason: id === 'darwin-x64' ? 'system.intel' : 'system.unknown' }
 }
 
 export const platform = platformOf(process.platform + '-' + process.arch)
 export const { engineFiles, linkType } = platform
 
 export function assertSupported(system = platform) {
-  if (!system.supported) throw Error(system.reason)
+  if (!system.supported) throw new Fault(system.reason, { id: system.id })
 }
 
 export function enginePaths(root, system = platform) {
@@ -176,7 +172,7 @@ function answers(command, args) {
   catch { return false }
 }
 
-const nodeTool = { name: 'Node.js 22.19 or 24', help: 'Install Node.js 24 LTS: https://nodejs.org/\n请安装 Node.js 24 LTS：https://nodejs.org/' }
+const nodeTool = { name: 'Node.js 22.19 / 24', help: 'tool.node' }
 
 export function missingTools({ system = platform, prepareOnly = false, run = answers, version = process.versions.node } = {}) {
   assertSupported(system)
@@ -208,8 +204,7 @@ export async function sibling(file, temp, { copy = false, system = platform, run
   try { out = await open(temp, 'wx', 0o600) }
   catch (cause) {
     if (!['EACCES', 'EPERM', 'EROFS'].includes(cause.code)) throw cause
-    throw Error('The folder permits no new file, so nothing was saved. Your changes stay in the draft.\n' +
-      '所在文件夹不允许新建文件，因此没有保存。编辑内容仍保留在草稿中。', { cause })
+    throw new Fault('folder.readonly', {}, { cause })
   }
   let cause
   try {
@@ -221,8 +216,7 @@ export async function sibling(file, temp, { copy = false, system = platform, run
   await out.close()
   await discard(temp)
   const detail = /([ -~]+)\s*$/.exec(cause?.stderr || '')?.[1].split(': ').pop()
-  throw Error('The access rights of the file cannot be kept, so nothing was saved. Your changes stay in the draft.' + (detail ? ' (' + detail + ')' : '') +
-    '\n无法保留文件的访问权限，因此没有保存。编辑内容仍保留在草稿中。', { cause })
+  throw new Fault('rights.lost', { detail: detail ? ' (' + detail + ')' : '' }, { cause })
 }
 
 export const sameName = (a, b) => a.normalize('NFC') === b.normalize('NFC')

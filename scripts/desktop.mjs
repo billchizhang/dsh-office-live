@@ -7,6 +7,8 @@ import { randomUUID } from 'node:crypto'
 import { checkEngineFiles } from './engine-files.mjs'
 import { engineRoot } from '../host/runtime.js'
 import { linkType } from '../host/platform.js'
+import { Fault, say } from '../host/texts.js'
+import { explainFaults, language } from './language.mjs'
 
 const name = 'dsh-office-live'
 const source = resolve(fileURLToPath(new URL('..', import.meta.url)))
@@ -17,10 +19,10 @@ const shell = ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app']
 // that profile only by its desktop identity AND the complete base pair.
 export function desktopProfile(manifest) {
   const bundles = manifest?.dsh?.profile?.bundles
-  if (!Array.isArray(bundles)) throw Error('未找到 DeepSeek Harness 桌面配置，请先启动一次桌面客户端。')
+  if (!Array.isArray(bundles)) throw new Fault('desktop.none')
   const needsHost = !bundles.includes(desktopHost)
   if (needsHost && (manifest.name !== 'dsh-profile-desktop' || !shell.every(id => bundles.includes(id)))) {
-    throw Error('未找到 DeepSeek Harness 桌面配置，请先启动一次桌面客户端。')
+    throw new Fault('desktop.none')
   }
   return { bundles, needsHost, enabled: bundles.includes(name) }
 }
@@ -41,7 +43,7 @@ export async function installDesktop(home, remove = false, target = source, prev
   })
   if ((dependency && dependency !== 'link:' + expected.replaceAll('\\', '/')) ||
       (stat && (!stat.isSymbolicLink() || await realpath(link) !== await realpath(expected)))) {
-    throw Error('桌面端存在同名插件，请核对其路径。未覆盖已有插件。')
+    throw new Fault('desktop.same')
   }
   if (!remove) {
     await checkEngineFiles(engineRoot(target))
@@ -63,7 +65,7 @@ export async function installDesktop(home, remove = false, target = source, prev
   try {
     await writeFile(backup, raw, { flag: 'wx' })
     await writeFile(temp, JSON.stringify(manifest, null, 2) + '\n', { flag: 'wx' })
-    if (await readFile(file, 'utf8') !== raw) throw Error('配置已由桌面端更新，请重新执行。')
+    if (await readFile(file, 'utf8') !== raw) throw new Fault('desktop.updated')
     if (stat && (remove || previous)) {
       await unlink(link)
       detached = true
@@ -85,9 +87,10 @@ export async function installDesktop(home, remove = false, target = source, prev
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  explainFaults()
   const remove = process.argv.includes('--remove')
   const result = await installDesktop(process.env.DSH_HOME || join(homedir(), '.dsh'), remove)
-  console.log(remove ? 'Office 桌面插件已移除。' : 'Office 已接入 DeepSeek Harness 桌面客户端。')
-  if (result.backup) console.log('已备份配置', result.backup)
-  if (result.changed) console.log('完全退出并重新打开桌面客户端后生效。')
+  console.log(say(language, remove ? 'desktop.removed' : 'desktop.installed'))
+  if (result.backup) console.log(say(language, 'desktop.backup', { file: result.backup }))
+  if (result.changed) console.log(say(language, 'desktop.restart'))
 }

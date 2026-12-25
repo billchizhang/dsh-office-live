@@ -1,90 +1,120 @@
 <!-- Changed in 2026 by the fork billchizhang/dsh-office-live -->
-# 参与开发
+# Take part in the development
 
-## 本地测试
+[Chinese (中文)](CONTRIBUTING.zh.md)
 
-插件使用宿主提供的 React 和两项模板处理依赖。单元测试不需要下载编辑器，也不需要模型密钥。
+*Most of this page is a translation of the [Chinese guide](CONTRIBUTING.zh.md) by jtliu0416. The parts about the fork are by the fork.*
 
-Windows（PowerShell）：
+## Tests on your computer
+
+The plugin uses React from DeepSeek Harness and two packages for templates. The unit tests do not need the editor or a model key.
+
+Windows (PowerShell):
 
 ```powershell
 npm.cmd ci --ignore-scripts
 npm.cmd test
 ```
 
-macOS（终端 / Terminal）：
+macOS (Terminal):
 
 ```sh
 npm ci --ignore-scripts
 npm test
 ```
 
-GitHub 不运行任何测试。合并前，维护者在自己的 Windows x64 电脑和 Apple 芯片 Mac 上，用 Node.js 22.19.0 和 24.x 运行测试，结果写在拉取请求中。
-*English:* The tests need no model key and no editor. No test runs on GitHub. Before the merge, the maintainer runs the tests on their own Windows x64 computer and on their own Mac with Apple silicon, with Node.js 22.19.0 and 24.x, and the pull request has the results.
+The tests need no model key and no editor. No test runs on GitHub. Before the merge, the maintainer runs the tests on their own Windows x64 computer and on their own Mac with Apple silicon, with Node.js 22.19.0 and 24.x, and the pull request has the results.
 
-测试覆盖安装卸载、目录边界、会话隔离、选区快改、版本恢复与冲突处理。需测试真实编辑器时先按[安装指南](docs/INSTALL.md)准备运行时，再运行 `npm.cmd run check`。
+The tests cover the installation and the removal, the limits of the workspace, the separation of conversations, quick edits, older versions, and conflicts. To test with the real editor, first prepare it with the [installation guide](docs/INSTALL.md), and then run `npm.cmd run check` (on a Mac `npm run check`).
 
-## 许可与署名 / Licence and credit
+## Licence and credit
 
-本分支基于 jtliu0416 的 DSH Office Live，采用 Apache License 2.0。提交改动时请遵守：
-*English:* This fork is based on DSH Office Live by jtliu0416, under the Apache License 2.0. For each change:
+This fork is based on DSH Office Live by jtliu0416, under the Apache License 2.0. For each change:
 
-1. 不要修改 `LICENSE`。 / Do not change `LICENSE`.
-2. 保留 `NOTICE` 中的每一行原有声明及其顺序。本分支的内容只写在最后的本分支部分。 / Keep each present line of `NOTICE` and its order. Text of the fork goes only into its own section at the end.
-3. 修改原作者的文件时，在文件前 5 行（通常是第一行）用该文件的注释格式加一行。 / When you change a file of the first author, add one line in the comment form of the file. It must be in the first 5 lines, normally in line 1:
+1. Do not change `LICENSE`.
+2. Keep each present line of `NOTICE` and its order. Text of the fork goes only into its own section at the end.
+3. When you change a file of the first author, add one line in the comment form of the file. It must be in the first 5 lines, normally in line 1:
 
    ```js
    // Changed in 2026 by the fork billchizhang/dsh-office-live
    ```
 
-4. 若文件不能写注释（如 JSON 或图片），请在 `NOTICE` 的本分支部分单独一行写上它的路径。 / If the file cannot hold a comment, such as JSON or a picture, add its path as a line of its own to the section of the fork in `NOTICE`.
-5. 分支新增的文件不需要这行说明。 / A new file of the fork needs no such line.
-6. 本分支的版权行只涉及本分支的改动。不要改写原作者的提交历史。 / The copyright line of the fork is only for the changes of the fork. Do not rewrite the Git history of the first author.
+4. If the file cannot hold a comment, such as JSON or a picture, add its path as a line of its own to the section of the fork in `NOTICE`.
+5. A new file of the fork needs no such line. A translation of a text of the first author says at its top that it is one.
+6. The copyright line of the fork is only for the changes of the fork. Do not rewrite the Git history of the first author.
 
-提交前运行检查。 / Run the check before a pull request:
+Run the check before a pull request:
 
 ```sh
 npm run check:licence
 ```
 
-该检查需要带有完整历史的 Git 克隆。 / It needs Git and a clone with its history.
+It needs a Git clone with its full history.
 
-## 项目规则与规格 / Project rules and specs
+## Project rules and specs
 
-项目规则在 [constitution.md](.specify/memory/constitution.md)，各步骤的规格、计划和任务在 [specs](specs/)，均为英文。阅读规则和运行测试不需要其他工具。`/speckit-…` 命令来自 [Spec Kit](https://github.com/github/spec-kit) 1.2.5，它的文件不在本仓库中，需要时请自行安装。
-*English:* The rules of the project are in [constitution.md](.specify/memory/constitution.md). The specs, plans, and tasks of each step are in [specs](specs/). Both are in English. You need no other tool to read them or to run the tests. The commands `/speckit-…` come from [Spec Kit](https://github.com/github/spec-kit) 1.2.5. Its files are not in this repository, so install it yourself if you want to use them.
+The rules of the project are in [constitution.md](.specify/memory/constitution.md). The specs, plans, and tasks of each step are in [specs](specs/). Both are in English. You need no other tool to read them or to run the tests. The commands `/speckit-…` come from [Spec Kit](https://github.com/github/spec-kit) 1.2.5. Its files are not in this repository, so install it yourself if you want to use them.
 
-## 代码导航
+## Texts and languages
 
-| 入口 | 负责的行为 |
+Each text that a user can see is in English and in Chinese. A text for the model needs only English. Test names and comments in the code are in English. Example content in a test can be Chinese. The texts in `host/tools.js` and `host/strategy.js` are still in Chinese. They change to English after a test with a real model.
+
+| Text | Place |
 | --- | --- |
-| `client.js` | 注册右栏页签、打开文件、处理选区、显示版本与冲突 |
-| `host/index.js` | 插件生命周期、本机请求和 DSH 服务注册 |
-| `host/strategy.js`、`host/tools.js` | 注册 Office 技能、对话前同步、向模型提供操作 |
-| `host/polish.js`、`host/quick.js` | 当前模型的文本处理和 Excel、PPT 选区更新 |
-| `host/files.js`、`host/history.js` | 工作区校验、工作副本、写回和历史版本 |
-| `host/templates.js` | 本机 Word、PPT 模板导入、占位符和新文件生成 |
-| `host/runtime.js` | 启动本机编辑器并通过 MCP 连接运行中的标签页 |
-| `scripts/setup.mjs`、`scripts/upstream.json` | 下载固定提交、校验补丁和构建 |
-| `scripts/desktop-engine.mjs`、`scripts/dsh-selection.ts` | 适配桌面来源、处理 Word 选区和修订 |
-| `scripts/word-blocks.patch`、`scripts/dsh-block-marks.ts` | 修复 Word 段落、表格删除和移动的修订标记 |
-| `scripts/desktop.mjs` | 备份并更新 DSH 桌面配置，管理项目目录联接 |
-| `scripts/package-win.mjs`、`scripts/offline.mjs` | 构建离线发行包，并在本机校验、安装和切换版本 |
+| Panel in the right sidebar | `texts` in `client.js`, one block for each language |
+| Messages of the host part and of the commands | `host/texts/en.js`, `host/texts/zh.js` |
+| Name and description in the list of plugins | `locale/en.json`, `locale/zh.json` |
 
-## Windows x64 发布
+**Add a text:** Add it with the same key in each language, and use this key in the code. A value such as `{file}` must be the same in each language. For one and many, use two keys with the endings `.one` and `.other`. In Chinese, both have the same text.
 
-1. 在干净的 Windows x64 构建环境中按安装指南执行 `npm.cmd run setup`，确认上游版本和本次插件版本号。
-2. 执行 `npm.cmd test`、`npm.cmd run check` 和 `npm.cmd run package:win`。打包脚本会为原生组件重映射构建路径，收集第三方许可并生成逐文件校验清单。首次编译可能需要下载 Rust 依赖。
-3. 检查 `dist` 里的 ZIP 和 SHA-256。将 ZIP 解压到项目外的干净目录，使用临时 DSH 配置验证安装、重复安装、打开三种测试文件、保存及卸载。发布前核对包内没有密钥、用户路径、日志或测试文档。
-4. 为已测试的提交创建版本标签，并在 GitHub Releases 上传 ZIP 和同名的 `.sha256`。记录配套编辑器提交号和 DSH 兼容版本，更新下载链接。不要用同名文件替换已发布的版本。
+- In the panel, use `t('key')`, and for a number `many('key', number)`.
+- In the host part, use `throw new Fault('key')`. The user sees the message in the language of the panel that sent the request.
+- In a command, use `say(language, 'key')`. `language` comes from `scripts/language.mjs`. Set `DSH_OFFICE_LANG` to `en` or `zh` to choose the language of a command.
 
-## 修改上游版本
+**Add a language:** You add only texts and change no function.
 
-更新编辑器版本时，请在 [scripts/upstream.json](scripts/upstream.json) 中核对提交号、补丁顺序、Git blob ID 和 SHA-256。在空目录测试 `npm.cmd run setup -- --prepare-only`，再执行完整编译。之后运行 `npm.cmd run check:word`，确认 Word 段落的删除和移动仍可正确接受和拒绝；如果 GenOffice 已自行修复此问题，请删除 `scripts/word-blocks.patch`。不要手工改动用户的 DSH 安装文件。
+1. Add `host/texts/<language>.js` and `locale/<language>.json`.
+2. Add one block to `texts` in `client.js`.
+3. If requests in this language must start a quick edit, add its words to `words` in `client.js` and to the lists in `host/quick.js`.
 
-## 提交前检查
+`npm test` finds the new files by itself. `test/texts.test.js` fails and names the place when a text is missing, when its values are different, when a key has no use, or when there is Chinese text in another place.
 
-- 用合成文档验证 Word 修订、Excel 公式保护以及 PPT 目标元素定位。测试一次外部改动和一次版本回退。
-- 如果修改了桌面接口，请说明使用的 DSH 版本和平台。区分真实模型、模拟模型与直接调用编辑工具的测试结果。
-- 保持 `.local/`、编辑器源码及二进制文件、真实文档和密钥在仓库之外。截图请只使用无敏感信息的测试数据。
-- 提交问题时附最短复现步骤和预期结果。涉及隐私或安全问题时，请先移除凭据、路径和文档原文。
+## Where to find what
+
+| File | What it does |
+| --- | --- |
+| `client.js` | Adds the tab in the right sidebar, opens files, handles selections, shows versions and conflicts |
+| `host/index.js` | Start and end of the plugin, local requests, registration of the services in DSH |
+| `host/strategy.js`, `host/tools.js` | Register the Office skill, save open files before the AI starts, and give the model its tools |
+| `host/polish.js`, `host/quick.js` | Send text to the current model, and change selections in Excel and PowerPoint |
+| `host/files.js`, `host/history.js` | Check paths in the workspace, drafts, saving, and older versions |
+| `host/templates.js` | Import Word and PowerPoint templates on the computer, fill placeholders, and create new files |
+| `host/texts.js`, `host/texts/` | Find the texts of the host part and of the commands in each language |
+| `host/platform.js` | All differences between Windows and macOS |
+| `host/runtime.js` | Starts the editor on the computer and connects to its open tabs through MCP |
+| `scripts/setup.mjs`, `scripts/upstream.json` | Download the fixed commit, check the patches, and build |
+| `scripts/desktop-engine.mjs`, `scripts/dsh-selection.ts` | Fit the editor to the desktop app, and handle Word selections and tracked changes |
+| `scripts/word-blocks.patch`, `scripts/dsh-block-marks.ts` | Repair the tracked changes for deleted and moved paragraphs and tables in Word |
+| `scripts/desktop.mjs` | Makes a backup of the DSH desktop profile, changes it, and manages the folder link of the project |
+| `scripts/language.mjs` | Finds the language of a command |
+| `scripts/package-win.mjs`, `scripts/offline.mjs` | Build the offline package, and check, install, and change versions on a computer |
+
+## Release for Windows x64
+
+These are the steps of the first author for the offline package. The fork publishes no package.
+
+1. On a clean Windows x64 computer for builds, run `npm.cmd run setup` as in the installation guide. Check the version of GenOffice and the version of the plugin.
+2. Run `npm.cmd test`, `npm.cmd run check`, and `npm.cmd run package:win`. The package script removes the paths of your computer from the native parts, collects the licences of other projects, and makes a list with a checksum for each file. The first build can download packages for Rust.
+3. Check the ZIP and its SHA-256 file in `dist`. Unpack the ZIP into a clean folder outside the project. With a temporary DSH profile, test the installation, a second installation, opening and saving three test files, and the removal. Before the release, make sure that the package contains no keys, user paths, logs, or test documents.
+4. Make a version tag for the commit that you tested. Upload the ZIP and its `.sha256` file with the same name to GitHub Releases. Write down the commit of the editor and the versions of DSH that work, and update the download links. Never replace a published version with another file of the same name.
+
+## Change the version of GenOffice
+
+When you update the editor, check the commit, the order of the patches, the Git blob IDs, and the SHA-256 checksums in [scripts/upstream.json](scripts/upstream.json). Test `npm.cmd run setup -- --prepare-only` in an empty folder, and then run the full build. After that, run `npm.cmd run check:word`, which checks that deleted and moved paragraphs in Word can still be accepted and rejected. If GenOffice has repaired this fault itself, delete `scripts/word-blocks.patch`. Never change the installed files of DSH by hand.
+
+## Before you open a pull request
+
+- With documents made for tests, check tracked changes in Word, the protection of formulas in Excel, and that PowerPoint changes the right element. Test one change from outside and one restore of an older version.
+- If you changed the connection to the desktop app, name the version of DSH and the platform. Say for each result if it came from a real model, a mock model, or a direct call of an editing tool.
+- Keep `.local/`, the source code and program files of the editor, real documents, and keys out of the repository. Use only test data without private information in screenshots.
+- When you report a problem, include the shortest steps that show it, and the result that you expected. For a problem of privacy or security, first remove passwords, keys, paths, and the text of documents.

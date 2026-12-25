@@ -6,6 +6,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync 
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { explain, Fault, say } from '../host/texts.js'
+import { language } from './language.mjs'
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)))
 const many = 10
@@ -34,21 +36,19 @@ function compareNotice(base, now) {
 }
 
 // base and now: path → content. moved: new path → old path.
-export function findings({ base, now, moved, record }) {
+export function findings({ base, now, moved, record, language = 'en' }) {
   const list = []
-  const add = (rule, file, en, zh) => list.push({ rule, file, text: `${en} / ${zh}` })
+  const add = (rule, file, key, values) => list.push({ rule, file, text: say(language, key, values) })
 
   if (!now.has('LICENSE') || plain(now.get('LICENSE')) !== plain(base.get('LICENSE'))) {
-    add('licence', 'LICENSE', 'It must stay as the first author wrote it. Put the old content back.',
-      '必须与原作者的文件一致，请恢复原内容。')
+    add('licence', 'LICENSE', 'licence.text')
   }
 
   const notice = now.has('NOTICE') ? compareNotice(base.get('NOTICE'), now.get('NOTICE')) : { missing: lines(base.get('NOTICE'))[0] }
   if (notice.missing !== undefined) {
-    add('notice', 'NOTICE', `A line of the first author is missing or moved, near "${notice.missing}". Put it back.`,
-      '原作者的声明缺失或顺序改变，请恢复。')
+    add('notice', 'NOTICE', 'licence.notice', { line: notice.missing })
   } else if (!notice.section.includes(record.copyright)) {
-    add('notice', 'NOTICE', `Below all other notices, add the line "${record.copyright}".`, '请在所有原有声明之后加入本分支的版权行。')
+    add('notice', 'NOTICE', 'licence.copyright', { line: record.copyright })
   }
 
   const said = statement(record.fork)
@@ -57,14 +57,10 @@ export function findings({ base, now, moved, record }) {
     const old = moved.get(file) ?? file
     if (file === 'LICENSE' || file === 'NOTICE' || !base.has(old) || plain(base.get(old)) === plain(text)) continue
     if (named.has(file) || lines(text).slice(0, 5).some(line => said.test(line))) continue
-    add('statement', file,
-      `Add "Changed in <year> by the fork ${record.fork}" as a comment in the first 5 lines. If the file cannot hold a comment, add its path as a line of its own to the section of the fork in NOTICE.`,
-      '请在文件前 5 行以注释写明本分支的改动；若文件不能写注释，请在 NOTICE 的本分支部分单独一行写上其路径。')
+    add('statement', file, 'licence.statement', { fork: record.fork })
   }
   return list
 }
-
-class CannotRun extends Error {}
 
 function git(args, env) {
   return execFileSync('git', args, { cwd: root, env: { ...process.env, ...env }, maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] })
@@ -72,7 +68,7 @@ function git(args, env) {
 
 function succeeds(args) {
   try { git(args); return true } catch (error) {
-    if (error.code === 'ENOENT') throw new CannotRun('Git is not installed. / 未安装 Git。')
+    if (error.code === 'ENOENT') throw new Fault('licence.git')
     return false
   }
 }
@@ -103,43 +99,48 @@ function changes(base) {
   } finally { rmSync(temp, { recursive: true, force: true }) }
 }
 
+// The Chinese documents of the first author have a new name with ".zh.". Git finds the old name only while the texts are similar.
+export const origin = ({ state, old, file }) => state === 'A' ? file.replace('.zh.', '.') : old
+
 const decode = data => data.toString(isUtf8(data) ? 'utf8' : 'latin1')
 
 function run() {
   const record = JSON.parse(readFileSync(join(root, 'scripts/fork.json'), 'utf8'))
-  if (!/^[0-9a-f]{40}$/.test(record.base)) throw new CannotRun('"base" in scripts/fork.json is not a full commit ID. / scripts/fork.json 中的 base 不是完整的提交号。')
-  if (!succeeds(['rev-parse', '--verify', 'HEAD'])) throw new CannotRun('This folder is not a clone with a history. / 此目录不是带有历史记录的 Git 克隆。')
+  if (!/^[0-9a-f]{40}$/.test(record.base)) throw new Fault('licence.record')
+  if (!succeeds(['rev-parse', '--verify', 'HEAD'])) throw new Fault('licence.clone')
   if (!succeeds(['cat-file', '-e', `${record.base}^{commit}`])) {
-    throw new CannotRun(`The base commit ${record.base} is not in this clone. Get the history with "git fetch --unshallow". / 当前克隆缺少基准提交，请运行 git fetch --unshallow 获取完整历史。`)
+    throw new Fault('licence.commit', { commit: record.base })
   }
 
   const base = new Map(['LICENSE', 'NOTICE'].map(file => [file, decode(git(['cat-file', 'blob', `${record.base}:${file}`]))]))
   const now = new Map(['LICENSE', 'NOTICE'].filter(file => existsSync(join(root, file))).map(file => [file, decode(readFileSync(join(root, file)))]))
   const moved = new Map()
   let count = 0
-  for (const { state, old, file } of changes(record.base)) {
-    if (state === 'A' || state === 'D') continue
+  for (const change of changes(record.base)) {
+    const { state, file } = change
+    const old = origin(change)
+    if (state === 'D' || (state === 'A' && (old === file || !succeeds(['cat-file', '-e', `${record.base}:${old}`])))) continue
     count++
     base.set(old, decode(git(['cat-file', 'blob', `${record.base}:${old}`])))
     now.set(file, decode(readFileSync(join(root, file))))
     if (old !== file) moved.set(file, old)
   }
 
-  const list = findings({ base, now, moved, record })
+  const list = findings({ base, now, moved, record, language })
   if (!succeeds(['merge-base', '--is-ancestor', record.base, 'HEAD'])) {
-    list.unshift({ rule: 'base', file: 'scripts/fork.json', text: `The commit ${record.base} is not in the history of HEAD. / 基准提交不在当前历史中。` })
+    list.unshift({ rule: 'base', file: 'scripts/fork.json', text: say(language, 'licence.history', { commit: record.base }) })
   }
   for (const { rule, file, text } of list) console.error(`${rule} ${file}: ${text}`)
   if (list.filter(item => item.rule === 'statement').length >= many) {
-    console.error(`Many files have no statement. If you merged a new version of ${record.upstream}, set "base" in scripts/fork.json to its commit. / 若刚合并了原作者的新版本，请更新 scripts/fork.json 中的 base。`)
+    console.error(say(language, 'licence.many', { upstream: record.upstream }))
   }
-  if (!list.length) console.log(`Licence check: no finding. Changed files: ${count} / 许可检查：未发现问题。改动文件：${count}`)
+  if (!list.length) console.log(say(language, 'licence.good', { count }))
   return list.length ? 1 : 0
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   try { process.exitCode = run() } catch (error) {
-    console.error(error instanceof CannotRun ? error.message : `The licence check could not run: ${error.message} / 许可检查无法运行。`)
+    console.error(error instanceof Fault ? explain(error, language) : say(language, 'licence.failed', { reason: error }))
     process.exitCode = 2
   }
 }

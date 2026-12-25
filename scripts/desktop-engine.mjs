@@ -2,6 +2,7 @@
 import { spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync, copyFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { Fault } from '../host/texts.js'
 
 // A desktop renderer is served at dsh-app://app. The editor cookie belongs
 // to its top-level site only. Keep the normal policy for other embeddings.
@@ -15,7 +16,7 @@ export function prepareDesktopEngine(root) {
     '  return `${tokenCookieName(port)}=${token}; Path=/; HttpOnly; ${policy}`'
   ].join('\n')
   if (source.includes(replacement)) return
-  if (!source.includes(original)) throw Error('当前 GenOffice 版本与 DSH 桌面适配不匹配')
+  if (!source.includes(original)) throw new Fault('setup.desktop')
   writeFileSync(file, source.replace(original, replacement))
 }
 
@@ -29,22 +30,24 @@ export function prepareWordEngine(root) {
       const { key, lines } = event.data
       let error = ''
       try { error = applyRewrite(editor, { key, lines }) }
-      catch { error = '当前选区无法应用修订。' }
+      catch { error = 'selection.failed' }
       win.parent.postMessage({ type: 'dsh:polished', key, error }, origin)
       return
     }
     `
   const adapted = "selection: { ...selectionForHost(editor), ...captureRewrite(editor) },"
-  const invalid = () => { throw Error('GenOffice Word 接口不匹配，请检查 host-bridge.ts。') }
+  const invalid = () => { throw new Fault('setup.word') }
   let next = source
   if (!source.includes("from './dsh-selection'")) {
     if (!source.includes(anchor) || !source.includes(listener)) invalid()
     next = "import { captureRewrite, applyRewrite } from './dsh-selection'\n" +
       source.replace(anchor, adapted).replace(listener, bridge + listener)
   }
+  // A source that was prepared before has a sentence here in place of the key.
+  next = next.replace(/(applyRewrite\(editor, \{ key, lines \}\) \}\s+catch \{ error = )'[^'\n]*'/, "$1'selection.failed'")
   const apply = "if (data.type === 'dsh:polish')"
   if (!next.includes(adapted) || !next.includes(apply) || !next.includes('event.source !== win.parent') ||
-      !next.includes('event.origin !== origin') || !next.includes('dsh:polished')) invalid()
+      !next.includes('event.origin !== origin') || !next.includes('dsh:polished') || !next.includes("error = 'selection.failed'")) invalid()
   // Only return the live, filtered text. No cursor tracking or document
   // contents leave the frame until the user chooses a toolbar action.
   const query = `if (data.type === 'dsh:selection-request') {
@@ -74,7 +77,7 @@ export function repairWordBlocks(root) {
   if (apply('--reverse', '--check').status !== 0) {
     const { status, stderr, error } = apply()
     if (status !== 0) {
-      throw Error('The repair for Word does not fit this version of GenOffice.\n修复 Word 段落删除和移动的补丁与当前 GenOffice 版本不匹配。\n' + (error?.message || stderr))
+      throw new Fault('setup.blocks', { reason: error?.message || stderr.trim() })
     }
   }
   copyFileSync(new URL('./dsh-block-marks.ts', import.meta.url), join(root, 'packages/docx-engine/src/dsh-block-marks.ts'))

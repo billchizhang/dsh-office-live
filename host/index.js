@@ -9,6 +9,7 @@ import { quickEdit } from './quick.js'
 import { beforeTurn, officeSkill } from './strategy.js'
 import { Templates, maxTemplateBytes } from './templates.js'
 import { privateFolder } from './platform.js'
+import { explain, Fault, languageOf } from './texts.js'
 
 export const name = 'dsh-office-live'
 export const inject = ['webServer', 'tools', 'sessions', 'sessionController', 'llm']
@@ -16,42 +17,44 @@ export const inject = ['webServer', 'tools', 'sessions', 'sessionController', 'l
 export function api(ctx, store) {
   return async request => {
     const respond = (body, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
+    const language = languageOf(request.headers.get('x-office-language'))
+    const refuse = (error, status = 400) => respond({ error: explain(error, language), key: error.key }, status)
     try {
       if (request.method !== 'POST' || request.headers.get('x-office-client') !== 'dsh' ||
-          request.headers.get('sec-fetch-site') === 'cross-site') return respond({ error: '请求来源无效' }, 403)
+          request.headers.get('sec-fetch-site') === 'cross-site') return refuse(new Fault('request.origin'), 403)
       const upload = request.headers.get('x-office-template')
       const params = upload ? { action: 'import', session: decodeURIComponent(request.headers.get('x-office-session') || '') } : await request.json()
       const { session, action, path, id, instruction, lines, selection, version, expected } = params
-      if (!session || typeof session !== 'string') throw Error('需要会话标识')
+      if (!session || typeof session !== 'string') throw new Fault('request.session')
       const current = ctx.sessions.get(session) || (await ctx.sessionController.resolveAgent(session)).agent?.session
-      if (!current?.header?.cwd) throw Error('请先进入本地工作区对话')
+      if (!current?.header?.cwd) throw new Fault('request.workspace')
       const cwd = current.header.cwd
       if (upload) return respond(await store.templates.import(decodeURIComponent(upload), Buffer.from(await request.arrayBuffer())))
-      if (action === 'templates') return respond({ rows: await store.templates.list() })
+      if (action === 'templates') return respond({ rows: await store.templates.list(language) })
       if (action === 'inspectTemplate') return respond(await store.templates.inspect(params.name))
       if (action === 'fromTemplate') return respond(await store.templates.create(cwd, params))
-      if (action === 'files') return respond(await files(cwd, path))
-      if (action === 'open') return respond(await store.open(session, cwd, path))
+      if (action === 'files') return respond(await files(cwd, path, language))
+      if (action === 'open') return respond(await store.open(session, cwd, path, false, language))
       const doc = store.get(session, id)
       if (action === 'quick') return respond(await quickEdit(ctx, store, doc, selection, instruction))
       if (action === 'polish') {
-        if (doc.kind !== 'docs' || doc.polishing || doc.editing) throw Error('当前文档无法开始新的润色。')
+        if (doc.kind !== 'docs' || doc.polishing || doc.editing) throw new Fault('polish.busy')
         doc.polishing = true
         try {
-          if ((await store.status(doc)).conflict) throw Error('磁盘版本有变化，请先处理冲突。')
+          if ((await store.status(doc)).conflict) throw new Fault('polish.conflict')
           const result = await polish(ctx, session, instruction, lines)
-          if ((await store.status(doc)).conflict) throw Error('磁盘版本有变化，未应用润色。')
+          if ((await store.status(doc)).conflict) throw new Fault('polish.changed')
           return respond({ lines: result })
         } finally { doc.polishing = false }
       }
-      if (action === 'history') return respond({ versions: await store.history.list(doc) })
+      if (action === 'history') return respond({ versions: await store.history.list(doc, language) })
       if (['restore', 'reload', 'refresh'].includes(action)) return respond(await store.changeVersion(doc, action, { version, expected }))
       if (action === 'keep') return respond(await store.save(doc, 'keep', expected))
       if (action === 'status') return respond(await store.status(doc))
-      if (['save', 'sync', 'copy'].includes(action)) return respond(await store.save(doc, action))
-      return respond({ error: '操作无效' }, 400)
+      if (['save', 'sync', 'copy'].includes(action)) return respond(await store.save(doc, action, undefined, undefined, language))
+      return refuse(new Fault('request.action'))
     } catch (err) {
-      return respond({ error: err.message }, 400)
+      return refuse(err)
     }
   }
 }
@@ -62,7 +65,7 @@ export function apply(ctx, config = {}) {
   const secure = () => {
     try { privateFolder(data) }
     catch (cause) {
-      return Error('The data folder of the plugin cannot be made private: ' + cause.message + '\n无法将插件的数据文件夹设为仅当前用户可读：' + cause.message, { cause })
+      return new Fault('data.private', { reason: cause }, { cause })
     }
   }
   secure()
@@ -95,7 +98,7 @@ export function apply(ctx, config = {}) {
       const fault = secure()
       if (fault) {
         res.writeHead(400, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
-        res.end(JSON.stringify({ error: fault.message }))
+        res.end(JSON.stringify({ error: explain(fault, languageOf(req.headers['x-office-language'])), key: fault.key }))
         return
       }
       const limit = req.headers['x-office-template'] ? maxTemplateBytes : 32768

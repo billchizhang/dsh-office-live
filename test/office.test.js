@@ -131,7 +131,11 @@ async function engine(t, more = '') {
   t.after(() => kill('SIGKILL'))
   const signals = []
   child.kill = signal => { signals.push(signal || 'normal'); return kill(signal) }
+  // The fake clock cannot stop a real timer. The connection of `fetch` has one, and in Node.js 22 it fails when it ends after the connection.
+  const { clearTimeout: stop } = globalThis
   t.mock.timers.enable({ apis: ['setTimeout'] })
+  const { clearTimeout: stopFake } = globalThis
+  globalThis.clearTimeout = timer => { stop(timer); stopFake(timer) }
   return { runtime, child, signals, tick: ms => t.mock.timers.tick(ms), profile: join(root, 'data', 'engine-' + process.pid) }
 }
 

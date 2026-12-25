@@ -50,6 +50,7 @@
     "desktop": "node scripts/desktop.mjs",
     "remove:desktop": "node scripts/desktop.mjs --remove",
     "check": "node scripts/check.mjs",
+    "check:word": "node scripts/word-check.mjs",
     "check:licence": "node scripts/licence.mjs"
   },
   "dependencies": {

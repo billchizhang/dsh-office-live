@@ -1,3 +1,4 @@
+// Changed in 2026 by the fork billchizhang/dsh-office-live
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { copyFileSync, createReadStream, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
@@ -114,7 +115,7 @@ const { licenseText } = await import(pathToFileURL(join(gen, 'tools/license-text
 const clipboardNotices = metadata.packages.filter(p => p.source).map(p =>
   [p.name, p.version, p.license, p.repository, licenseText(p.name, dirname(p.manifest_path))].filter(Boolean).join('\n'))
 put('runtime/THIRD-PARTY-NOTICES.txt', [thirdParty, 'Windows clipboard helper', ...clipboardNotices].join('\n\n'))
-put('runtime/CHANGES.txt', 'DSH Office Live desktop integration build. Includes five web and editing patches, desktop session cookie handling, tracked Word selection updates, and a launcher for the local editor. Build inputs are recorded in scripts/upstream.json.\n')
+put('runtime/CHANGES.txt', 'DSH Office Live desktop integration build. Includes five web and editing patches, desktop session cookie handling, tracked Word selection updates, a repair of tracked deletions and moves of whole blocks in Word (scripts/word-blocks.patch of the source), and a launcher for the local editor. Build inputs are recorded in scripts/upstream.json.\n')
 await checkEngineFiles(engine)
 
 const forbidden = [process.env.USERPROFILE, process.env.USERPROFILE.replaceAll('\\','\\\\'), unix(process.env.USERPROFILE), process.env.USERNAME]

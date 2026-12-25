@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, writeFile
 import { dirname, join } from 'node:path'
 import { defaultRoot as root } from '../host/runtime.js'
 import { assertSupported, hideProgram, missingTools, platform } from '../host/platform.js'
-import { prepareDesktopEngine, prepareWordEngine } from './desktop-engine.mjs'
+import { prepareDesktopEngine, prepareWordEngine, repairWordBlocks } from './desktop-engine.mjs'
 
 const pins = JSON.parse(readFileSync(new URL('./upstream.json', import.meta.url), 'utf8'))
 const prepareOnly = process.argv.includes('--prepare-only')
@@ -71,6 +71,7 @@ if ((installed && (installed.genOffice !== pins.genOffice ||
 }
 prepareDesktopEngine(root)
 prepareWordEngine(root)
+repairWordBlocks(root)
 console.log('GenOffice 源码和桌面补丁已准备好。')
 if (!prepareOnly) {
   const source = dirname(cache)

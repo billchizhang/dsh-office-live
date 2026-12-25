@@ -1,0 +1,398 @@
+Tracked deletions and moves of whole blocks in Word, for the pinned GenOffice commit with the five patches of upstream.json.
+Setup applies it (repairWordBlocks in desktop-engine.mjs). The lines without + are from GenOffice, Copyright 2026 Mainfunc, Inc.,
+Apache License, Version 2.0. The changes are from the fork billchizhang/dsh-office-live, 2026, under the same licence.
+
+diff --git a/apps/docs/src/renderer/ai/ops.ts b/apps/docs/src/renderer/ai/ops.ts
+--- a/apps/docs/src/renderer/ai/ops.ts
++++ b/apps/docs/src/renderer/ai/ops.ts
+@@ -1,3 +1,4 @@
++// Changed in 2026 by the fork billchizhang/dsh-office-live
+ import { checkPlaceholders, placeholderSource, REDACT_MARK } from './redact'
+ import type { Editor } from '@tiptap/core'
+ import type { Node as PmDocNode, Schema } from '@tiptap/pm/model'
+@@ -1213,6 +1214,17 @@ function runMoveBlocks(op: Op, env: RunEnv): OpResult {
+   if (movedSet.has(afterBlockIndex)) {
+     throw new Error('moveBlocks: afterBlockIndex must not be one of the moved blocks')
+   }
++  // One content control can hold more than one block. A part of it that moves would leave a file that no program can open.
++  const controlOf = (node: PmDocNode): unknown => JSON.parse(String(node.attrs.sdtShell ?? 'null'))?.group
++  for (const i of movedSet) {
++    const control = controlOf(blocks[i].node)
++    const others = control === undefined ? [] : blocks.filter((b) => !movedSet.has(b.index) && controlOf(b.node) === control)
++    if (others.length > 0) {
++      throw new Error(
++        `moveBlocks: block ${i} is in one content control with block ${others.map((b) => b.index).join(', ')}. Move all of them together.`,
++      )
++    }
++  }
+ 
+   // moved blocks keep document order; aiChanged marks the landing highlight
+   const moved = [...movedSet]
+@@ -1222,17 +1234,15 @@ function runMoveBlocks(op: Op, env: RunEnv): OpResult {
+       if (node.type.name === 'docProtected' || !wantsAiMark(ctx)) return node
+       return node.type.create({ ...node.attrs, aiChanged: true }, node.content, node.marks)
+     })
+-  const rest = blocks.filter((b) => !movedSet.has(b.index))
+-  let insertAt = 0
+-  if (afterBlockIndex >= 0) {
+-    insertAt = rest.findIndex((b) => b.index === afterBlockIndex) + 1
+-  }
+-  const children = [
+-    ...rest.slice(0, insertAt).map((b) => b.node),
+-    ...moved,
+-    ...rest.slice(insertAt).map((b) => b.node),
+-  ]
+-  tr.replaceWith(0, tr.doc.content.size, children)
++  // Only the moved blocks change: a new document for a move would record every other block as moved too.
++  const after = blocks[afterBlockIndex]
++  const at = after ? after.pos + after.node.nodeSize : 0
++  const before = tr.mapping.maps.length
++  tr.insert(at, moved)
++  for (const b of blocks.filter((b) => movedSet.has(b.index))) {
++    const pos = tr.mapping.slice(before).map(b.pos, 1)
++    tr.delete(pos, pos + b.node.nodeSize)
++  }
+   return { op: 'moveBlocks', matched: moved.length, changed: moved.length, skippedProtected: 0 }
+ }
+ 
+diff --git a/apps/docs/src/renderer/editor/convert.ts b/apps/docs/src/renderer/editor/convert.ts
+--- a/apps/docs/src/renderer/editor/convert.ts
++++ b/apps/docs/src/renderer/editor/convert.ts
+@@ -1,3 +1,4 @@
++// Changed in 2026 by the fork billchizhang/dsh-office-live
+ import {
+   mergePPrFormat,
+   parseLazyMediaUrl,
+@@ -59,6 +60,7 @@ import {
+   type AutoSpace,
+   type EffectivePPr,
+   type EffectiveRPr,
++  unmarkBlock,
+ } from '@genoffice/docx-engine'
+ import { t } from '../i18n/locale'
+ import { symbolFontCovers } from '../font-check'
+@@ -1081,9 +1083,12 @@ function paragraphText(node: PmNode): string {
+     .join('')
+ }
+ 
++/** an ID, a drawing, or the end of a section: a file has it one time, so no second place can have it */
++const ONE_TIME = /\sw:id=|<w:(?:id|sectPr|drawing|pict|object)\b/
++
+ function unwrapBlockRevisionXml(xml: string): string {
+   const match = /^<w:(ins|del)\b[^>]*>([\s\S]*)<\/w:\1>$/.exec(xml)
+-  return match ? match[2] : xml
++  return match ? match[2] : (unmarkBlock(xml)?.xml ?? xml)
+ }
+ 
+ /** Convert native table cells back to the physical OOXML-style TableModel grid. */
+@@ -2060,6 +2065,18 @@ export function pmDocToSavePlan(inputDoc: PmNode, originalBlocks: Block[]): Save
+     emits.push({ at, idx, open, close })
+   }
+ 
++  // A tracked move has one block at two places. Only the first one keeps the original XML below. The second one gets it here.
++  const placesOf = new Map<unknown, string>()
++  for (const { attrs } of doc.content ?? []) {
++    const kind = (attrs?.blockRevision as { kind?: string } | null)?.kind
++    if (kind) placesOf.set(attrs!.docxIndex, (placesOf.get(attrs!.docxIndex) ?? '') + kind)
++  }
++  const movedOriginal = (node: PmNode): Block | undefined => {
++    if (!node.attrs?.blockRevision || !/^(?:insdel|delins)$/.test(placesOf.get(node.attrs.docxIndex)!)) return undefined
++    const original = originalByIndex.get(node.attrs.docxIndex as number)
++    return original?.originalXml && !original.sdtShell && !ONE_TIME.test(original.originalXml) ? original : undefined
++  }
++
+   for (const node of doc.content ?? []) {
+     const revision = node.attrs?.blockRevision as {
+       kind: 'ins' | 'del'
+@@ -2114,7 +2131,18 @@ export function pmDocToSavePlan(inputDoc: PmNode, originalBlocks: Block[]): Save
+         }
+       } else {
+         changedCount++
+-        pushBlock({ kind: 'xml', xml: generateTableModelXml(model) })
++        const moved = movedOriginal(node)
++        const unchanged =
++          moved?.type === 'table' &&
++          node.attrs?.originalStructure === tableStructureSignature(node) &&
++          node.attrs?.originalFormatting === tableFormattingSignature(node) &&
++          !tableTextsPatchFromModel(model, moved)
++        pushBlock({
++          kind: 'xml',
++          xml: unchanged
++            ? moved.originalXml!.replace(/ w14:(?:paraId|textId)="[^"]*"/g, '')
++            : generateTableModelXml(model),
++        })
+       }
+       continue
+     }
+@@ -2502,6 +2530,11 @@ export function pmDocToSavePlan(inputDoc: PmNode, originalBlocks: Block[]): Save
+         // A grouped shell (partial open/close of a multi-block sdt) must be
+         // emitted exactly once, by the anchor.
+         if (generated.sdtShell?.group !== undefined) delete generated.sdtShell
++        // a changed block stays as it is: its new content and format win
++        const marked = { ...original, blockRevision: generated.blockRevision ?? undefined }
++        if (movedOriginal(node) && signatureOfBlock(marked) === signatureOfGenerated(generated)) {
++          applyRawPPr(generated, original)
++        }
+       }
+       pushBlock({
+         kind: 'generated',
+diff --git a/apps/docs/src/renderer/editor/revisions.ts b/apps/docs/src/renderer/editor/revisions.ts
+--- a/apps/docs/src/renderer/editor/revisions.ts
++++ b/apps/docs/src/renderer/editor/revisions.ts
+@@ -1,3 +1,4 @@
++// Changed in 2026 by the fork billchizhang/dsh-office-live
+ /**
+  * Word revisions (track changes) support for the TipTap editor.
+  *
+@@ -10,7 +11,7 @@
+  * so both accepting and rejecting remove it.
+  */
+ import { Extension, type Editor } from '@tiptap/core'
+-import { Fragment, type Mark as PmMark, type Node as PmNode } from '@tiptap/pm/model'
++import { Fragment, type Mark as PmMark, type MarkType, type Node as PmNode } from '@tiptap/pm/model'
+ import {
+   Plugin,
+   PluginKey,
+@@ -247,7 +248,8 @@ export function collectRevisions(doc: PmNode): RevisionRange[] {
+   // Text ins/del marks inside such a row/cell belong to the same revision and
+   // are suppressed in the text pass (Word: one revision per inserted/deleted row).
+   const tableRevs: RevisionRange[] = []
+-  const suppressed: Array<{ from: number; to: number; kind: 'ins' | 'del' }> = []
++  // Marks of another author stay revisions of their own.
++  const suppressed: Array<{ from: number; to: number; kind: 'ins' | 'del'; author: string }> = []
+   doc.forEach((node, pos) => {
+     const revision = node.attrs?.blockRevision as {
+       kind?: 'ins' | 'del'
+@@ -262,7 +264,7 @@ export function collectRevisions(doc: PmNode): RevisionRange[] {
+       author: revision.author ?? '',
+       ...(revision.date ? { date: revision.date } : {}),
+     })
+-    suppressed.push({ from: pos, to: pos + node.nodeSize, kind: revision.kind })
++    suppressed.push({ from: pos, to: pos + node.nodeSize, kind: revision.kind, author: revision.author ?? '' })
+   })
+   const propRev = (record: unknown, kind: RevisionRange['kind'], from: number, to: number) => {
+     const info = pendingPropChange(record)
+@@ -321,10 +323,10 @@ export function collectRevisions(doc: PmNode): RevisionRange[] {
+       author: rev.author ?? '',
+       ...(rev.date ? { date: rev.date } : {}),
+     })
+-    suppressed.push({ from: pos, to: pos + node.nodeSize, kind: rev.kind })
++    suppressed.push({ from: pos, to: pos + node.nodeSize, kind: rev.kind, author: rev.author ?? '' })
+   })
+-  const isSuppressed = (pos: number, kind: 'ins' | 'del') =>
+-    suppressed.some((s) => pos >= s.from && pos < s.to && s.kind === kind)
++  const isSuppressed = (pos: number, kind: 'ins' | 'del', author: string) =>
++    suppressed.some((s) => pos >= s.from && pos < s.to && s.kind === kind && s.author === author)
+ 
+   // First pass: paragraph-level revisions at any depth, including table cells.
+   // A moved paragraph's text carries plain ins / del marks (the parser maps
+@@ -410,7 +412,7 @@ export function collectRevisions(doc: PmNode): RevisionRange[] {
+     if (ins) marks.push(['ins', ins])
+     const overlapped = marks.length === 2
+     for (const [textKind, src] of marks) {
+-      if (isSuppressed(pos, textKind)) continue
++      if (isSuppressed(pos, textKind, String(src.attrs.author ?? ''))) continue
+       const moveId = src.attrs.move ? String(src.attrs.move) : undefined
+       const paraKind = moveKindAt(pos, textKind)
+       const kind = moveId ? (textKind === 'del' ? 'moveFrom' : 'moveTo') : (paraKind ?? textKind)
+@@ -524,6 +526,13 @@ function withMovePairs(doc: PmNode, ranges: RevisionRange[]): RevisionRange[] {
+   return out
+ }
+ 
++function removeMarksBy(tr: Transaction, from: number, to: number, type: MarkType, author: string): void {
++  tr.doc.nodesBetween(from, to, (node, pos) => {
++    const mark = type.isInSet(node.marks)
++    if (mark && String(mark.attrs.author ?? '') === author) tr.removeMark(pos, pos + node.nodeSize, mark)
++  })
++}
++
+ export function applyRevisions(
+   editor: Editor,
+   ranges: RevisionRange[],
+@@ -557,7 +566,7 @@ export function applyRevisions(
+         if (markType) {
+           const from = nodePos
+           const to = nodePos + node.nodeSize
+-          if (tr.doc.rangeHasMark(from, to, markType)) tr.removeMark(from, to, markType)
++          removeMarksBy(tr, from, to, markType, r.author)
+         }
+       }
+       continue
+@@ -634,9 +643,12 @@ export function applyRevisions(
+     if (r.kind === 'pPrChange') {
+       const $pos = state.doc.resolve(r.from + 1)
+       if ($pos.parent.attrs && $pos.parent.attrs.pPrChange != null) {
+-        const nodePos = $pos.before($pos.depth)
++        // an earlier change of this list can move the paragraph, change its attributes, or remove it
++        const nodePos = tr.mapping.map($pos.before($pos.depth), 1)
++        const node = tr.doc.nodeAt(nodePos)
++        if (!node?.attrs?.pPrChange || tr.mapping.map($pos.after($pos.depth), -1) <= nodePos) continue
+         if (mode === 'reject') {
+-          const oldFormatStr = $pos.parent.attrs.pPrChange as string
++          const oldFormatStr = node.attrs.pPrChange as string
+           let old: Record<string, unknown> = {}
+           try {
+             const info = JSON.parse(oldFormatStr)
+@@ -657,13 +669,13 @@ export function applyRevisions(
+           const oldTypeName = typeof old.type === 'string' ? old.type : $pos.parent.type.name
+           const oldType = state.schema.nodes[oldTypeName] ?? $pos.parent.type
+           tr.setNodeMarkup(nodePos, oldType, {
+-            ...$pos.parent.attrs,
++            ...node.attrs,
+             pPrChange: null,
+             ...restore,
+           })
+         } else {
+           // accept: just clear the pPrChange attr (keep current format)
+-          tr.setNodeMarkup(nodePos, undefined, { ...$pos.parent.attrs, pPrChange: null })
++          tr.setNodeMarkup(nodePos, undefined, { ...node.attrs, pPrChange: null })
+         }
+       }
+       continue
+@@ -829,7 +841,7 @@ export function applyRevisions(
+             }
+         tr.setNodeMarkup(from, undefined, attrs)
+         const markType = state.schema.marks[revKind]
+-        if (markType) tr.removeMark(from + 1, to - 1, markType)
++        if (markType) removeMarksBy(tr, from + 1, to - 1, markType, r.author)
+       }
+       continue
+     }
+@@ -849,8 +861,12 @@ export function applyRevisions(
+         continue
+       }
+       const $para = state.doc.resolve(r.from)
+-      if ($para.parent.attrs?.moveRevision)
+-        tr.setNodeMarkup($para.before(), undefined, { ...$para.parent.attrs, moveRevision: null })
++      if ($para.parent.attrs?.moveRevision) {
++        const pos = tr.mapping.map($para.before(), 1)
++        const node = tr.doc.nodeAt(pos)
++        if (node?.attrs?.moveRevision && tr.mapping.map($para.after(), -1) > pos)
++          tr.setNodeMarkup(pos, undefined, { ...node.attrs, moveRevision: null })
++      }
+     }
+     // an ins and a del revision can share the same text: map through earlier steps
+     const from = tr.mapping.map(r.from, 1)
+@@ -1502,6 +1518,8 @@ export const TrackChangesExtension = Extension.create<object, TrackChangesStorag
+           const matchedNewPositions = new Set<number>()
+           const movedNewPositions = new Set<number>()
+           const deletedBlocks: Array<{ node: PmNode; pos: number }> = []
++          const goneNodes = new Set<PmNode>()
++          const keptPositions = new Map<number, number>()
+           const oldOrdinals = new Map<number, number>()
+           oldState.doc.nodesBetween(oldFrom, oldTo, (before, oldPos) => {
+             if (rebuiltOld.has(oldPos)) return false
+@@ -1516,6 +1534,8 @@ export const TrackChangesExtension = Extension.create<object, TrackChangesStorag
+                 const mapped = fullMapping.map(oldPos, -1)
+                 if (
+                   mapped !== match.pos &&
++                  // a block behind an insertion maps to the insertion with -1 and to itself with 1
++                  fullMapping.map(oldPos, 1) !== match.pos &&
+                   // only a 1:1 anchor at a new position is a move — with
+                   // duplicated anchors (a split's halves) the position
+                   // mismatch is the split itself, not a relocation
+@@ -1525,7 +1545,7 @@ export const TrackChangesExtension = Extension.create<object, TrackChangesStorag
+                 ) {
+                   deletedBlocks.push({ node: before, pos: mapped })
+                   movedNewPositions.add(match.pos)
+-                }
++                } else keptPositions.set(oldPos, match.pos)
+               } else if (
+                 (before.attrs?.blockRevision as { kind?: string } | null)?.kind !== 'ins'
+               ) {
+@@ -1552,7 +1572,9 @@ export const TrackChangesExtension = Extension.create<object, TrackChangesStorag
+             }
+             return false
+           })
+-          for (const { node, pos } of deletedBlocks.sort((a, b) => b.pos - a.pos)) {
++          for (const { node } of deletedBlocks) goneNodes.add(node)
++          // Each block goes in front of the one before it, so neighbours need the last one first.
++          for (const { node, pos } of deletedBlocks.reverse().sort((a, b) => b.pos - a.pos)) {
+             tr.insert(
+               tr.mapping.map(pos, -1),
+               node.type.create(
+@@ -1651,7 +1673,9 @@ export const TrackChangesExtension = Extension.create<object, TrackChangesStorag
+           oldState.doc.nodesBetween(oldFrom, oldTo, (before, oldPos) => {
+             if (!storage.trackFormatting) return false
+             if (!PARAGRAPH_NODE_TYPES.has(before.type.name) || rebuiltOld.has(oldPos)) return
+-            const newPos = fullMapping.map(oldPos, -1)
++            // A deleted or moved block has its own record. The block that took its place did not change.
++            if (goneNodes.has(before)) return
++            const newPos = keptPositions.get(oldPos) ?? fullMapping.map(oldPos, -1)
+             const after = newState.doc.nodeAt(newPos)
+             if (
+               !after ||
+@@ -1661,7 +1685,7 @@ export const TrackChangesExtension = Extension.create<object, TrackChangesStorag
+             ) {
+               return
+             }
+-            tr.setNodeMarkup(newPos, undefined, {
++            tr.setNodeMarkup(tr.mapping.map(newPos, 1), undefined, {
+               ...after.attrs,
+               pPrChange: JSON.stringify({
+                 author: author,
+diff --git a/packages/docx-engine/src/index.ts b/packages/docx-engine/src/index.ts
+--- a/packages/docx-engine/src/index.ts
++++ b/packages/docx-engine/src/index.ts
+@@ -1,3 +1,5 @@
++// Changed in 2026 by the fork billchizhang/dsh-office-live
++export { unmarkBlock } from './dsh-block-marks'
+ // one definition, in the package both carriers and both apps can reach
+ export { REDACT_EL, REDACT_NS, REDACT_PREFIX } from '@genoffice/agent-core/redact-range'
+ export * from './types'
+diff --git a/packages/docx-engine/src/parse.ts b/packages/docx-engine/src/parse.ts
+--- a/packages/docx-engine/src/parse.ts
++++ b/packages/docx-engine/src/parse.ts
+@@ -1,3 +1,4 @@
++// Changed in 2026 by the fork billchizhang/dsh-office-live
+ import JSZip from 'jszip'
+ import { isEastAsianLangTag } from './char-class'
+ import type { JSZipObject } from 'jszip'
+@@ -10,6 +11,7 @@ import { isTiffMime, tiffToDataUrlAsync } from './tiff'
+ import { ommlEndsWithBreak, ommlFragmentsOf, ommlToLatex, ommlToMathML } from './math'
+ import { splitXmlChildren } from './generate'
+ import { readPropChangeXml } from './revision-xml'
++import { unmarkBlock } from './dsh-block-marks'
+ import {
+   NOTE_PART_PATH,
+   parseNoteSeparator,
+@@ -979,6 +981,11 @@ async function buildBlock(
+ ): Promise<Block> {
+   const base = { id: `b${index}`, docxIndex: index, originalXml: xml }
+ 
++  const whole = unmarkBlock(xml)
++  if (whole) {
++    const inner = await buildBlock(el, index, whole.xml, ctx, zoteroField)
++    return { ...inner, originalXml: xml, blockRevision: whole.revision }
++  }
+   if (el.name === 'w:ins' || el.name === 'w:del') {
+     const openEnd = xml.indexOf('>') + 1
+     const closeStart = xml.lastIndexOf(`</${el.name}>`)
+diff --git a/packages/docx-engine/src/patch.ts b/packages/docx-engine/src/patch.ts
+--- a/packages/docx-engine/src/patch.ts
++++ b/packages/docx-engine/src/patch.ts
+@@ -1,3 +1,4 @@
++// Changed in 2026 by the fork billchizhang/dsh-office-live
+ import JSZip from 'jszip'
+ import {
+   applyRevisionResolutions,
+@@ -31,6 +32,7 @@ import {
+   stripInkRuns,
+ } from './ink'
+ import { resolveRelationshipTargetPath } from './parse-package'
++import { markBlock } from './dsh-block-marks'
+ import {
+   applyRemoveParts,
+   planRemoveParts,
+@@ -1876,7 +1878,10 @@ export async function saveDocx(
+       // resolves it as a tracked change on a paragraph. A paragraph without
+       // run marks of its own (a deleted image paragraph has none to carry
+       // the strikethrough) stays on the wrapper.
+-      if (/^<w:p[\s/>]/.test(xml) && new RegExp(`<w:${revision.kind}[\\s>]`).test(xml)) {
++      const marked = markBlock(xml, revision.kind, attrs)
++      if (marked) {
++        xml = marked
++      } else if (/^<w:p[\s/>]/.test(xml) && new RegExp(`<w:${revision.kind}[\\s>]`).test(xml)) {
+         xml = markParagraphRevision(xml, revision.kind, attrs)
+       } else {
+         xml = `<w:${revision.kind}${attrs}>${xml}</w:${revision.kind}>`

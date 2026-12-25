@@ -34,6 +34,9 @@ Each changed file states the change at its top. The fork also changed this
 NOTICE file, by adding this section. All notices above remain in effect.
 These changed files cannot hold a comment, so they are named here:
   package.json
+The build of this fork also applies scripts/word-blocks.patch to GenOffice. The
+patch contains lines of GenOffice (Copyright 2026 Mainfunc, Inc., Apache
+License, Version 2.0) and marks each file that it changes.
 
 Parts that only a build on macOS downloads (this repository contains none of
 them, and this fork distributes no compiled editor):

@@ -88,12 +88,14 @@ Each text that a user can see is in English and in Chinese. A text for the model
 | `host/strategy.js`, `host/tools.js` | Register the Office skill, save open files before the AI starts, and give the model its tools |
 | `host/polish.js`, `host/quick.js` | Send text to the current model, and change selections in Excel and PowerPoint |
 | `host/files.js`, `host/history.js` | Check paths in the workspace, drafts, saving, and older versions |
+| `host/review.js` | The review of the changes of the AI in Word and Excel: the open changes, the decisions, the copies from before a batch, and the switch |
 | `host/templates.js` | Import Word and PowerPoint templates on the computer, fill placeholders, and create new files |
 | `host/texts.js`, `host/texts/` | Find the texts of the host part and of the commands in each language |
 | `host/platform.js` | All differences between Windows and macOS |
 | `host/runtime.js` | Starts the editor on the computer and connects to its open tabs through MCP |
 | `scripts/setup.mjs`, `scripts/upstream.json` | Download the fixed commit, check the patches, and build |
 | `scripts/desktop-engine.mjs`, `scripts/dsh-selection.ts` | Fit the editor to the desktop app, and handle Word selections and tracked changes |
+| `scripts/dsh-review-docs.ts`, `scripts/dsh-review-sheets.tsx` | The editor part of the review: list the changes, keep or discard them, and mark cells in Excel. After a change, build again and run `npm run check:review` |
 | `scripts/word-blocks.patch`, `scripts/dsh-block-marks.ts` | Repair the tracked changes for deleted and moved paragraphs and tables in Word |
 | `scripts/desktop.mjs` | Makes a backup of the DSH desktop profile, changes it, and manages the folder link of the project |
 | `scripts/language.mjs` | Finds the language of a command |
@@ -110,7 +112,7 @@ These are the steps of the first author for the offline package. The fork publis
 
 ## Change the version of GenOffice
 
-When you update the editor, check the commit, the order of the patches, the Git blob IDs, and the SHA-256 checksums in [scripts/upstream.json](scripts/upstream.json). Test `npm.cmd run setup -- --prepare-only` in an empty folder, and then run the full build. After that, run `npm.cmd run check:word`, which checks that deleted and moved paragraphs in Word can still be accepted and rejected. If GenOffice has repaired this fault itself, delete `scripts/word-blocks.patch`. Never change the installed files of DSH by hand.
+When you update the editor, check the commit, the order of the patches, the Git blob IDs, and the SHA-256 checksums in [scripts/upstream.json](scripts/upstream.json). Test `npm.cmd run setup -- --prepare-only` in an empty folder, and then run the full build. After that, run `npm.cmd run check:word`, which checks that deleted and moved paragraphs in Word can still be accepted and rejected, and `npm.cmd run check:review`, which checks the review in the real editor with made-up files. If GenOffice has repaired this fault itself, delete `scripts/word-blocks.patch`. Never change the installed files of DSH by hand.
 
 ## Before you open a pull request
 

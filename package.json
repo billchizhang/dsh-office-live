@@ -50,8 +50,9 @@
     "desktop": "node scripts/desktop.mjs",
     "remove:desktop": "node scripts/desktop.mjs --remove",
     "check": "node scripts/check.mjs",
-    "check:word": "node scripts/word-check.mjs",
-    "check:licence": "node scripts/licence.mjs"
+    "check:licence": "node scripts/licence.mjs",
+    "check:review": "node scripts/review-check.mjs",
+    "check:word": "node scripts/word-check.mjs"
   },
   "dependencies": {
     "@xmldom/xmldom": "0.8.15",

@@ -36,7 +36,7 @@ export function prepareWordEngine(root) {
     }
     `
   const adapted = "selection: { ...selectionForHost(editor), ...captureRewrite(editor) },"
-  const invalid = () => { throw new Fault('setup.word') }
+  const invalid = () => { throw new Fault('setup.word', { file: 'host-bridge.ts' }) }
   let next = source
   if (!source.includes("from './dsh-selection'")) {
     if (!source.includes(anchor) || !source.includes(listener)) invalid()
@@ -64,8 +64,56 @@ export function prepareWordEngine(root) {
     `
   if (!next.includes('dsh:selection-request')) next = next.replace(apply, query + apply)
   if (!next.includes('dsh:selection-result')) invalid()
+  connect(dir, 'dsh-review-docs.ts', word, 'setup.word')
   copyFileSync(new URL('./dsh-selection.ts', import.meta.url), join(dir, 'dsh-selection.ts'))
   if (next !== source) writeFileSync(file, next)
+}
+
+const changed = '// Changed in 2026 by the fork billchizhang/dsh-office-live\n'
+// The review of agent changes: file, what it needs from the own part, and pairs of a place and what comes there.
+const word = [
+  ['mcp-bridge.ts', 'runReview', 'if (isAgentCommand(command)) {', place => `const { name, input } = (payload ?? {}) as { name?: unknown; input?: unknown }
+  if (command === 'run_tool' && name === 'dsh_review') {
+    return runReview((input ?? {}) as Record<string, unknown>, deps.getCtx, deps.getAccess?.() ?? null)
+  }
+  ${place}`]
+]
+const excel = [
+  ['mcp-agent-commands.ts', 'runReview', 'if (!WORKBOOK_TOOLS.some((tool) => tool.name === name) || RUN_TOOL_EXCLUDED.has(name)) {',
+    place => "if (name === 'dsh_review') return runReview((request.input ?? {}) as Record<string, unknown>)\n      " + place],
+  ['op-executor.ts', 'reviewPlan', '() => applyChangePlanNow(plan, ctx, options)', place => '() => reviewPlan(plan, ' + place + ')'],
+  ['App.tsx', 'crashCopy, installReview', 'const aiBusyRangeDisposable = installAiBusyRange(runtime)',
+    place => 'const endReview = installReview(runtime, lazyWorkbookRef)\n    ' + place.replace('const aiBusyRangeDisposable', 'const endBusy') +
+      '\n    const aiBusyRangeDisposable = () => { endReview(); endBusy() }',
+    "void handleSaveRef.current('recovery')", () => "return crashCopy(() => handleSaveRef.current('recovery'))",
+    'return () => window.clearInterval(id)', place => 'crashCopy.tick = tick\n    ' + place]
+]
+
+export function prepareExcelEngine(root) {
+  // `Runtime.crashCopy` looks for the crash copy at this place.
+  const main = readFileSync(join(root, 'apps/sheets/src/main/sheets-main.ts'), 'utf8')
+  for (const part of ["userDataPath('sheets-autosave')", "`${createHash('sha1').update(filePath).digest('hex').slice(0, 16)}.xlsx`"]) {
+    if (!main.includes(part)) throw new Fault('setup.excel', { file: 'sheets-main.ts' })
+  }
+  connect(join(root, 'apps/sheets/src/renderer'), 'dsh-review-sheets.tsx', excel, 'setup.excel')
+}
+
+function connect(dir, part, places, key) {
+  const next = new Map()
+  for (const [name, own, ...pairs] of places) {
+    const file = join(dir, name)
+    const source = readFileSync(file, 'utf8')
+    const start = changed + `import { ${own} } from './${part.replace(/\.tsx?$/, '')}'\n`
+    if (source.startsWith(start)) continue
+    let text = source
+    for (let i = 0; i < pairs.length; i += 2) {
+      if (source.split(pairs[i]).length !== 2) throw new Fault(key, { file: name })
+      text = text.replace(pairs[i], () => pairs[i + 1](pairs[i]))
+    }
+    next.set(file, start + text)
+  }
+  copyFileSync(new URL('./' + part, import.meta.url), join(dir, part))
+  for (const [file, source] of next) writeFileSync(file, source)
 }
 
 // Tracked deletions and moves of whole blocks in Word. Git changes all places of the patch, or none.

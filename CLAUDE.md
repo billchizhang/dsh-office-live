@@ -25,6 +25,7 @@ The real editor runs on Windows x64 (use `npm.cmd` in PowerShell) and on Macs wi
 npm run setup                      # fetch pinned GenOffice into .local/gen, patch, build (Git and Rust; also VS 2022 C++ tools on Windows, Xcode Command Line Tools on macOS)
 npm run setup -- --prepare-only    # fetch and patch only
 npm run check                      # report DSH profile state, start the editor and probe its MCP tools
+npm run check:review               # the review of agent changes in the real editor, with made-up files
 npm run check:word                 # delete and move blocks in made-up Word files, with the source in .local/gen
 npm run desktop                    # register this checkout in the DSH desktop profile (quit DSH first)
 npm run remove:desktop
@@ -65,9 +66,19 @@ GenOffice never opens the workspace file. `Documents.open` copies it to a draft 
 
 Documents belong to a session: look them up with `store.get(session, id)` or `resolveTarget`. Any path from a user or model must go through `inside(cwd, path)`, which resolves symlinks and rejects anything outside the workspace.
 
+### Review of agent changes (`host/review.js`)
+
+In Word and Excel, an agent change stays in the draft until the user decides. `doc.review` is the open review; `Reviews` writes it to `reviews/<key>/review.json` together with a copy of the draft. The full rules are in `specs/004-word-excel-review/`.
+
+- While a review is open, `Documents.write` saves only the draft. After the last decision, `finish` archives the original and saves the result, or writes nothing when all is discarded and the user made no edit. Each path that can write the original has a test in `test/review.test.js`; the table at its top names them. A new path needs one too.
+- `review.change` wraps each agent call: it makes a copy, runs the call, and asks the editor for the changes. A single change has an old value (Excel) or a tracked change (Word). Everything else, and every unknown kind, is one batch that goes back with the copy.
+- The editor part is `scripts/dsh-review-docs.ts` and `scripts/dsh-review-sheets.tsx`, reached with the tool `dsh_review`. The agent cannot call it: `host/tools.js` refuses it, and also accept, reject, and save in an open review.
+- `review.json` names the draft that belongs to it, and only this pair counts after a stop. Excel takes the draft from the crash copy of the editor, because a normal save loads the workbook again while the user types.
+- The switch is in `settings.json`, on by default. With the switch off, `store.edit` saves directly as in version 0.4.0. PowerPoint always does.
+
 ### Three ways the AI edits
 
-- **Conversation tools** (`host/tools.js`): `office_edit` wraps the change in `store.edit`, which saves pending manual edits, applies, then saves. Word edits are forced to `track: true, author: 'DSH (AI)'`. `host/strategy.js` registers the `office-live` skill and an `agent/pre-step` hook that, on the first step of a turn, saves dirty open files and tells the model which files are open or blocked.
+- **Conversation tools** (`host/tools.js`): `office_edit` wraps the change in `store.edit`, which saves pending manual edits, applies, then saves or hands the change to the review. Word edits are forced to `track: true, author: 'DSH (AI)'`. `host/strategy.js` registers the `office-live` skill and an `agent/pre-step` hook that, on the first step of a turn, saves dirty open files and tells the model which files are open or blocked.
 - **Excel and PPT quick edit** (`host/quick.js`): reads the selection, skips numbers and formulas, calls the model, then re-reads and aborts if the selection or file changed meanwhile.
 - **Word quick edit**: the iframe captures the selection, the host only rewrites the text (`host/polish.js`), and the client posts the result back as `dsh:polish` for the iframe to apply as tracked changes. The iframe side is `scripts/dsh-selection.ts`, which is compiled into GenOffice, so changing it requires `npm run setup`.
 
@@ -84,7 +95,7 @@ Templates are edited as OOXML directly, without the editor. `{{field}}` placehol
 - `desktop.mjs` edits `$DSH_HOME/profiles/desktop/package.json` (after a backup) and links the plugin into that profile's `node_modules`. It must preserve other plugins and their order, and refuses to replace a same-named plugin from another path.
 - `offline.mjs` is the installer inside the release ZIP. It runs on the bundled Electron, verifies each file against `release.json`, and installs side-by-side versions under `%LOCALAPPDATA%\DSH-Office-Live\versions`.
 
-Drafts, history and templates live in `$DSH_HOME/data/dsh-office-live` (`DSH_HOME` defaults to `~/.dsh`).
+Drafts, open reviews (`reviews/`), history, templates and `settings.json` live in `$DSH_HOME/data/dsh-office-live` (`DSH_HOME` defaults to `~/.dsh`).
 
 ## Project rules
 

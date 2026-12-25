@@ -6,7 +6,7 @@ import { Fault, say } from './texts.js'
 
 export const digest = data => createHash('sha256').update(data).digest('hex')
 const limit = 20
-const labels = { save: 'version.save', agent: 'version.agent', restore: 'version.restore', external: 'version.external', local: 'version.local', reload: 'version.reload' }
+const labels = { save: 'version.save', agent: 'version.agent', restore: 'version.restore', external: 'version.external', local: 'version.local', reload: 'version.reload', review: 'version.review' }
 const parse = id => /^(\d{13})-([a-z]+)-([a-f0-9]{64})-([a-f0-9-]{36})\.bin$/.exec(id)
 
 export class History {

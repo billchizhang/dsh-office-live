@@ -5,11 +5,11 @@
 
 **English** · [Chinese (中文)](README.zh.md)
 
-> **This is a fork.** Today it has the same functions as DSH Office Live 0.4.0, and it adds an English panel and support for Macs with Apple silicon. Planned and not available yet: a review of each change of the AI before it reaches your file. The fork has source code only and publishes no installation package.
+> **This is a fork.** Today it has the same functions as DSH Office Live 0.4.0, and it adds an English panel, support for Macs with Apple silicon, and a review of the changes that the AI makes in Word and Excel, before they reach your file. Planned and not available yet: the same review for PowerPoint. The fork has source code only and publishes no installation package.
 
 *This page is a translation of the [Chinese README](README.zh.md) by jtliu0416, brought up to date by the fork.*
 
-Open Word, Excel, and PowerPoint files in the right sidebar of the [DeepSeek Harness](https://deepseek.com/harness) (DSH) desktop app. You can edit a file by hand, or let the AI in the conversation on the left change the same file. In Word, changes of the AI have the author name `DSH (AI)`, so that you can accept or reject each one under **Review**.
+Open Word, Excel, and PowerPoint files in the right sidebar of the [DeepSeek Harness](https://deepseek.com/harness) (DSH) desktop app. You can edit a file by hand, or let the AI in the conversation on the left change the same file. In Word, changes of the AI have the author name `DSH (AI)`, so that you can accept or reject each one under **Review**. In Word and Excel, the changes of the AI wait until you keep or discard them, and only then the original file changes.
 
 **Windows x64** · **macOS (Apple silicon, from source only)** · **English and Chinese** · **DSH Desktop 0.3.0-rc.4** · **Plugin v0.4.0** · [Apache-2.0](LICENSE)
 
@@ -44,6 +44,19 @@ That page for problems is only for the v0.4.0 package of the first author. Do no
 | PowerPoint `.pptx` | Rewrite a title or several selected text boxes | Change content and layout on a slide that you name |
 
 A quick edit of a selection uses the **Ask AI** button of the editor. A simple request about text goes directly to the model that you use in DSH, so you need no other API key. In Excel and PowerPoint, your computer can remove spaces at the start and the end and change text to upper or lower case with no model. If the request needs the earlier conversation, the whole document, or another file, use the conversation on the left.
+
+## Review the changes of the AI
+
+In Word and Excel, a change of the AI does not go into your original file at once. It goes into a draft, and the panel shows a list of all open changes with the old and the new content.
+
+- **Decide:** Use **Keep** or **Discard** for each change, or **Keep all** and **Discard all**. In Excel, a changed cell has a highlight, and when you select it, the same two buttons are next to it. In Word, each change is a tracked change with the author name `DSH (AI)`, and accept and reject under **Review** in the editor also work. Click a line of the list to see its place in the document.
+- **When the original file changes:** After your last decision, the plugin puts the older version under **Versions** and saves the result. If you discard everything and made no edits of your own, it writes nothing. Until then, **Save**, the automatic save, and the tools of the AI write only the draft. Your own edits wait in the draft too, and the panel says so. If you load the version from the disk or restore an older version, the panel asks first, because this ends the review.
+- **Batches:** Some changes have no old value for each cell, or no tracked change in Word: a sort, new rows or columns, formats, sheets, page setup, charts, styles, or a table with a new structure. They are one entry in the list, and you can only keep or discard all of it. **Discard** puts back the state from before this step. If this also removes your later edits or later changes of the AI, the panel names them and asks first. The removed state goes to **Versions**.
+- **The AI cannot decide:** While a review is open, the plugin refuses each request of the AI to save, keep, or discard. With your next message, the AI gets the list of what you kept and discarded.
+- **Stop and continue:** You can close the file or quit DSH. The review is there again when you open the file in the same conversation. In another conversation, you see the file without the open changes, and a note tells you about the review.
+- **Turn it off:** The switch **Review agent changes before saving** is at the bottom of the panel. It is on by default and applies to all files on this computer. When it is off, changes of the AI go into the original file at once, as in version 0.4.0. A review that is open stays until you decide.
+
+PowerPoint has no review yet. There, the changes of the AI go into the original file at once, and the older version is under **Versions**.
 
 ## Languages
 
@@ -98,7 +111,7 @@ Run the next command only when the one before it was successful. DSH loads the p
 ## First use
 
 1. Put a copy of a `.docx` file for tests into the workspace, and open it from the file list under **Office**.
-2. Select a paragraph and click **Ask AI → Polish this passage → Send now**. Then look at the save status at the top of the right sidebar, and look at the changes under **Review**.
+2. Select a paragraph and click **Ask AI → Polish this passage → Send now**. Then look at the change in the list at the top of the right sidebar, and click **Keep** or **Discard**. After the last decision, the file is saved.
 3. You can also write in the conversation on the left: "Use the Office tools to shorten the third paragraph of the report in the right sidebar to two sentences. Keep the numbers and the tracked changes." Before the AI starts, the plugin tries to save the files that are open in this conversation.
 4. Click **Versions** to see the earlier content. **Restore** first keeps the current version, and then opens the file again.
 
@@ -120,19 +133,22 @@ For example, import your own `Weekly report.pptx`, and then write in the convers
 
 ## Saving and privacy
 
-- **Changes go into the original file in your workspace.** A save by hand, the automatic save of the editor, a quick edit, and the Office tools of the AI can all write to it. If a file has a complex layout, embedded objects, or formulas, try it with a copy first.
+- **Changes go into the original file in your workspace.** A save by hand and the automatic save of the editor write to it. In Word and Excel, changes of the AI go there after your [review](#review-the-changes-of-the-ai). In PowerPoint, or with the review turned off, a quick edit and the Office tools of the AI write to it at once. If a file has a complex layout, embedded objects, or formulas, try it with a copy first.
 - If another program changes a file and you have no edits of your own, the open document in front loads the new version by itself. If you have edits, you can select **Save a copy**, **Keep my version**, or **Load the version on the disk**. The plugin never merges the two versions.
-- For each file in each conversation, the plugin keeps at most 20 different older versions. Drafts and older versions are files on your computer, and the plugin does not encrypt them. They stay when you remove the plugin. See [Where your data is](docs/INSTALL.md#where-your-data-is).
+- For each file in each conversation, the plugin keeps at most 20 different older versions. Drafts, open reviews, and older versions are files on your computer, and the plugin does not encrypt them. Open reviews are in the data folder of DSH under `data/dsh-office-live/reviews` and stay until you decide. All of these files stay when you remove the plugin. See [Where your data is](docs/INSTALL.md#where-your-data-is).
 - A quick edit with a model sends the selected text and your request to the current model. A conversation can also send the paths of the open files and the content that the model reads with its tools. Before you work with a confidential file, make sure that the model service meets your rules for data.
 - Use the plugin on a computer that you trust and that only you use. The editor and the tool service are only for this computer, so do not forward their ports. The tool permissions and the model settings of DSH also apply to the plugin.
 
 ## Known limits
 
 - You can edit `.docx`, `.xlsx`, and `.pptx` files in a local workspace. Templates work for Word and PowerPoint, and the new file is a `.docx` or `.pptx`. The old binary formats, macros, work on several devices at the same time, and separate rights for several people are not supported.
-- The tool port of the editor accepts only connections from this computer and refuses requests from web pages, but it has no password. In theory, another program on the same computer can use it to read or change an open document. Such a change looks like a manual edit and shows no conflict message. Use the plugin on a computer that you trust and that only you use.
-- When the AI deletes or moves whole paragraphs or tables in Word, version 0.4.0 can save a damaged file: the wrong order after you reject the change, a paragraph that is still there, or a file that does not open. The fault is in the GenOffice editor. The source code in this repository repairs it during `npm run setup`, so an editor that you built before needs one more `npm run setup`. When one content control holds more than one paragraph, the AI can move these paragraphs only together. When a moved paragraph or table has a bookmark, a comment, a note, a picture, a content control, or the end of a section, the text and the picture stay, but the decision on the move can lose the bookmark, the control, the section end with its page setup, the alternative text of the picture, or a part of the format. The content from before is under **Versions**.
-- After a change by the AI in Excel, the file is saved at once, before the formulas are calculated again. Until the next save, the stored result of a formula can be the previous one. Excel calculates when it opens the file and shows the right result. A preview, or a program that reads the file directly, can show the old one.
-- In the first seconds after you open an Excel file, formula cells can be blank.
+- The tool port of the editor accepts only connections from this computer and refuses requests from web pages, but it has no password. In theory, another program on the same computer can use it to read or change an open document. Such a change looks like a manual edit, shows no conflict message, and is not in the list of the review. Use the plugin on a computer that you trust and that only you use.
+- When the AI deletes or moves whole paragraphs or tables in Word, version 0.4.0 can save a damaged file: the wrong order after you reject the change, a paragraph that is still there, or a file that does not open. The fault is in the GenOffice editor. The source code in this repository repairs it during `npm run setup`, so an editor that you built before needs one more `npm run setup`. When one content control holds more than one paragraph, the AI can move these paragraphs only together. When a moved paragraph or table has a bookmark, a comment, a note, a picture, a content control, or the end of a section, the text and the picture stay, but **Keep** can lose the bookmark, the control, the section end with its page setup, the alternative text of the picture, or a part of the format. Such a move is one entry in the list of the review, and **Discard** puts everything back.
+- The review has only changes that the AI makes with the Office tools and with a quick edit. If the AI changes a file with a command or a script, the change goes directly into the file and is not in the list. The open document then handles it like a change by another program.
+- DeepSeek Harness can let the AI control apps on the screen (computer use), and it asks you for each app. If you allow this for DeepSeek Harness itself, the AI can press the buttons in the panel as you can, also **Keep** and **Save**. Refuse it if you want to decide on the changes yourself.
+- If DSH or the computer stops suddenly during a review, the changes of the AI and your decisions are there again. Your own edits of the last 10 seconds can be missing. A text in an Excel cell counts as an edit only after you leave the cell.
+- When the review is off and the AI changes an Excel file, the file is saved at once, before the formulas are calculated again. Until the next save, the stored result of a formula can be the previous one. Excel calculates when it opens the file and shows the right result. A preview, or a program that reads the file directly, can show the old one.
+- In the first seconds after you open an Excel file, formula cells can be blank. A formula with no stored result in the file, for example in a file that a script made, also gets no result from a save in the editor. Excel calculates it when it opens the file.
 - On a Mac, the plugin cannot always keep the access rights of a file that belongs to another user or group. Then it does not save the file, and it says why. You can use **Save a copy**.
 - If DeepSeek Harness crashes, the editor process can keep running. It writes no original file, and a restart of the computer ends it.
 - A quick edit of text can have at most 40 lines and 4,000 characters. In Excel, it works on one rectangular range of at most 100 cells. In PowerPoint, it works on at most 40 text boxes of one slide. If the editor cannot read a text box to its end, nothing is written.

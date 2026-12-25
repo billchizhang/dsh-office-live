@@ -19,6 +19,8 @@ window.__ModuleLoader__.load({
         'panel.files': 'Word, Excel, PowerPoint',
         'close.confirm': 'The current content is not saved. Close it anyway?',
         'close.cancelled': 'The file stays open',
+        'close.review': 'Close the file? The review stays, and the original file has not changed. You can continue later.',
+        'close.latest': 'Your latest edits are not saved in the draft.',
 
         'files.up': 'Up',
         'files.title': 'Workspace files',
@@ -56,9 +58,11 @@ window.__ModuleLoader__.load({
         'state.changing': 'Changing…',
         'state.conflict': 'Version conflict',
         'state.dirty': 'Not saved',
+        'state.review': 'In review',
         'state.saved': 'Saved',
         'state.open': 'Open',
         'state.connecting': 'Connecting…',
+        'state.closed': 'Not open',
 
         'history.title': 'Versions',
         'history.limit': 'Older versions · at most 20 are kept',
@@ -67,6 +71,90 @@ window.__ModuleLoader__.load({
         'history.current': 'Current version',
         'history.restore': 'Restore',
         'history.confirm': 'Restore the version from {time}? The current content is kept under "Versions".',
+
+        'review.open': 'Review open. Original file: no change',
+        'review.outside': 'Review open',
+        'review.count.one': '{count} open change',
+        'review.count.other': '{count} open changes',
+        'review.title.one': '{count} agent change',
+        'review.title.other': '{count} agent changes',
+        'review.was': 'Was',
+        'review.now': 'Now',
+        'review.empty': 'empty',
+        'review.blank': 'empty paragraph or row',
+        'review.object': '[picture or object]',
+        'review.moved': '{place}, moved from {from}',
+        'review.typed': 'Has text that you typed',
+        'review.keep': 'Keep',
+        'review.discard': 'Discard',
+        'review.keepall': 'Keep all',
+        'review.discardall': 'Discard all',
+        'review.kept': 'Kept',
+        'review.discarded': 'Discarded',
+        'review.edited': 'Changed by you',
+        'review.changed': 'The list has changed in the meantime. Nothing was decided. Check it again.',
+        'review.saved': 'The review is finished, and the file is saved. The older version is under "Versions".',
+        'review.unchanged': 'All changes were discarded. The original file is the same as before.',
+        'review.original': 'Open the original file',
+        'review.leave': 'Open the original file? The review ends, and its changes are not in the file. The draft goes to "Versions" if it can still be read.',
+        'review.left': 'The original file is open. The draft of the review is under "Versions".',
+        'review.nodraft': 'The original file is open. No draft of the review was found.',
+        'review.decided': 'The review is finished. The original file is not saved yet. Press Save.',
+        'review.copy.one': 'The copy also has the {count} change that you have not decided. Save the copy?',
+        'review.copy.other': 'The copy also has the {count} changes that you have not decided. Save the copy?',
+        'review.restore': 'Restore the version from {time}? The review ends, and its changes are not in the file any more. The current content is kept under "Versions".',
+        'review.replace': 'Load the version from the disk? The review ends, and its changes are not in the file any more. Your current content is kept under "Versions".',
+        'review.conflict': 'The original file has changed outside the panel. Finish the review first, and then you can keep your version.',
+        'review.recovered': 'A change of the agent was not finished, so it was removed. The file has the content from before it.',
+        'review.aside': 'Some of your last edits are not in the file. You can find them under "Versions".',
+        'review.elsewhere.one': 'This file has a review with {count} open change in {place}. Here you see the file without it.',
+        'review.elsewhere.other': 'This file has a review with {count} open changes in {place}. Here you see the file without them.',
+        'review.conversation': 'the conversation "{title}"',
+        'review.another': 'another conversation',
+        'missing.text': 'The original file was moved or deleted. Your draft is safe. Save a copy, or put the file back.',
+
+        'kind.sort': 'Sort',
+        'kind.rows': 'Rows or columns',
+        'kind.cells': 'Filled, copied, or moved cells',
+        'kind.format': 'Format',
+        'kind.rich': 'Text with several formats',
+        'kind.formula': 'Special formulas',
+        'kind.sheet': 'Sheets',
+        'kind.page': 'Page setup',
+        'kind.header': 'Header or footer',
+        'kind.watermark': 'Watermark',
+        'kind.style': 'Styles',
+        'kind.paragraph': 'Paragraph format',
+        'kind.comment': 'Comments',
+        'kind.footnote': 'Footnotes',
+        'kind.endnote': 'Endnotes',
+        'kind.chart': 'Chart or picture',
+        'kind.table': 'Table',
+        'kind.filter': 'Filter',
+        'kind.protected': 'Change in a protected document',
+        'kind.object': 'Other change, for example a chart or a picture',
+        'kind.any': 'Other change',
+        'batch.cells.one': '{count} cell',
+        'batch.cells.other': '{count} cells',
+        'batch.earlier.one': 'Also has {count} earlier change',
+        'batch.earlier.other': 'Also has {count} earlier changes',
+        'batch.nomark': 'Word shows no mark for this change.',
+        'batch.somemarks': 'Word does not mark all of this change.',
+        'batch.protected': 'Keep leaves the marks of Word in the file.',
+        'batch.typed.one': 'Discard this? What you typed in {count} change also goes away.',
+        'batch.typed.other': 'Discard this? What you typed in {count} changes also goes away.',
+        'batch.question': 'Discard this? The file goes back to the content from before the change. This also goes away:',
+        'batch.edits': '• What you typed after it',
+        'batch.changes.one': '• {count} later agent change',
+        'batch.changes.other': '• {count} later agent changes',
+        'batch.decisions.one': '• Your decision on {count} change, which then waits for you again',
+        'batch.decisions.other': '• Your decisions on {count} changes, which then wait for you again',
+        'batch.versions': 'The present content is kept under "Versions".',
+        'batch.back': 'The change was discarded. The file has the content from before it.',
+
+        'switch.review': 'Review agent changes before saving',
+        'switch.stays': 'The open review stays until you decide. After that, changes of the agent save directly.',
+        'switch.slides': 'Agent changes in PowerPoint save directly',
 
         'conflict.text': 'The original file has changed outside the panel. Your current edits are still here.',
         'conflict.copy': 'Save a copy',
@@ -77,6 +165,7 @@ window.__ModuleLoader__.load({
 
         'notice.close': 'OK',
         'notice.copied': 'Saved as {file}',
+        'notice.held': 'Your edits are in the draft. The original file waits for the review.',
         'notice.kept': 'Your edits were kept. The version from the disk is under "Versions".',
         'notice.restored': 'The version was restored. Your previous content is under "Versions".',
         'notice.loaded': 'The latest version on the disk was loaded.',
@@ -89,6 +178,8 @@ window.__ModuleLoader__.load({
 
         'quick.cells.one': 'Changed {count} cell and saved the file{skipped}.',
         'quick.cells.other': 'Changed {count} cells and saved the file{skipped}.',
+        'quick.held.one': 'Changed {count} cell{skipped}. The original file waits for the review.',
+        'quick.held.other': 'Changed {count} cells{skipped}. The original file waits for the review.',
         'quick.boxes.one': 'Changed {count} text box and saved the file{skipped}.',
         'quick.boxes.other': 'Changed {count} text boxes and saved the file{skipped}.',
         'quick.skipped.one': ', {count} item was skipped',
@@ -126,6 +217,8 @@ window.__ModuleLoader__.load({
         'panel.files': 'Word、Excel、PowerPoint',
         'close.confirm': '当前内容尚未保存，确定要关闭吗？',
         'close.cancelled': '已取消关闭',
+        'close.review': '确定要关闭吗？审阅会保留，原文件未更改，之后可以继续。',
+        'close.latest': '最近的编辑尚未存入草稿。',
 
         'files.up': '上一级',
         'files.title': '工作区文件',
@@ -163,9 +256,11 @@ window.__ModuleLoader__.load({
         'state.changing': '正在修改…',
         'state.conflict': '版本冲突',
         'state.dirty': '未保存',
+        'state.review': '等待审阅',
         'state.saved': '已保存',
         'state.open': '已打开',
         'state.connecting': '正在连接…',
+        'state.closed': '未打开',
 
         'history.title': '历史版本',
         'history.limit': '历史版本 · 最多保留 20 份',
@@ -174,6 +269,90 @@ window.__ModuleLoader__.load({
         'history.current': '当前版本',
         'history.restore': '回退',
         'history.confirm': '确认回退到 {time}？当前内容将先存入历史版本。',
+
+        'review.open': '审阅中。原文件未更改',
+        'review.outside': '审阅中',
+        'review.count.one': '{count} 处修改待处理',
+        'review.count.other': '{count} 处修改待处理',
+        'review.title.one': 'AI 修改了 {count} 处',
+        'review.title.other': 'AI 修改了 {count} 处',
+        'review.was': '原',
+        'review.now': '新',
+        'review.empty': '空',
+        'review.blank': '空段落或空行',
+        'review.object': '[图片或对象]',
+        'review.moved': '{place}，原为第 {from} 个',
+        'review.typed': '含有你输入的内容',
+        'review.keep': '保留',
+        'review.discard': '放弃',
+        'review.keepall': '全部保留',
+        'review.discardall': '全部放弃',
+        'review.kept': '已保留',
+        'review.discarded': '已放弃',
+        'review.edited': '你已修改',
+        'review.changed': '列表刚刚有变化，没有处理任何修改。请重新查看。',
+        'review.saved': '审阅已完成，文件已保存。之前的内容可从历史版本找回。',
+        'review.unchanged': '已放弃全部修改。原文件与之前相同。',
+        'review.original': '打开原文件',
+        'review.leave': '打开原文件？审阅将结束，文件中不会有这些修改。草稿如果还能读取，会存入历史版本。',
+        'review.left': '已打开原文件。审阅的草稿已存入历史版本。',
+        'review.nodraft': '已打开原文件。没有找到审阅的草稿。',
+        'review.decided': '审阅已完成，原文件尚未保存。请点击「保存」。',
+        'review.copy.one': '副本也会包含 {count} 处尚未处理的修改。要另存吗？',
+        'review.copy.other': '副本也会包含 {count} 处尚未处理的修改。要另存吗？',
+        'review.restore': '确认回退到 {time}？审阅将结束，文件中不再有这些修改。当前内容将先存入历史版本。',
+        'review.replace': '载入磁盘版本？审阅将结束，文件中不再有这些修改。当前内容将先存入历史版本。',
+        'review.conflict': '原文件已在外部更改。请先完成审阅，之后可以保留你的版本。',
+        'review.recovered': 'AI 有一处修改没有完成，已撤销。文件内容与该修改之前相同。',
+        'review.aside': '最近的部分编辑不在文件中，可从历史版本找回。',
+        'review.elsewhere.one': '{place}中正在审阅此文件，{count} 处修改待处理。这里显示的文件不含这处修改。',
+        'review.elsewhere.other': '{place}中正在审阅此文件，{count} 处修改待处理。这里显示的文件不含这些修改。',
+        'review.conversation': '会话「{title}」',
+        'review.another': '另一个会话',
+        'missing.text': '原文件已被移动或删除，草稿仍然保留。请另存副本，或将原文件放回原处。',
+
+        'kind.sort': '排序',
+        'kind.rows': '行或列',
+        'kind.cells': '填充、复制或移动的单元格',
+        'kind.format': '格式',
+        'kind.rich': '含多种格式的文字',
+        'kind.formula': '特殊公式',
+        'kind.sheet': '工作表',
+        'kind.page': '页面设置',
+        'kind.header': '页眉或页脚',
+        'kind.watermark': '水印',
+        'kind.style': '样式',
+        'kind.paragraph': '段落格式',
+        'kind.comment': '批注',
+        'kind.footnote': '脚注',
+        'kind.endnote': '尾注',
+        'kind.chart': '图表或图片',
+        'kind.table': '表格',
+        'kind.filter': '筛选',
+        'kind.protected': '受保护文档中的修改',
+        'kind.object': '其他修改，例如图表或图片',
+        'kind.any': '其他修改',
+        'batch.cells.one': '{count} 个单元格',
+        'batch.cells.other': '{count} 个单元格',
+        'batch.earlier.one': '包含之前的 {count} 处修改',
+        'batch.earlier.other': '包含之前的 {count} 处修改',
+        'batch.nomark': 'Word 中不会标出这处修改。',
+        'batch.somemarks': 'Word 中只标出了这处修改的一部分。',
+        'batch.protected': '保留后，Word 的修订标记仍留在文件中。',
+        'batch.typed.one': '放弃吗？你在 {count} 处修改中输入的内容也会一并移除。',
+        'batch.typed.other': '放弃吗？你在 {count} 处修改中输入的内容也会一并移除。',
+        'batch.question': '放弃这处修改？文件将恢复到修改之前的内容。以下内容也会一并移除：',
+        'batch.edits': '• 你在这之后的编辑',
+        'batch.changes.one': '• AI 之后的 {count} 处修改',
+        'batch.changes.other': '• AI 之后的 {count} 处修改',
+        'batch.decisions.one': '• 你对 {count} 处修改的决定，之后需要重新处理',
+        'batch.decisions.other': '• 你对 {count} 处修改的决定，之后需要重新处理',
+        'batch.versions': '当前内容将先存入历史版本。',
+        'batch.back': '已放弃这处修改。文件内容与修改之前相同。',
+
+        'switch.review': '保存前审阅 AI 的修改',
+        'switch.stays': '当前审阅会保留，直到你处理完毕。之后 AI 的修改会直接保存。',
+        'switch.slides': 'AI 对 PPT 的修改会直接保存',
 
         'conflict.text': '原文件已在外部更改，当前编辑内容仍保留。',
         'conflict.copy': '另存副本',
@@ -184,6 +363,7 @@ window.__ModuleLoader__.load({
 
         'notice.close': '知道了',
         'notice.copied': '已另存为 {file}',
+        'notice.held': '你的编辑已存入草稿。原文件将在审阅完成后更新。',
         'notice.kept': '已保留当前编辑，磁盘上的版本已归档。',
         'notice.restored': '已回退，之前的内容可从历史版本找回。',
         'notice.loaded': '已载入磁盘上的最新版本。',
@@ -196,6 +376,8 @@ window.__ModuleLoader__.load({
 
         'quick.cells.one': '已修改 {count} 个单元格并保存{skipped}。',
         'quick.cells.other': '已修改 {count} 个单元格并保存{skipped}。',
+        'quick.held.one': '已修改 {count} 个单元格{skipped}。原文件将在审阅完成后更新。',
+        'quick.held.other': '已修改 {count} 个单元格{skipped}。原文件将在审阅完成后更新。',
         'quick.boxes.one': '已修改 {count} 个文本框并保存{skipped}。',
         'quick.boxes.other': '已修改 {count} 个文本框并保存{skipped}。',
         'quick.skipped.one': '，跳过 {count} 项',
@@ -249,7 +431,7 @@ window.__ModuleLoader__.load({
       })
       if (!(response.headers.get('content-type') || '').includes('json')) throw Error(t('service.none', { status: response.status }))
       const data = await response.json()
-      if (!response.ok) throw Error(data.error)
+      if (!response.ok) throw Object.assign(Error(data.error), { key: data.key })
       return data
     }
 
@@ -322,6 +504,11 @@ window.__ModuleLoader__.load({
       '.dso .bar{display:flex;align-items:center;gap:6px;min-height:42px;padding:5px 10px;border-bottom:1px solid var(--line);flex-shrink:0;flex-wrap:wrap}',
       '.dso .cut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1;text-align:left}',
       '.dso .label{font-size:12px;opacity:.72}.dso .banner{background:var(--hover);padding:9px 14px;overflow-wrap:anywhere;display:flex;align-items:center;gap:6px;flex-wrap:wrap}',
+      '.dso .review{display:flex;flex-direction:column;max-height:45%;min-height:0;flex:none;border-bottom:1px solid var(--line)}.dso .review .bar{min-height:0;border:0}.dso .review ul{list-style:none;margin:0;padding:0 6px;overflow:auto;min-height:0}',
+      '.dso .review li{padding:4px 8px 7px;border-top:1px solid var(--line)}.dso .review li[aria-current]{background:var(--hover);box-shadow:inset 3px 0 #b45309}.dso .review li>div{display:flex;align-items:baseline;gap:8px}.dso .review li button{color:#4575dc}.dso .review .label:not(.cut){flex:none}.dso .review li .label:first-child{min-width:2.4em}',
+      '.dso .review .kind{flex:1;min-width:0;overflow-wrap:anywhere}.dso .review p{margin:0;overflow-wrap:anywhere}',
+      '.dso .review .text{min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}',
+      '.dso .foot{display:flex;margin-top:auto;align-items:center;gap:7px;padding:6px 10px;border-top:1px solid var(--line);font-size:12px;flex:none}.dso .foot input{margin:0;flex:none}.dso label.foot{cursor:pointer}',
       '.dso .banner span{flex:1;min-width:120px}.dso .alert{background:rgba(226,148,25,.13)}.dso iframe{border:0;flex:1;width:100%;min-height:0;background:#fff}',
       '.dso .picker{overflow:auto;padding:16px}.dso .row{width:100%;gap:12px;padding:10px;justify-content:flex-start}.dso .mark{display:inline-grid;place-items:center;width:22px;height:25px;border-radius:4px;color:white;font:600 13px system-ui;flex:none}',
       '.dso .filter{background:transparent;color:inherit;border:1px solid var(--line);border-radius:8px;padding:9px 12px;width:100%;box-sizing:border-box;margin:0 0 10px;font:inherit}.dso .empty{padding:24px;line-height:1.8;text-align:center;overflow-wrap:anywhere}'
@@ -457,13 +644,97 @@ window.__ModuleLoader__.load({
               h('span', { className: 'label' }, row.folder ? t('files.folder') : ext(row.name).toUpperCase())))))
     }
 
-    function Editor({ sessionId, path, conversation, visible, remember }) {
+    // The keys of the host part for a review that cannot go on.
+    const stuck = /^review\.(?:broken|newer)$/
+    // The changes of the agent, and what the user decided. Word and Excel have the same list.
+    const decided = { kept: 'review.kept', discarded: 'review.discarded', edited: 'review.edited' }
+    // What a Discard of a batch also removes. The user sees this before it happens.
+    const question = ({ texts, edits, changes, decisions }) => [
+      texts ? many('batch.typed', texts) : t('batch.question'), edits && t('batch.edits'), changes && many('batch.changes', changes),
+      decisions && many('batch.decisions', decisions), t('batch.versions')
+    ].filter(Boolean).join('\n')
+    function Batch({ line, word }) {
+      const is = kind => line.kinds.includes(kind)
+      const note = word && t(is('protected') ? 'batch.protected' : line.count ? 'batch.somemarks' : 'batch.nomark')
+      const parts = [!word && line.count && many('batch.cells', line.count), line.earlier && many('batch.earlier', line.earlier), note]
+      return h('p', { className: 'label' }, parts.filter(Boolean).join(' · '))
+    }
+    const kinds = {
+      sort: 'kind.sort', rows: 'kind.rows', cells: 'kind.cells', format: 'kind.format', rich: 'kind.rich', formula: 'kind.formula', sheet: 'kind.sheet',
+      page: 'kind.page', header: 'kind.header', watermark: 'kind.watermark', style: 'kind.style', paragraph: 'kind.paragraph', comment: 'kind.comment',
+      footnote: 'kind.footnote', endnote: 'kind.endnote', chart: 'kind.chart', table: 'kind.table', filter: 'kind.filter', protected: 'kind.protected'
+    }
+
+    function Review({ lines, word, selected, here, busy, select, pick, decide }) {
+      const at = Math.max(0, lines.findIndex(line => line.id === selected))
+      function keys(event) {
+        if (event.ctrlKey || event.metaKey || event.altKey) return
+        const step = { ArrowDown: 1, ArrowUp: -1 }[event.key]
+        const decision = { k: 'keep', d: 'discard' }[event.key.toLowerCase()]
+        if (!step && !decision) return
+        event.preventDefault()
+        if (step) pick(lines[Math.min(Math.max(at + step, 0), lines.length - 1)])
+        // A key that stays down must not decide on one line after the other.
+        else if (!event.repeat && lines[at].state === 'open') decide(decision, lines[at])
+      }
+      const value = (name, side) => {
+        // Word has a sign for all that is no text, and a new row has only ends of lines.
+        const given = side?.formula || (side?.text ?? side)
+        const text = given && !given.trim() && word ? t('review.blank') : given?.replaceAll('\ufffc', t('review.object'))
+        return h('div', null, h('span', { className: 'label' }, t(name)),
+          text ? h('span', { className: 'text', title: text }, text) : h('span', { className: 'text label' }, t('review.empty')))
+      }
+      const choice = (name, key, decision, line) => button(t(name), event => { event?.stopPropagation(); decide(decision, line) },
+        { disabled: busy, title: t(name) + ' (' + key + ')', 'aria-keyshortcuts': key })
+      const place = line => {
+        const at = line.sheet ? line.cell : t('place.block', { start: line.block + 1 })
+        return line.moved ? t('review.moved', { place: at, from: line.from + 1 }) : at
+      }
+      // The same text two times is a moved paragraph or a new format.
+      const sides = line => word && line.old === line.new ? [value(line.moved ? 'review.now' : 'kind.format', line.new)]
+        : [value('review.was', line.old), value('review.now', line.new),
+            word && line.edited && line.state === 'open' && h('p', { className: 'label' }, t('review.typed'))]
+      return h('section', { className: 'review', 'aria-label': many('review.title', lines.length) },
+        h('div', { className: 'bar' }, h('strong', { className: 'cut' }, many('review.title', lines.length))),
+        h('ul', { onKeyDown: keys }, lines.map((line, i) => h('li', {
+          key: line.id, ref: line.id === selected ? here : undefined, tabIndex: i === at ? 0 : -1,
+          'aria-current': line.id === selected ? 'true' : undefined, onFocus: () => select(line.id), onClick: () => pick(line)
+        },
+          h('div', null, line.batch ? h('strong', { className: 'kind' }, line.kinds.map(kind => t(kinds[kind] || (word ? 'kind.object' : 'kind.any'))).join(t('list.semicolon')))
+            : h('strong', null, place(line)),
+            !line.batch && h('span', { className: 'cut label', title: line.sheet }, line.sheet || ''),
+            line.state === 'open'
+              ? h(React.Fragment, null, choice('review.keep', 'K', 'keep', line), choice('review.discard', 'D', 'discard', line))
+              : h('span', { className: 'label' }, t(decided[line.state]))),
+          line.batch ? h(Batch, { line, word }) : sides(line)))),
+        h('div', { className: 'bar' }, h('span', { className: 'cut' }),
+          button(t('review.discardall'), () => decide('discard'), { disabled: busy }),
+          button(t('review.keepall'), () => decide('keep'), { disabled: busy })))
+    }
+
+    // One setting for all files. Another tab can change it, so each tab asks again when the user comes to it.
+    function Switch({ sessionId, visible, changed, problem }) {
+      const [on, setOn] = useState(true)
+      const set = review => api(sessionId, 'settings', { review }).then(answer => setOn(answer.review !== false))
+      useEffect(() => { if (visible) set().catch(() => {}) }, [sessionId, visible])
+      return h('label', { className: 'foot' },
+        h('input', { type: 'checkbox', checked: on, onChange: e => {
+          const review = e.target.checked
+          set(review).then(() => changed(review)).catch(problem)
+        } }), t('switch.review'))
+    }
+
+    // The messages about the state that the file had before the next change.
+    const [finished, untouched, restored, loaded] = ['review.saved', 'review.unchanged', 'notice.restored', 'notice.loaded'].map(key => () => t(key))
+    const past = [finished, untouched, restored, loaded]
+
+    function Editor({ sessionId, path, conversation, visible, remember, titleOf }) {
       const [doc, setDoc] = useState()
       const [status, setStatus] = useState({})
       // `text` is a function, so that a message on the screen follows a change of the language.
       const [error, setError] = useState(null)
       const [notice, setNotice] = useState(null)
-      const fail = text => setError(text ? { text } : null)
+      const fail = (text, key) => setError(text ? { text, key } : null)
       const tell = text => setNotice(text ? { text } : null)
       const active = useLanguage()
       const [pending, setPending] = useState(false)
@@ -475,7 +746,23 @@ window.__ModuleLoader__.load({
       const frame = useRef()
       const visibleNow = useRef(visible)
       visibleNow.current = visible
-      useEffect(() => remember(status.dirty || status.conflict || pending || polishing), [status.dirty, status.conflict, pending, polishing, remember])
+      const { state: reviewing, open: waiting } = status.review || {}
+      const inReview = reviewing === 'open'
+      const reviewed = inReview || reviewing === 'decided'
+      const [lines, setLines] = useState(null)
+      const [selected, select] = useState(null)
+      const [deciding, setDeciding] = useState(false)
+      // Lines that stay discarded after the file went back to the content from before a batch.
+      const [rest, setRest] = useState(null)
+      const again = useRef(null)
+      const busy = pending || polishing || deciding || !!rest
+      const here = useRef()
+      // `now` is for the functions that a message of the editor or a slow answer calls later.
+      const now = useRef({})
+      Object.assign(now.current, { lines, reviewing, notice, rest })
+      const before = useRef()
+      const leaving = useRef(false)
+      useEffect(() => remember(status.dirty || status.conflict || busy, reviewed), [status.dirty, status.conflict, busy, reviewed, remember])
       useEffect(() => {
         let current = true
         setDoc(null)
@@ -484,32 +771,157 @@ window.__ModuleLoader__.load({
         tell(afterSwitch.current)
         afterSwitch.current = null
         setVersions(null)
+        setLines(null)
+        select(null)
         switching.current = false
-        api(sessionId, 'open', { path }).then(value => {
+        setRest(again.current)
+        again.current = null
+        const endReview = leaving.current || undefined
+        leaving.current = false
+        api(sessionId, 'open', { path, endReview }).then(value => {
           if (!current) return
+          const { recovered, aside, elsewhere } = value
+          const { notice } = now.current
+          // The other review is named one time, and not with each new opening.
+          const other = now.current.told !== path && elsewhere
+          if (other) now.current.told = path
+          const title = other && titleOf(other.session)
+          const texts = [notice?.text, endReview && (() => t(value.draft ? 'review.left' : 'review.nodraft')), recovered && (() => t('review.recovered')),
+            aside && (() => t('review.aside')),
+            other && (() => many('review.elsewhere', other.count, { place: title ? t('review.conversation', { title }) : t('review.another') }))].filter(Boolean)
+          if (texts.length) tell(texts.length > 1 ? () => texts.map(text => text()).join(' ') : texts[0])
           const url = new URL(value.url)
           if (window.location.hostname === 'localhost') url.hostname = 'localhost'
           url.searchParams.set('host', window.location.origin)
+          setStatus({ review: value.review })
           setDoc({ ...value, url: url.href, origin: url.origin })
-        }).catch(e => { if (current) fail(() => e.message) })
+        }).catch(e => { if (current) fail(() => e.message, e.key) })
         return () => { current = false }
       }, [sessionId, path, revision])
+      // The end of a review can come from the list, a save, or an edit of the last open cell.
+      useEffect(() => {
+        if (reviewing === 'none' && (before.current === 'open' || before.current === 'decided')) tell(finished)
+        if (reviewing === 'open' && past.includes(now.current.notice?.text)) tell()
+        before.current = reviewing
+      }, [reviewing])
+      // A fault loads the list again with the next status.
+      useEffect(() => {
+        if (inReview && status.connected && lines?.version !== status.review.version && !now.current.loading) void loadReview()
+        if (rest && inReview && status.connected) void decide('discard', null, false, rest)
+      }, [status])
+      useEffect(() => {
+        const line = here.current
+        if (!line) return
+        line.scrollIntoView({ block: 'nearest' })
+        // The user can be in the document again, and there a letter must not decide.
+        if (now.current.focus && window.document?.activeElement !== frame.current) line.focus({ preventScroll: true })
+        now.current.focus = false
+      }, [selected, lines])
+      useEffect(() => { boxTexts() }, [active])
+      function boxTexts() {
+        if (doc?.kind !== 'sheets') return
+        frame.current?.contentWindow?.postMessage({ type: 'dsh:review-texts', was: t('review.was'), empty: t('review.empty'),
+          keep: t('review.keep'), discard: t('review.discard') }, doc.origin)
+      }
+      const problem = e => tell(() => e.message)
+      // Some fields of the editor, for example the notes of a slide, pass their text on only when they lose the focus. A mouse click
+      // takes the focus from them, but a press by an assistive program does not.
+      const passOn = () => { if (frame.current && window.document?.activeElement === frame.current) frame.current.blur() }
+      // The editor also gets its marks with this question, when it has a new page.
+      async function loadReview(next) {
+        const key = now.current.loading = (now.current.last || 0) + 1
+        now.current.last = key
+        try {
+          const { changes = [], ...review } = await api(sessionId, 'review', { id: doc.id })
+          if (key !== now.current.last) return
+          const ended = now.current.reviewing === 'open' && review.state === 'decided'
+          setLines({ version: review.version, changes })
+          setStatus(s => ({ ...s, review }))
+          if (next) {
+            const at = changes.findIndex(line => line.id === next)
+            const open = line => line.state === 'open'
+            select((changes.slice(at).find(open) || changes.find(open))?.id)
+            now.current.focus = true
+          }
+          // The user typed over the last open cell. This was the last decision.
+          if (ended) await save('sync')
+        } catch {} finally { if (key === now.current.loading) now.current.loading = 0 }
+      }
+      // Shows the place of a line. With a slow editor, only the last selected one counts.
+      async function pick(line) {
+        const { current } = now
+        current.focus = true
+        select(line.id)
+        current.wanted = line.state === 'open' && line.id
+        if (current.showing) return
+        current.showing = true
+        try {
+          while (current.wanted) {
+            const change = current.wanted
+            current.wanted = null
+            if ((await api(sessionId, 'reveal', { id: doc.id, change })).changed) await loadReview()
+          }
+        } catch (e) { problem(e) }
+        finally { current.showing = false }
+      }
+      // With no line, it is a decision on all open lines of the list on the screen. The `rest` of a "Discard all" goes first, because
+      // a "Keep" of the user would count for the same lines.
+      async function decide(decision, line, inBox, rest) {
+        const { current } = now
+        if (current.deciding || (rest ? current.rest !== rest : current.rest || !current.lines)) return
+        current.deciding = true
+        setDeciding(true)
+        if (!rest) {
+          tell()
+          passOn()
+        }
+        try {
+          const choice = rest ? { changes: rest } : line ? { changes: [{ id: line.id, seen: line.seen }] } : { all: true, version: current.lines.version }
+          setRest(null)
+          let answer = await api(sessionId, 'decide', { id: doc.id, decision, ...choice })
+          // The host does nothing before the user said yes to exactly this question.
+          while (answer.confirm) {
+            if (!window.confirm(question(answer.confirm))) return
+            answer = await api(sessionId, 'decide', { id: doc.id, decision, ...choice, confirmed: answer.confirm })
+          }
+          const { saved, unchanged, conflict, changed, reopen, rest: next, ...review } = answer
+          if (reopen) {
+            again.current = next.length ? next : null
+            afterSwitch.current = () => t('batch.back')
+            return refresh(x => x + 1)
+          }
+          if (unchanged) {
+            afterSwitch.current = untouched
+            return refresh(x => x + 1)
+          }
+          if (changed) tell(() => t('review.changed'))
+          setStatus(s => ({ ...s, review, conflict: s.conflict || !!conflict, saved: saved ? Date.now() : s.saved }))
+          if (review.state === 'open') await loadReview(!inBox && line?.id)
+        } catch (e) { problem(e) }
+        finally {
+          current.deciding = false
+          setDeciding(false)
+        }
+      }
       async function save(mode) {
         setPending(true)
         fail()
+        if (mode !== 'sync') passOn()
         try {
           const result = await api(sessionId, mode, { id: doc.id, expected: status.external })
           if (result.copy) tell(() => t('notice.copied', { file: result.copy }))
-          else setStatus(s => ({ ...s, dirty: false, conflict: false, saved: result.saved }))
+          else if (result.held) setStatus(s => ({ ...s, dirty: false }))
+          else setStatus(s => ({ ...s, dirty: false, conflict: false, saved: result.saved, review: { state: 'none', open: 0 } }))
           if (mode === 'keep') tell(() => t('notice.kept'))
-          return true
-        } catch (e) { fail(() => e.message); return false }
+          if (mode === 'save' && result.held) tell(() => t('notice.held'))
+          return result
+        } catch (e) { fail(() => e.message, e.key); return null }
         finally { setPending(false) }
       }
       useEffect(() => {
         if (!doc) return
         let closed = false
-        let timer, clear, reply, polishingKey, failures = 0
+        let timer, clear, reply, polishingKey, waits, failures = 0
         const post = data => frame.current?.contentWindow?.postMessage(data, doc.origin)
         const idle = () => { clearTimeout(clear); post({ type: 'genoffice:ai-busy', ranges: [] }) }
         function finishPolish(text) {
@@ -528,9 +940,10 @@ window.__ModuleLoader__.load({
           setPolishing(true)
           post(busy)
           try {
-            const result = await api(sessionId, 'polish', { id: doc.id, lines, instruction: data.instruction.trim() })
+            const result = await api(sessionId, 'polish', { id: doc.id, key, lines, instruction: data.instruction.trim() })
             if (closed || polishingKey !== key) return
             if (result.lines.every((line, i) => line === lines[i])) return finishPolish(() => t('notice.fits'))
+            waits = result.waits
             reply = setTimeout(() => finishPolish(() => t('notice.silent')), 8000)
             post({ type: 'dsh:polish', key, lines: result.lines })
           } catch (e) { finishPolish(() => e.message) }
@@ -539,8 +952,11 @@ window.__ModuleLoader__.load({
           try {
             const state = await api(sessionId, 'status', { id: doc.id })
             if (closed) return
-            if (state.reopen) return refresh(x => x + 1)
-            if (state.conflict && !state.dirty && !polishingKey && visibleNow.current && !state.editing) {
+            if (state.reopen) {
+              afterSwitch.current ||= now.current.notice?.text
+              return refresh(x => x + 1)
+            }
+            if (state.conflict && !state.dirty && !state.review?.open && state.review?.state !== 'decided' && !polishingKey && visibleNow.current && !state.editing) {
               await changeVersion('refresh', state.external)
             } else setStatus({ ...state, connected: true })
             failures = 0
@@ -556,12 +972,33 @@ window.__ModuleLoader__.load({
             case 'dsh:polished': {
               if (!polishingKey || data.key !== polishingKey) return
               clearTimeout(reply)
-              if (data.error) return finishPolish(() => t(String(data.error)))
-              const ok = await save('save')
-              return finishPolish(() => t(ok ? 'notice.polished' : 'notice.unsaved'))
+              // The host has the change in its review when it hears that the page is ready.
+              const told = waits && api(sessionId, 'rewritten', { id: doc.id, key: data.key, error: data.error ? true : undefined })
+              if (data.error) {
+                if (told) await told.catch(() => {})
+                return finishPolish(() => t(String(data.error)))
+              }
+              if (told) return finishPolish(await told.then(() => () => t('notice.held'), e => () => e.message))
+              const result = await save('save')
+              return finishPolish(() => t(!result ? 'notice.unsaved' : result.held ? 'notice.held' : 'notice.polished'))
             }
             case 'genoffice:disconnected': return fail(() => t('editor.lost'))
-            case 'genoffice:ready': return fail()
+            case 'genoffice:ready':
+              fail()
+              boxTexts()
+              if (now.current.reviewing === 'open') void loadReview()
+              return
+            case 'dsh:review-changed': return void loadReview()
+            case 'dsh:review-focus':
+              // While the panel shows a place, this is the answer to it.
+              if (!now.current.showing && now.current.lines?.changes.some(line => line.id === data.id)) select(data.id)
+              return
+            case 'dsh:review-decide': {
+              if (data.decision !== 'keep' && data.decision !== 'discard') return
+              const line = now.current.lines?.changes.find(line => line.id === data.id && line.state === 'open')
+              // The box waits for the host. With an unknown line, a new list ends this.
+              return void (line ? decide(data.decision, line, true) : loadReview())
+            }
             case 'genoffice:saved': if (!switching.current) void save('sync'); return
             case 'genoffice:agent-edited': return idle()
             case 'genoffice:ai-edit': break
@@ -583,6 +1020,7 @@ window.__ModuleLoader__.load({
               finishPolish(() => {
                 if (!result.changed) return t('notice.same')
                 const skipped = result.skipped ? many('quick.skipped', result.skipped) : ''
+                if (result.held) return many('quick.held', result.changed, { skipped })
                 return doc.kind === 'sheets' ? many('quick.cells', result.changed, { skipped }) : many('quick.boxes', result.changed, { skipped })
               })
             } catch (e) { finishPolish(() => e.message) }
@@ -617,17 +1055,25 @@ window.__ModuleLoader__.load({
         timer = setTimeout(poll, 1000)
         return () => { closed = true; clearTimeout(timer); clearTimeout(clear); clearTimeout(reply); window.removeEventListener('message', message) }
       }, [doc])
-      async function changeVersion(action, expected, version) {
+      async function changeVersion(action, expected, version, endReview) {
         if (switching.current) return
         switching.current = true
+        passOn()
         try {
-          const result = await api(sessionId, action, { id: doc.id, version, expected })
+          const result = await api(sessionId, action, { id: doc.id, version, expected, endReview })
           if (!result.reopen) return
-          afterSwitch.current = () => t(action === 'restore' ? 'notice.restored' : 'notice.loaded')
+          afterSwitch.current = action === 'restore' ? restored : loaded
           refresh(x => x + 1)
         } catch (e) { tell(() => e.message) }
         finally { switching.current = false }
       }
+      // The way out of a review that cannot go on. The draft goes to the versions, as far as it can be read.
+      function leave() {
+        if (!window.confirm(t('review.leave'))) return
+        leaving.current = true
+        refresh(x => x + 1)
+      }
+      const copy = () => { if (!inReview || window.confirm(many('review.copy', waiting))) void save('copy') }
       async function loadHistory() {
         try { setVersions((await api(sessionId, 'history', { id: doc.id })).versions) }
         catch (e) { tell(() => e.message) }
@@ -638,9 +1084,9 @@ window.__ModuleLoader__.load({
       return h('div', { className: 'dso' }, h('style', null, css),
         h('div', { className: 'bar' }, mark(path),
           h('strong', { className: 'cut', title: path }, path.split('/').pop()),
-          button(t('history.title'), toggleHistory, { disabled: !doc || pending || polishing, 'aria-expanded': !!versions }),
-          h('span', { className: 'label', role: 'status' }, t(pending ? 'state.saving' : polishing ? 'state.changing' : status.conflict ? 'state.conflict' : status.dirty ? 'state.dirty' : status.saved ? 'state.saved' : status.connected ? 'state.open' : 'state.connecting')),
-          button(t('editor.save'), () => save('save'), { className: 'primary', disabled: !doc || pending || polishing || status.conflict })),
+          button(t('history.title'), toggleHistory, { disabled: !doc || busy, 'aria-expanded': !!versions }),
+          h('span', { className: 'label', role: 'status' }, t(pending ? 'state.saving' : polishing || deciding ? 'state.changing' : status.conflict ? 'state.conflict' : inReview ? 'state.review' : status.dirty ? 'state.dirty' : status.saved ? 'state.saved' : status.connected ? 'state.open' : error && !doc ? 'state.closed' : 'state.connecting')),
+          button(t('editor.save'), () => save('save'), { className: 'primary', disabled: !doc || busy || status.conflict || (status.missing && !inReview) })),
         versions && h('section', { className: 'versions', 'aria-label': t('history.title') },
           h('div', { className: 'version' }, h('strong', { className: 'cut' }, t('history.limit')), button(t('history.close'), () => setVersions(null))),
           !versions.length && h('div', { className: 'empty' }, t('history.empty')),
@@ -648,20 +1094,30 @@ window.__ModuleLoader__.load({
             h('time', null, dateOf(v.time)),
             h('span', { className: 'label' }, v.label + ' · ' + Math.ceil(v.size / 1024) + ' KB'),
             button(t(v.current ? 'history.current' : 'history.restore'), () => {
-              if (window.confirm(t('history.confirm', { time: dateOf(v.time) }))) {
-                void changeVersion('restore', null, v.id)
+              if (window.confirm(t(reviewed ? 'review.restore' : 'history.confirm', { time: dateOf(v.time) }))) {
+                void changeVersion('restore', null, v.id, reviewed || undefined)
               }
-            }, { disabled: v.current || pending || polishing || status.conflict })))),
-        status.conflict && h('div', { className: 'banner alert' }, h('span', null, t('conflict.text')),
-          button(t('conflict.copy'), () => save('copy')),
-          button(t('conflict.keep'), () => { if (window.confirm(t('conflict.overwrite'))) void save('keep') }),
-          button(t('conflict.load'), () => { if (window.confirm(t('conflict.replace'))) void changeVersion('reload', status.external) })),
-        error && h('div', { className: 'banner alert', role: 'alert' }, h('span', null, error.text()), button(t('editor.reconnect'), () => refresh(x => x + 1))),
-        notice && h('div', { className: 'banner' }, h('span', null, notice.text()), button(t('notice.close'), () => tell())),
+            }, { disabled: v.current || busy || status.conflict })))),
+        inReview && h('div', { className: 'banner', role: 'status' }, h('span', null, t(status.conflict || status.missing ? 'review.outside' : 'review.open')),
+          h('strong', null, many('review.count', waiting))),
+        reviewing === 'decided' && !status.conflict && !status.missing && h('div', { className: 'banner alert', role: 'status' }, h('span', null, t('review.decided'))),
+        status.missing && h('div', { className: 'banner alert' }, h('span', null, t('missing.text')), button(t('conflict.copy'), copy)),
+        status.conflict && h('div', { className: 'banner alert' }, h('span', null, t(inReview ? 'review.conflict' : 'conflict.text')),
+          button(t('conflict.copy'), copy),
+          !inReview && button(t('conflict.keep'), () => { if (window.confirm(t('conflict.overwrite'))) void save('keep') }),
+          button(t('conflict.load'), () => {
+            if (window.confirm(t(reviewed ? 'review.replace' : 'conflict.replace'))) void changeVersion('reload', status.external, undefined, reviewed || undefined)
+          })),
+        inReview && !!lines?.changes.length && h(Review, { lines: lines.changes, word: doc?.kind === 'docs', selected, here, busy, select, pick, decide }),
+        error && h('div', { className: 'banner alert', role: 'alert' }, h('span', null, error.text()),
+          stuck.test(error.key) ? button(t('review.original'), leave) : button(t('editor.reconnect'), () => refresh(x => x + 1))),
+        notice && h('div', { className: 'banner', role: 'status' }, h('span', null, notice.text()), button(t('notice.close'), () => tell())),
         doc ? h('iframe', { title: t('editor.title'), ref: frame, src: doc.url, referrerPolicy: 'no-referrer',
           sandbox: 'allow-scripts allow-same-origin allow-forms allow-modals allow-downloads',
           allow: 'clipboard-read; clipboard-write; fullscreen; local-fonts' })
-          : !error && h('div', { className: 'empty' }, t('editor.starting')))
+          : !error && h('div', { className: 'empty' }, t('editor.starting')),
+        ext(path) === 'pptx' ? h('div', { className: 'foot label' }, t('switch.slides'))
+          : h(Switch, { sessionId, visible, problem, changed: review => tell(!review && inReview ? () => t('switch.stays') : null) }))
     }
 
     return {
@@ -669,9 +1125,11 @@ window.__ModuleLoader__.load({
       apply(ctx) {
         locale = ctx.locale
         ctx.effect(() => locale.register(id, texts))
-        const unsaved = new Set()
+        const unsaved = new Map()
         if (ctx.sidebarRight.registerCloseHandler) ctx.effect(() => ctx.sidebarRight.registerCloseHandler(id, (sessionId, tab) => {
-          if (unsaved.has(sessionId + '/' + tab.id) && !window.confirm(t('close.confirm'))) throw Error(t('close.cancelled'))
+          const { dirty, review } = unsaved.get(sessionId + '/' + tab.id) || {}
+          const question = review ? [t('close.review'), dirty && t('close.latest')].filter(Boolean).join('\n\n') : dirty && t('close.confirm')
+          if (question && !window.confirm(question)) throw Error(t('close.cancelled'))
         }))
         ctx.effect(() => ctx.sidebarRightTabs.register({
           id, kind: id, keepMounted: true, priority: 'extension',
@@ -683,9 +1141,9 @@ window.__ModuleLoader__.load({
         function Body({ useTabInfo, sessionId }) {
           useLanguage()
           const { tab } = useTabInfo()
-          const remember = React.useCallback(dirty => {
+          const remember = React.useCallback((dirty, review) => {
             const key = sessionId + '/' + tab.id
-            if (dirty) unsaved.add(key)
+            if (dirty || review) unsaved.set(key, { dirty, review })
             return () => unsaved.delete(key)
           }, [sessionId, tab.id])
           const path = filePath(tab.contentId, sessionId)
@@ -693,7 +1151,8 @@ window.__ModuleLoader__.load({
             const scope = ctx.sessions.scope(sessionId)
             return scope.get('conversation').input.for(scope)
           }
-          return path ? h(Editor, { path, sessionId, visible: tab.visible, conversation, remember }) : h(Picker, { sessionId, tab })
+          const titleOf = session => ctx.sessions.list?.getSnapshot().byId?.[session]?.title?.trim() || ''
+          return path ? h(Editor, { path, sessionId, visible: tab.visible, conversation, remember, titleOf }) : h(Picker, { sessionId, tab })
         }
         function Entry() {
           useLanguage()

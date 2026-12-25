@@ -13,7 +13,7 @@ async function path(type, request) {
     read_sheet: { cells: { A1: { value: ' Text ' } } },
     read_deck: { slides: [{ id: 's', index: 0, elements: [{ id: 'e', type: 'text', text: ' Text ' }] }] }
   }
-  const store = { runtime: { call: name => answers[name] }, target: async () => ({ id: 'web:1' }), status: async () => ({}), edit: (_, apply) => apply() }
+  const store = { runtime: { call: name => answers[name] }, target: async () => ({ id: 'web:1' }), status: async () => ({}), edit: (_, work) => work(run => run()) }
   const doc = { kind: type === 'xlsx' ? 'sheets' : 'slides' }
   await quickEdit(ctx, store, doc, type === 'xlsx' ? { sheet: 'S', range: 'A1' } : { slide: 0, elements: [{ id: 'e' }] }, request)
     .catch(error => { if (!model) throw error })

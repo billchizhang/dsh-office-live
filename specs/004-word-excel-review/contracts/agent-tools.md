@@ -18,6 +18,7 @@ With the review off, or in a PowerPoint file until spec 005, the answer is the s
 | `office_save` | Review open | Only the user can finish the review in the panel |
 | `office_edit` with `accept_changes` or `reject_changes` | Review open | As above |
 | `office_edit` with `dsh_review`, as a tool or inside an action | Always | Unknown tool |
+| Each tool with a file | The file is not open, and its review in this conversation has open changes | Ask the user to open the file in the right sidebar and to decide there |
 | `office_edit` | The editor has no review part, and the switch is on | The editor must be built again with `npm run setup` |
 
 A refusal changes nothing: not the draft, the review, or the original. The check is in the host part. The rules for the
@@ -33,6 +34,12 @@ In an open review:
 
 ```text
 Review open in "budget.xlsx": 2 changes wait for the user. The original file has not changed.
+```
+
+When the file is not open, for example after a restart before the user selects its tab:
+
+```text
+Review open in "budget.xlsx": 2 changes wait for the user. The file is not open now. The file on the disk does not have these changes. Ask the user to open it in the right sidebar when you need it. Do not look for another way.
 ```
 
 After decisions, one time:

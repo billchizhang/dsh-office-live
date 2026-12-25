@@ -213,9 +213,11 @@ The data folder of DSH is `%USERPROFILE%\.dsh` on Windows and `~/.dsh` on a Mac.
 | `data/dsh-office-live/templates` | Copies of the templates that you imported, for all workspaces. They stay when you remove the plugin or change its version |
 | `data/dsh-office-live/drafts` | Drafts of your documents. They can have changes that are not in the original file yet |
 | `data/dsh-office-live/history` | Older versions, separate for each conversation and each path, with at most 20 different versions |
+| `data/dsh-office-live/reviews` | Open reviews: the draft, the list of changes, and copies from before a batch. A review stays until you decide on each change. The files are not encrypted |
+| `data/dsh-office-live/settings.json` | The switch for the review of agent changes |
 | `data/dsh-office-live/engine-*` | Settings, cache, and temporary files of the editor process |
 
-Before you delete something by hand, quit DSH, and make sure that each document that you need is saved to its original file or has a backup. If you delete the history folder, you cannot go back to older versions any more. After the next start, the files open from the originals in the workspace.
+Before you delete something by hand, quit DSH, and make sure that each document that you need is saved to its original file or has a backup. If you delete the history folder, you cannot go back to older versions any more. If you delete the `reviews` folder, the open changes of the AI and your edits in these drafts are lost, and the original files stay as they are. After the next start, the files open from the originals in the workspace.
 
 ## Common problems
 
@@ -230,6 +232,7 @@ Before you delete something by hand, quit DSH, and make sure that each document 
 | An error in a download or a certificate | Check the network, the certificates of the system, and the proxy of your company. Do not turn off the TLS check. The setup uses the certificates of the system through Node.js |
 | `link.exe`, the Windows SDK, or Rust is not found | Install "Desktop development with C++" with MSVC and the Rust toolchain for MSVC, and open a new PowerShell window |
 | The editor does not start | Run `npm.cmd run check`, and check the path of the editor, Electron, and the native part for spreadsheets. Do not use a GenOffice program without the changes for DSH |
+| A message says that the editor is from an older build and has no review of agent changes | Quit DSH, run `npm.cmd run setup` in the project folder, and open DSH again |
 | A file has a conflict | You can use **Save a copy** first. **Keep my version** puts the outside version into the list of older versions and writes your edits to the file. **Load the version on the disk** puts your content into the list of older versions and then loads the file from the disk |
 | A quick edit does nothing | Make sure that a model is selected, that the selection can be edited, and that it does not have too many paragraphs. For a request with a complex structure, use the conversation |
 

@@ -9,6 +9,7 @@ import { promisify } from 'node:util'
 import { atomicWrite, Documents, inside } from '../host/files.js'
 import { digest } from '../host/history.js'
 import { apply } from '../host/index.js'
+import { Runtime } from '../host/runtime.js'
 import { definitions } from '../host/tools.js'
 import * as system from '../host/platform.js'
 import { explain, say } from '../host/texts.js'
@@ -400,10 +401,9 @@ test('Windows: the access list goes to the new file, and a list that cannot be k
   await refused(icacls(new Map(), { fault: code('ENOENT') }))
 })
 
-function host(t, home) {
+function host(t, home, undo = []) {
   const before = process.env.DSH_HOME
   process.env.DSH_HOME = home
-  const undo = []
   const routes = []
   const ctx = {
     on() {}, inject() {}, sessions: { get: () => ({ header: { cwd: home } }) },
@@ -413,7 +413,7 @@ function host(t, home) {
   t.after(() => {
     if (before === undefined) delete process.env.DSH_HOME
     else process.env.DSH_HOME = before
-    for (const stop of undo) stop()
+    for (const stop of undo.splice(0)) stop()
   })
   apply(ctx)
   return async (body, headers = {}, remoteAddress = '127.0.0.1') => {
@@ -437,6 +437,26 @@ test('A request from another page or computer is refused before it is read, also
     assert.deepEqual(await request(body, { ...language, ...headers }, address), { status: 403, text: undefined })
   }
   assert.equal((await request(body, language)).status, 200)
+})
+
+test('At a normal quit, the editor stops after the drafts are saved, and nothing starts it again', async t => {
+  const { root } = await workspace(t)
+  const steps = []
+  let runtime
+  t.mock.method(Documents.prototype, 'close', async function () {
+    runtime = this.runtime
+    steps.push('save')
+    await new Promise(resolve => setTimeout(resolve, 20))
+    steps.push('saved')
+  })
+  t.mock.method(Runtime.prototype, 'stop', () => { steps.push('stop') })
+  const launch = t.mock.method(Runtime.prototype, 'launch', async () => { throw Error('started') })
+  const undo = []
+  host(t, join(root, 'home'), undo)
+  await Promise.all(undo.splice(0).map(stop => stop()))
+  assert.deepEqual(steps, ['save', 'saved', 'stop'])
+  await assert.rejects(runtime.call('open_documents', { action: 'list' }), { key: 'engine.start' })
+  assert.equal(launch.mock.callCount(), 0)
 })
 
 test('The data folder of the plugin is only for the user, also when it had wider rights', async t => {

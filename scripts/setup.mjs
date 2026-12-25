@@ -7,7 +7,8 @@ import { dirname, join } from 'node:path'
 import { defaultRoot as root } from '../host/runtime.js'
 import { assertSupported, hideProgram, missingTools, platform } from '../host/platform.js'
 import { explain, Fault, say } from '../host/texts.js'
-import { prepareDesktopEngine, prepareWordEngine, repairWordBlocks } from './desktop-engine.mjs'
+import { prepareDesktopEngine, prepareExcelEngine, prepareWordEngine, repairWordBlocks } from './desktop-engine.mjs'
+import { markSource, resetSource } from './engine-files.mjs'
 import { explainFaults, language } from './language.mjs'
 
 const pins = JSON.parse(readFileSync(new URL('./upstream.json', import.meta.url), 'utf8'))
@@ -62,6 +63,7 @@ if (!existsSync(root)) {
   // Each patch is based on the preceding one. Only publish the complete tree.
   for (const file of patches) git('apply', '--whitespace=nowarn', file)
   writeFileSync(join(staging, '.office-pins.json'), JSON.stringify(pins))
+  markSource(staging)
   renameSync(staging, root)
 }
 const state = join(root, '.office-pins.json')
@@ -71,8 +73,10 @@ if ((installed && (installed.genOffice !== pins.genOffice ||
     !existsSync(join(root, 'apps/shell/src/web/open-documents.ts'))) {
   throw new Fault('setup.pins')
 }
+resetSource(root)
 prepareDesktopEngine(root)
 prepareWordEngine(root)
+prepareExcelEngine(root)
 repairWordBlocks(root)
 console.log(say(language, 'setup.ready'))
 if (!prepareOnly) {

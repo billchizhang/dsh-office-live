@@ -32,7 +32,7 @@ npm run check
 npm run check:review
 ```
 
-`check:review` opens made-up files, plays the agent with direct tool calls, decides, and compares cells, text, and format.
+`check:review` opens made-up files, plays the agent with direct tool calls, decides, and compares cells, text, and format. It takes about 2 minutes.
 It also measures 1,000 cells (SC-008): the list opens and goes to another line in 1 second or less, and **Keep all** ends in
 10 seconds or less.
 

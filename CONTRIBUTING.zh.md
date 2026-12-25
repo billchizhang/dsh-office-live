@@ -86,12 +86,14 @@ npm run check:licence
 | `host/strategy.js`、`host/tools.js` | 注册 Office 技能、对话前同步、向模型提供操作 |
 | `host/polish.js`、`host/quick.js` | 当前模型的文本处理和 Excel、PPT 选区更新 |
 | `host/files.js`、`host/history.js` | 工作区校验、工作副本、写回和历史版本 |
+| `host/review.js` | 审阅 AI 对 Word 和 Excel 的修改：待处理的修改、决定、整批修改之前的副本和开关 |
 | `host/templates.js` | 本机 Word、PPT 模板导入、占位符和新文件生成 |
 | `host/texts.js`、`host/texts/` | 按语言查找宿主端和脚本的文本 |
 | `host/platform.js` | Windows 与 macOS 的全部差异 |
 | `host/runtime.js` | 启动本机编辑器并通过 MCP 连接运行中的标签页 |
 | `scripts/setup.mjs`、`scripts/upstream.json` | 下载固定提交、校验补丁和构建 |
 | `scripts/desktop-engine.mjs`、`scripts/dsh-selection.ts` | 适配桌面来源、处理 Word 选区和修订 |
+| `scripts/dsh-review-docs.ts`、`scripts/dsh-review-sheets.tsx` | 审阅在编辑器中的部分：列出修改、保留或放弃、标记 Excel 单元格。修改后需重新编译并运行 `npm run check:review` |
 | `scripts/word-blocks.patch`、`scripts/dsh-block-marks.ts` | 修复 Word 段落、表格删除和移动的修订标记 |
 | `scripts/desktop.mjs` | 备份并更新 DSH 桌面配置，管理项目目录联接 |
 | `scripts/language.mjs` | 确定命令行脚本的语言 |
@@ -108,7 +110,7 @@ npm run check:licence
 
 ## 修改上游版本
 
-更新编辑器版本时，请在 [scripts/upstream.json](scripts/upstream.json) 中核对提交号、补丁顺序、Git blob ID 和 SHA-256。在空目录测试 `npm.cmd run setup -- --prepare-only`，再执行完整编译。之后运行 `npm.cmd run check:word`，确认 Word 段落的删除和移动仍可正确接受和拒绝；如果 GenOffice 已自行修复此问题，请删除 `scripts/word-blocks.patch`。不要手工改动用户的 DSH 安装文件。
+更新编辑器版本时，请在 [scripts/upstream.json](scripts/upstream.json) 中核对提交号、补丁顺序、Git blob ID 和 SHA-256。在空目录测试 `npm.cmd run setup -- --prepare-only`，再执行完整编译。之后运行 `npm.cmd run check:word`，确认 Word 段落的删除和移动仍可正确接受和拒绝，并运行 `npm.cmd run check:review`，用示例文件在真实编辑器中检查审阅功能；如果 GenOffice 已自行修复此问题，请删除 `scripts/word-blocks.patch`。不要手工改动用户的 DSH 安装文件。
 
 ## 提交前检查
 

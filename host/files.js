@@ -4,21 +4,29 @@ import { digest, History } from './history.js'
 import { access, constants, readFile, writeFile, rename, mkdir, realpath, readdir, stat } from 'node:fs/promises'
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { discard, sameName, sibling } from './platform.js'
+import { life, Reviews } from './review.js'
 import { Fault, say } from './texts.js'
 
 const kinds = { '.docx': 'docs', '.xlsx': 'sheets', '.pptx': 'slides' }
 const kind = file => kinds[extname(file).toLowerCase()]
 const clean = path => path.split(sep).join('/')
 
-export async function inside(cwd, path, directory = false) {
+// `gone` permits a file that was moved or deleted. Its folder must be there.
+export async function inside(cwd, path, directory = false, gone = false) {
   if (!isAbsolute(cwd || '')) throw new Fault('path.none')
   if (typeof path !== 'string' || path.includes('\0') || /^(?:\\\\|\/\/)/.test(path)) throw new Fault('path.invalid')
   const root = await realpath(cwd)
-  const file = await realpath(resolve(root, path))
+  const place = resolve(root, path)
+  let there = true
+  const file = await realpath(place).catch(async error => {
+    if (!gone || error.code !== 'ENOENT') throw error
+    there = false
+    return join(await realpath(dirname(place)), basename(place))
+  })
   const rel = relative(root, file)
   if (rel === '..' || rel.startsWith('..' + sep) || isAbsolute(rel)) throw new Fault('path.outside')
-  const info = await stat(file)
-  if (directory ? !info.isDirectory() : !info.isFile() || !kind(file)) throw new Fault('path.type')
+  const info = there && await stat(file)
+  if (directory ? !info.isDirectory() : (there && !info.isFile()) || !kind(file)) throw new Fault('path.type')
   return { file, path: clean(rel) }
 }
 
@@ -58,6 +66,9 @@ export async function atomicWrite(file, data, base) {
   }
 }
 
+// The present content of the original. The user can move or delete the file at any time.
+const original = ({ file }) => readFile(file).catch(cause => { throw cause.code === 'ENOENT' ? new Fault('file.missing', {}, { cause }) : cause })
+
 // GenOffice writes only the session copy. The workspace file changes after
 // a successful compare-and-save, even for its own Ctrl+S / AutoSave commands.
 export class Documents {
@@ -67,6 +78,9 @@ export class Documents {
     this.docs = new Map()
     this.queue = new Map()
     this.history = new History(data)
+    this.reviews = new Reviews(data, this)
+    // How long a rewrite waits for the page. The panel gives up after 8 seconds.
+    this.patience = 10_000
   }
 
   async exclusive(key, fn) {
@@ -75,25 +89,42 @@ export class Documents {
     try { return await current } finally { if (this.queue.get(key) === current) this.queue.delete(key) }
   }
 
-  async open(session, cwd, path, reload = false, language) {
-    const src = await inside(cwd, path)
+  // A step that writes the draft, the review, or the original runs with no other one for this file, in all conversations.
+  alone(doc, fn) {
+    return this.exclusive(doc.file, async () => {
+      await this.verify(doc)
+      return fn()
+    })
+  }
+
+  async open(session, cwd, path, reload = false, language, endReview) {
+    // A file that was moved or deleted opens when it has a review.
+    const src = await inside(cwd, path).catch(async error => {
+      const src = error.code === 'ENOENT' && await inside(cwd, path, false, true).catch(() => null)
+      const review = src && await this.reviews.load({ session, ...src }).catch(cause => { throw new Fault('file.missing', {}, { cause }) })
+      if (!review) throw error
+      return src
+    })
     return this.exclusive(src.file, async () => {
       const engine = await this.runtime.start(language)
       let doc = [...this.docs.values()].find(d => d.session === session && d.file === src.file)
+      let more = {}
+      if (doc?.review && !doc.reopen && digest(await readFile(doc.draft)) !== doc.review.ours) await this.reviews.aside(doc)
       if (!doc || reload || doc.reopen) {
-        const original = await readFile(src.file)
+        const data = await original(src).catch(error => { if (error.key !== 'file.missing') throw error })
         const id = randomUUID()
         const draft = join(this.data, 'drafts', id, basename(src.file))
         await mkdir(dirname(draft), { recursive: true })
-        await writeFile(draft, original, { flag: 'wx' })
+        const next = { ...src, id, draft, cwd, session, kind: kind(src.file), base: data && digest(data), opened: Date.now() }
+        more = { ...await this.reviews.resume(next, data, endReview), aside: doc?.aside }
         if (doc) this.docs.delete(doc.id)
-        doc = { ...src, id, draft, cwd, session, kind: kind(src.file), base: digest(original), opened: Date.now() }
+        doc = next
         this.docs.set(doc.id, doc)
       }
       const url = new URL('/' + doc.kind + '/', engine.origin)
       url.searchParams.set('path', doc.draft)
       url.searchParams.set('token', engine.token)
-      return { id: doc.id, path: doc.path, kind: doc.kind, url: url.href }
+      return { id: doc.id, path: doc.path, kind: doc.kind, url: url.href, review: this.reviews.state(doc), ...more, elsewhere: await this.reviews.elsewhere(doc) }
     })
   }
 
@@ -116,7 +147,11 @@ export class Documents {
     }))
     const fits = docs.filter((_, i) => found[i])
     if (fits.length > 1) throw new Fault('document.many')
-    return fits[0] || this.get(session, name)
+    if (fits[0]) return fits[0]
+    const place = isAbsolute(name) ? await realpath(name).catch(() => name) : name
+    const waits = (await this.reviews.waiting(session)).some(({ path, file }) => sameName(path, place) || sameName(file, place))
+    if (waits) throw new Fault('review.waiting')
+    return this.get(session, name)
   }
 
   async tabs() {
@@ -149,7 +184,11 @@ export class Documents {
 
   async status(doc) {
     if (doc.reopen) return { reopen: true }
-    const [tab, info] = await Promise.all([this.target(doc), stat(doc.file)])
+    const [tab, info] = await Promise.all([this.target(doc), stat(doc.file).catch(error => { if (error.code !== 'ENOENT') throw error })])
+    if (!info) {
+      doc.signature = undefined
+      return { dirty: tab.dirty, conflict: false, missing: true, saved: doc.saved, editing: !!(doc.editing || doc.polishing), review: this.reviews.state(doc) }
+    }
     const signature = [info.mtimeMs, info.size, info.ino].join('/')
     if (signature !== doc.signature) {
       doc.external = digest(await readFile(doc.file))
@@ -157,12 +196,13 @@ export class Documents {
     }
     const conflict = doc.external !== doc.base
     const dirty = tab.dirty || (conflict && digest(await readFile(doc.draft)) !== doc.base)
-    return { dirty, conflict, saved: doc.saved, editing: !!(doc.editing || doc.polishing), external: conflict ? doc.external : undefined }
+    return { dirty, conflict, saved: doc.saved, editing: !!(doc.editing || doc.polishing), external: conflict ? doc.external : undefined,
+      review: this.reviews.state(doc) }
   }
 
   async verify(doc) {
     if (this.get(doc.session, doc.id) !== doc || doc.reopen) throw new Fault('document.reloaded')
-    if ((await inside(doc.cwd, doc.path)).file !== doc.file) throw new Fault('path.changed')
+    if ((await inside(doc.cwd, doc.path, false, true)).file !== doc.file) throw new Fault('path.changed')
   }
 
   async flush(doc, tab) {
@@ -170,14 +210,21 @@ export class Documents {
     return readFile(doc.draft)
   }
 
-  async edit(doc, apply) {
+  // `work` gets a function for its one step that changes the document, with the names of its operations. In Word and Excel, this step
+  // goes through the review and saves nothing to the original.
+  async edit(doc, work) {
     if (doc.editing || doc.polishing || doc.reopen) throw new Fault('document.busy')
     doc.editing = true
     try {
       const state = await this.status(doc)
+      if (state.missing) throw new Fault('file.missing')
       if (state.conflict) throw new Fault('edit.conflict')
-      if (state.dirty) await this.save(doc)
-      const result = await apply()
+      if (await this.reviewed(doc)) {
+        await this.reviews.ready(doc)
+        return await work((run, names) => this.alone(doc, () => this.reviews.change(doc, run, names)))
+      }
+      if (state.dirty || doc.review) await this.save(doc)
+      const result = await work(run => run())
       if (result?.mutated === false || result?.applied === false || result?.unchanged) return result
       try {
         await this.save(doc, 'save', undefined, 'agent')
@@ -188,40 +235,116 @@ export class Documents {
     } finally { doc.editing = false }
   }
 
-  async save(doc, mode = 'save', expected, reason = 'save', language = 'en') {
-    return this.exclusive(doc.file, async () => {
-      await this.verify(doc)
-      const data = mode === 'sync' ? await readFile(doc.draft) : await this.flush(doc, await this.target(doc))
-      if (mode === 'copy') {
-        const ext = extname(doc.file)
-        const copy = basename(doc.file, ext) + say(language, 'copy.mark') + Date.now() + ext
-        await writeBeside(doc.file, join(dirname(doc.file), copy), data, true)
-        return { copy }
-      }
-      const next = digest(data)
-      if (next !== doc.base || mode === 'keep') {
-        const disk = await readFile(doc.file)
-        const compare = mode === 'keep' ? expected : doc.base
-        if (digest(disk) !== compare) throw new Fault('save.conflict')
-        await this.history.record(doc, disk, mode === 'keep' ? 'external' : reason)
-        await atomicWrite(doc.file, data, compare)
-        doc.base = next
-        doc.signature = undefined
-      }
-      doc.saved = Date.now()
-      return { saved: doc.saved, path: doc.path }
+  // With the switch off, an open review goes on, because the file has only one draft.
+  async reviewed(doc) {
+    return doc.kind !== 'slides' && (life(doc.review) === 'open' || (await this.reviews.settings()).review)
+  }
+
+  // The page of Word applies a rewrite itself, and not a call of the host. So this step of the review stays open until the panel says
+  // that the page is ready. With no answer, it counts as a call that stopped, and the draft from before it opens again.
+  async rewrite(doc, key) {
+    if (!(await this.reviewed(doc))) return {}
+    if (typeof key !== 'string') throw new Fault('request.action')
+    let end
+    await new Promise((begun, failed) => {
+      end = this.edit(doc, change => change(() => new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(Object.assign(Error('No answer of the page'), { name: 'TimeoutError' })), this.patience)
+        doc.rewrite = { key, finish: error => { clearTimeout(timer); error ? reject(Error('The page did not apply the rewrite')) : resolve({}) } }
+        begun()
+      })))
+      end.catch(failed).finally(() => { doc.rewrite = null })
     })
+    doc.rewrite.end = end
+    return { waits: true }
+  }
+
+  async rewritten(doc, { key, error }) {
+    const { rewrite } = doc
+    if (!rewrite || rewrite.key !== key) throw new Fault('polish.late')
+    rewrite.finish(error)
+    return rewrite.end
+  }
+
+  async save(doc, ...rest) {
+    return this.alone(doc, () => this.write(doc, ...rest))
+  }
+
+  // Runs every 2 seconds. After a stop, only edits from the last 10 seconds can be missing.
+  async drafts() {
+    if (this.drafting) return
+    this.drafting = true
+    try {
+      for (const doc of [...this.docs.values()]) {
+        if (!doc.review || doc.reopen || Date.now() - (doc.kept ?? 0) < 8000) continue
+        // With an open cell or a fault, the next try comes in 2 seconds.
+        await this.alone(doc, async () => { if (doc.review && await this.reviews.keep(doc)) doc.kept = Date.now() }).catch(() => {})
+      }
+    } finally { this.drafting = false }
+  }
+
+  // The app quits: what the user typed in a review goes to the disk before the editor stops. With an open cell or composition, the usual save
+  // is right here, because nobody types in the page any more. DSH gives all its plugins 5 seconds, and the editor needs a part of them for its end.
+  async close(limit = 4000) {
+    let timer
+    const saves = [...this.docs.values()].filter(doc => doc.review && !doc.reopen)
+      .map(doc => this.alone(doc, async () => doc.review && (await this.reviews.keep(doc) || this.reviews.refresh(doc))).catch(() => {}))
+    await Promise.race([Promise.all(saves), new Promise(resolve => { timer = setTimeout(resolve, limit) })])
+    clearTimeout(timer)
+  }
+
+  // The only place that writes the original after an edit. With an open review, it saves the draft and nothing else.
+  async write(doc, mode = 'save', expected, reason = 'save', language = 'en') {
+    if (mode !== 'copy' && life(doc.review) === 'open') {
+      if (mode === 'keep') throw new Fault('review.unfinished')
+      await this.reviews.refresh(doc, false, mode === 'sync')
+      // The user can edit the last open cell. Then the review is decided.
+      if (life(doc.review) === 'open') return { held: true }
+    }
+    let data
+    if (doc.review && mode === 'copy') data = await this.reviews.refresh(doc, true)
+    else if (mode === 'sync' && !doc.review) data = await readFile(doc.draft)
+    else {
+      if (doc.review) await this.reviews.calculated(doc)
+      data = await this.flush(doc, await this.target(doc))
+    }
+    if (mode === 'copy') {
+      const ext = extname(doc.file)
+      const copy = basename(doc.file, ext) + say(language, 'copy.mark') + Date.now() + ext
+      const target = join(dirname(doc.file), copy)
+      // With no original, there are no rights to take over, so only the user can read the copy.
+      if (await stat(doc.file).catch(() => null)) await writeBeside(doc.file, target, data, true)
+      else await writeFile(target, data, { flag: 'wx', mode: 0o600 })
+      return { copy }
+    }
+    const next = digest(data)
+    const disk = await original(doc)
+    if (next !== doc.base || mode === 'keep') {
+      const compare = mode === 'keep' ? expected : doc.base
+      if (digest(disk) !== compare) throw new Fault('save.conflict')
+      await this.history.record(doc, disk, mode === 'keep' ? 'external' : reason)
+      await atomicWrite(doc.file, data, compare)
+      doc.base = next
+      doc.signature = undefined
+    }
+    if (doc.review) {
+      await this.reviews.close(doc, doc.review)
+      this.reviews.set(doc, null)
+    }
+    doc.saved = Date.now()
+    return { saved: doc.saved, path: doc.path }
   }
 
   // Serialise restore with save. Retire the old tab before the renderer is
   // replaced so a delayed auto-save cannot write the discarded draft back.
-  async changeVersion(doc, action, { version, expected } = {}) {
-    return this.exclusive(doc.file, async () => {
-      await this.verify(doc)
+  // It ends a review only with the consent of the user, and the draft goes to the history first.
+  async changeVersion(doc, action, { version, expected, endReview } = {}) {
+    return this.alone(doc, async () => {
       if (doc.polishing || doc.editing) throw new Fault('version.busy')
-      const disk = await readFile(doc.file)
+      if (doc.review && action === 'refresh') return { skipped: true }
+      if (life(doc.review) === 'open' && endReview !== true) throw new Fault('review.unfinished')
+      const disk = await original(doc)
       const diskHash = digest(disk)
-      if (diskHash !== (action === 'restore' ? doc.base : expected)) throw new Fault('version.changed')
+      if (diskHash !== (action === 'restore' ? doc.base : expected ?? doc.base)) throw new Fault('version.changed')
       const chosen = action === 'restore' ? await this.history.read(doc, version) : disk
       const tab = await this.target(doc)
       if (action === 'refresh' && tab.dirty) return { skipped: true }
@@ -236,6 +359,7 @@ export class Documents {
       if ((await this.target(doc)).dirty) throw new Fault('version.edited')
       if (action === 'restore') await atomicWrite(doc.file, chosen, diskHash)
       doc.reopen = true
+      if (doc.review) await this.reviews.close(doc, doc.review, true)
       return { reopen: true }
     })
   }

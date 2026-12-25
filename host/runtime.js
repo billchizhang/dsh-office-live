@@ -1,6 +1,6 @@
 // Changed in 2026 by the fork billchizhang/dsh-office-live
 import { spawn } from 'node:child_process'
-import { randomBytes } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:net'
@@ -54,6 +54,7 @@ export class Runtime {
 
   // The language is the one of the panel that opens a file. A call with no language changes nothing.
   async start(language = this.language) {
+    if (this.closed) throw new Fault('engine.start', { reason: 'closed' })
     if (!this.running) {
       this.language = language
       this.running = this.launch().catch(error => {
@@ -90,13 +91,18 @@ export class Runtime {
     }
   }
 
+  // Excel writes a copy of an open workbook here, for a stop of the editor. The name is in `recoveryPathFor` of its main part.
+  crashCopy(path) {
+    return join(this.profile, 'sheets-autosave', createHash('sha1').update(path).digest('hex').slice(0, 16) + '.xlsx')
+  }
+
   async launch() {
     const { program, shell } = enginePaths(this.root)
     for (const file of [program, join(shell, 'out/main/index.js')]) {
       if (!existsSync(file)) throw new Fault('engine.missing', { file })
     }
     const [http, mcp] = await Promise.all([port(), port()])
-    const profile = join(this.data, 'engine-' + process.pid)
+    const profile = this.profile = join(this.data, 'engine-' + process.pid)
     const temp = engineEnv(profile)
     for (const dir of [profile, ...Object.values(temp)]) await mkdir(dir, { recursive: true })
     await writeFile(join(profile, 'app-settings.json'), JSON.stringify({
@@ -111,6 +117,7 @@ export class Runtime {
     delete env.NODE_OPTIONS
     // This option needs the region too, for example zh-CN.
     const { language, region } = new Intl.Locale(this.language).maximize()
+    if (this.closed) throw new Fault('engine.start', { reason: 'closed' })
     const child = this.child = spawn(program, [shell, '--web-only', '--lang=' + language + '-' + region], {
       cwd: this.root, env, stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true
     })
@@ -167,6 +174,12 @@ export class Runtime {
       await this.connect(state)
       return run()
     }
+  }
+
+  // The plugin ends. A step that still waits must not start the editor again.
+  close() {
+    this.closed = true
+    this.stop()
   }
 
   stop() {
